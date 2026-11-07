@@ -100,7 +100,7 @@ interface HabitDao {
     @Query("DELETE FROM habits WHERE id = :id") suspend fun deleteHabit(id: Long)
 }
 
-@Database(entities = [HabitEntity::class, HabitLogEntity::class, UserSettingsEntity::class, TaskEntity::class, TaskSubtaskEntity::class, TaskCompletionEntity::class, GoalEntity::class, GoalTaskLinkEntity::class, GoalHabitLinkEntity::class, FocusSessionEntity::class, ReminderEntity::class], version = 6, exportSchema = false)
+@Database(entities = [HabitEntity::class, HabitLogEntity::class, UserSettingsEntity::class, TaskEntity::class, TaskSubtaskEntity::class, TaskCompletionEntity::class, GoalEntity::class, GoalTaskLinkEntity::class, GoalHabitLinkEntity::class, FocusSessionEntity::class, ReminderEntity::class], version = 7, exportSchema = false)
 abstract class SparkDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun taskDao(): TaskDao
@@ -284,11 +284,16 @@ abstract class SparkDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE tasks ADD COLUMN reminderAt INTEGER")
             }
         }
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE reminders ADD COLUMN mode TEXT NOT NULL DEFAULT 'NOTIFICATION'")
+            }
+        }
     }
 }
 
 class MainActivity : ComponentActivity() {
-    private val db by lazy { Room.databaseBuilder(applicationContext, SparkDatabase::class.java, "spark_tracker.db").addMigrations(SparkDatabase.MIGRATION_1_2, SparkDatabase.MIGRATION_2_3, SparkDatabase.MIGRATION_3_4, SparkDatabase.MIGRATION_4_5, SparkDatabase.MIGRATION_5_6).build() }
+    private val db by lazy { Room.databaseBuilder(applicationContext, SparkDatabase::class.java, "spark_tracker.db").addMigrations(SparkDatabase.MIGRATION_1_2, SparkDatabase.MIGRATION_2_3, SparkDatabase.MIGRATION_3_4, SparkDatabase.MIGRATION_4_5, SparkDatabase.MIGRATION_5_6, SparkDatabase.MIGRATION_6_7).build() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ReminderScheduler.ensureChannel(this)
@@ -354,6 +359,8 @@ private fun SparkApp(dao: HabitDao, db: SparkDatabase) {
     val savedSettings by dao.observeSettings().collectAsState(initial = null)
     val settings = savedSettings ?: UserSettingsEntity()
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var editingReminderMode by remember { mutableStateOf("NOTIFICATION") }
     LaunchedEffect(Unit) {
         while (true) {
             val zone = ZoneId.systemDefault()
@@ -381,6 +388,7 @@ private fun SparkApp(dao: HabitDao, db: SparkDatabase) {
     val completedCount = done.intersect(scheduledHabits.map { it.id }.toSet()).size
     val progress = calculateCompletionRate(completedCount, scheduledHabits.size)
     Scaffold(containerColor = Ink,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = { TopAppBar(title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Image(painterResource(R.drawable.spark_logo), contentDescription = "لوگوی Spark", modifier = Modifier.size(42.dp))
             Column {
@@ -466,25 +474,68 @@ private fun SparkApp(dao: HabitDao, db: SparkDatabase) {
             }
         }
     }
-    if (editorOpen) HabitEditor(editing, { editorOpen = false }) { title, note, category, scheduledDays, reminderTime ->
+    if (editorOpen) HabitEditor(
+        initial = editing,
+        initialReminderMode = editingReminderMode,
+        dismiss = { editorOpen = false }
+    ) { title, note, category, scheduledDays, reminderTime, reminderMode ->
         scope.launch {
-            val habit = HabitEntity(
-                id = editing?.id ?: 0, title = title.trim(), note = note.trim(),
-                category = category.trim().ifBlank { "عمومی" },
-                createdAt = editing?.createdAt ?: System.currentTimeMillis(),
-                scheduledDays = scheduledDays,
-                reminderTime = reminderTime,
-                isEnabled = editing?.isEnabled ?: true
-            )
-            val habitId = if (editing == null) dao.insertHabit(habit) else { dao.updateHabit(habit); habit.id }
-            db.productivityDao().deleteRemindersForOwner("HABIT", habitId)
-            nextHabitReminder(habit, System.currentTimeMillis())?.let { triggerAt ->
-                val reminder = ReminderEntity(ownerType = "HABIT", ownerId = habitId, triggerAt = triggerAt)
-                val reminderId = db.productivityDao().insertReminder(reminder)
-                ReminderScheduler.schedule(context, reminder.copy(id = reminderId))
+            try {
+                require(title.isNotBlank()) { "blank-title" }
+                require(scheduledDays.split(",").any { it.isNotBlank() }) { "no-scheduled-day" }
+                val normalizedTime = reminderTime.trim()
+                parseOptionalHabitReminderTime(normalizedTime)
+                val habit = HabitEntity(
+                    id = editing?.id ?: 0,
+                    title = title.trim(),
+                    note = note.trim(),
+                    category = category.trim().ifBlank { "عمومی" },
+                    createdAt = editing?.createdAt ?: System.currentTimeMillis(),
+                    scheduledDays = scheduledDays,
+                    reminderTime = normalizedTime,
+                    isEnabled = editing?.isEnabled ?: true
+                )
+                val reminderToSchedule = db.withTransaction {
+                    val habitId = if (editing == null) dao.insertHabit(habit) else {
+                        dao.updateHabit(habit)
+                        habit.id
+                    }
+                    db.productivityDao().deleteRemindersForOwner("HABIT", habitId)
+                    nextHabitReminder(habit, System.currentTimeMillis())?.let { triggerAt ->
+                        val reminder = ReminderEntity(
+                            ownerType = "HABIT",
+                            ownerId = habitId,
+                            triggerAt = triggerAt,
+                            mode = reminderMode
+                        )
+                        val reminderId = db.productivityDao().insertReminder(reminder)
+                        reminder.copy(id = reminderId)
+                    }
+                }
+
+                // Persisting the habit is independent from Android's alarm service.
+                // A scheduler/permission failure must never discard the saved habit.
+                val schedulingSucceeded = reminderToSchedule?.let { reminder ->
+                    runCatching { ReminderScheduler.schedule(context, reminder) }.getOrDefault(false)
+                } ?: true
+                editorOpen = false
+                if (!schedulingSucceeded) {
+                    snackbarHostState.showSnackbar(
+                        if (reminderMode == "ALARM") "عادت ذخیره شد؛ برای فعال‌شدن هشدار، دسترسی «هشدارها و یادآورها» را در تنظیمات اندروید فعال کن."
+                        else "عادت ذخیره شد، اما زمان‌بندی اعلان انجام نشد."
+                    )
+                }
+            } catch (error: Exception) {
+                val message = when {
+                    title.isBlank() -> "عنوان عادت نمی‌تواند خالی باشد."
+                    scheduledDays.split(",").none { it.isNotBlank() } -> "حداقل یک روز را انتخاب کن."
+                    reminderTime.isNotBlank() && runCatching { parseOptionalHabitReminderTime(reminderTime) }.isFailure ->
+                        "ساعت یادآوری معتبر نیست؛ از قالب HH:mm استفاده کن."
+                    else -> "ذخیره عادت انجام نشد. اطلاعات را بررسی و دوباره تلاش کن."
+                }
+                snackbarHostState.showSnackbar(message)
             }
         }
-        editorOpen = false
     }
     if (taskEditorOpen) TaskEditorDialog(
         initial = editingTask,
@@ -885,13 +936,15 @@ private fun ProgressHub(habits: List<HabitEntity>, allLogs: List<HabitLogEntity>
 @Composable
 private fun HabitEditor(
     initial: HabitEntity?,
+    initialReminderMode: String,
     dismiss: () -> Unit,
-    save: (String, String, String, String, String) -> Unit
+    save: (String, String, String, String, String, String) -> Unit
 ) {
     var title by remember(initial) { mutableStateOf(initial?.title.orEmpty()) }
     var note by remember(initial) { mutableStateOf(initial?.note.orEmpty()) }
     var category by remember(initial) { mutableStateOf(initial?.category ?: "عمومی") }
     var reminderTime by remember(initial) { mutableStateOf(initial?.reminderTime ?: "08:00") }
+    var reminderMode by remember(initial, initialReminderMode) { mutableStateOf(initialReminderMode) }
     val days = listOf(
         "MONDAY" to "دوشنبه", "TUESDAY" to "سه‌شنبه", "WEDNESDAY" to "چهارشنبه",
         "THURSDAY" to "پنجشنبه", "FRIDAY" to "جمعه", "SATURDAY" to "شنبه", "SUNDAY" to "یکشنبه"
@@ -916,15 +969,20 @@ private fun HabitEditor(
                     }
                 }
             }
-            OutlinedTextField(reminderTime, { reminderTime = it; error = null }, label = { Text("ساعت یادآوری (HH:mm)") }, singleLine = true)
+            OutlinedTextField(reminderTime, { reminderTime = it; error = null }, label = { Text("ساعت یادآوری (HH:mm، خالی = بدون یادآور)") }, singleLine = true)
+            ReminderModeSelector(reminderMode, reminderTime.isNotBlank()) { reminderMode = it }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
         } },
         confirmButton = { TextButton(onClick = {
-            val validTime = runCatching { java.time.LocalTime.parse(reminderTime) }.isSuccess
+            val validTime = reminderTime.isBlank() || runCatching { parseOptionalHabitReminderTime(reminderTime) }.isSuccess
             if (title.isBlank()) error = "عنوان نمی‌تواند خالی باشد."
             else if (selectedDays.isEmpty()) error = "حداقل یک روز انتخاب کن."
             else if (!validTime) error = "ساعت باید با قالب HH:mm وارد شود."
-            else save(title, note, category, days.filter { it.first in selectedDays }.joinToString(",") { it.first }, reminderTime)
+            else save(
+                title, note, category,
+                days.filter { it.first in selectedDays }.joinToString(",") { it.first },
+                reminderTime.trim(), reminderMode
+            )
         }) { Text("ذخیره", color = Violet) } },
         dismissButton = { TextButton(onClick = dismiss) { Text("انصراف", color = Muted) } })
 }
