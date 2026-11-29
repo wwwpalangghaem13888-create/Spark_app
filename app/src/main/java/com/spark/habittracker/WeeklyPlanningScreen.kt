@@ -177,7 +177,7 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                             dayPlans.forEach { plan ->
                                 val task = taskById[plan.taskId]
                                 if (task != null) PlannedTaskRow(
-                                    task = task, plan = plan, weekStart = weekStart,
+                                    task = task, plan = plan,
                                     onRecover = { recoveryPlan = plan },
                                     onRemove = { removePlan = plan }
                                 )
