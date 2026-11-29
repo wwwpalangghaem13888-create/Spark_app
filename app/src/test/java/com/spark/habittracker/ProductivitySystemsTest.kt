@@ -70,6 +70,17 @@ class ProductivitySystemsTest {
     }
 
     @Test
+    fun plannedSessionElapsedTimeRecoversFromPersistedTimestamps() {
+        val running = FocusSessionEntity(
+            mode = plannedFocusMode(17L), startedAt = 1_000_000L,
+            plannedDurationSeconds = 1_500L, linkedTaskId = 9L
+        )
+        assertEquals(900L, focusElapsedSeconds(running, 1_900_000L))
+        val paused = running.copy(pausedAt = 1_200_000L, accumulatedPausedSeconds = 60L)
+        assertEquals(140L, focusElapsedSeconds(paused, 1_900_000L))
+    }
+
+    @Test
     fun stopwatchElapsedTimeRecoversWhileRunningAndPaused() {
         val running = FocusSessionEntity(
             mode = "STOPWATCH",
