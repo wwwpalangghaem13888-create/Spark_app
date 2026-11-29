@@ -97,4 +97,47 @@ class WeeklyRecoveryAcceptanceTest {
             file.delete()
         }
     }
+    @Test
+    fun migrationEightToNineBackfillsExistingPlanSnapshots() = runBlocking {
+        val name = "weekly-history-v8-migration.db"
+        context.deleteDatabase(name)
+        try {
+            var db = Room.databaseBuilder(context, SparkDatabase::class.java, name)
+                .addMigrations(*SparkDatabaseFactory.migrations)
+                .allowMainThreadQueries().build()
+            val taskId = db.taskDao().insert(TaskEntity(title = "Legacy planned task", dueDate = "2026-12-04"))
+            val legacyPlan = TaskPlanEntity(
+                taskId = taskId,
+                plannedDate = "2026-12-01",
+                estimatedMinutes = 25,
+                createdAt = 1_000L,
+                updatedAt = 1_000L
+            )
+            db.weeklyPlanningDao().insertPlan(legacyPlan)
+            db.close()
+
+            val raw = android.database.sqlite.SQLiteDatabase.openDatabase(
+                context.getDatabasePath(name).absolutePath,
+                null,
+                android.database.sqlite.SQLiteDatabase.OPEN_READWRITE
+            )
+            raw.execSQL("DROP TABLE task_plan_history")
+            raw.execSQL("PRAGMA user_version = 8")
+            raw.close()
+
+            db = Room.databaseBuilder(context, SparkDatabase::class.java, name)
+                .addMigrations(*SparkDatabaseFactory.migrations)
+                .allowMainThreadQueries().build()
+            assertEquals(9, db.openHelper.writableDatabase.version.toInt())
+            val snapshot = db.weeklyPlanningDao().getAllPlanHistory().single()
+            assertEquals(taskId, snapshot.taskId)
+            assertEquals("2026-12-01", snapshot.plannedDate)
+            assertEquals(25, snapshot.estimatedMinutes)
+            assertEquals("SCHEDULED", snapshot.eventType)
+            db.close()
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
 }
