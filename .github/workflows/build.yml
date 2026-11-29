@@ -34,6 +34,7 @@ jobs:
           gradle-version: "8.11.1"
 
       - name: Run unit tests and assemble debug and release APKs
+        id: build
         run: gradle testDebugUnitTest assembleDebug assembleRelease --stacktrace
 
       - name: Run database migration instrumentation tests
@@ -64,6 +65,7 @@ jobs:
           retention-days: 7
 
       - name: Upload debug APK
+        if: always() && steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: Spark-debug-apk
@@ -72,6 +74,7 @@ jobs:
           retention-days: 14
 
       - name: Upload release APK (unsigned)
+        if: always() && steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: Spark-release-unsigned-apk
