@@ -59,6 +59,10 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
     val plansByTask = plans.groupBy { it.taskId }
     val taskById = activeTasks.associateBy { it.id }
     var selectedTask by remember { mutableStateOf<TaskEntity?>(null) }
+    var showReview by remember { mutableStateOf(false) }
+    var recoveryPlan by remember { mutableStateOf<TaskPlanEntity?>(null) }
+    var removePlan by remember { mutableStateOf<TaskPlanEntity?>(null) }
+    var capacityProposal by remember { mutableStateOf<CapacityMoveProposal?>(null) }
     var capacityInputs by remember(weekStart, capacities) {
         mutableStateOf(capacities.associate { it.date to it.capacityMinutes.toString() })
     }
@@ -69,7 +73,10 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                 modifier = Modifier.fillMaxWidth()) {
                 IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = if (english) "Back to tasks" else "بازگشت به کارها") }
                 Text(if (english) "Weekly plan" else "برنامه هفتگی", style = MaterialTheme.typography.titleLarge)
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { showReview = true }) {
+                        Text(if (english) "Review" else "مرور هفته")
+                    }
                     IconButton(onClick = { weekStart = weekStart.minusWeeks(1) }) {
                         Icon(Icons.Default.ChevronRight, contentDescription = if (english) "Previous week" else "هفته قبل")
                     }
@@ -142,11 +149,27 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                             if (load.unestimatedTasks > 0) Text(
                                 if (english) "${load.unestimatedTasks} without estimate" else "${load.unestimatedTasks} کار بدون تخمین"
                             )
-                            if (load.overloadMinutes > 0) Text(
-                                if (english) "Over capacity by ${load.overloadMinutes} min. Consider moving a session."
-                                else "اضافه‌بار: ${load.overloadMinutes} دقیقه. انتقال یک کار به روز خلوت‌تر را بررسی کن.",
-                                color = MaterialTheme.colorScheme.error
-                            )
+                            if (load.overloadMinutes > 0) {
+                                Text(
+                                    if (english) "Over capacity by ${load.overloadMinutes} min."
+                                    else "اضافه‌بار: ${load.overloadMinutes} دقیقه.",
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                val proposal = remember(plans, capacities, day) {
+                                    proposeCapacityMove(plans, capacities, day)
+                                }
+                                if (proposal != null) {
+                                    TextButton(onClick = { capacityProposal = proposal }) {
+                                        Text(if (english) "Suggest one safe move" else "پیشنهاد یک انتقال با ظرفیت مشخص")
+                                    }
+                                } else {
+                                    Text(
+                                        if (english) "No destination with a known free capacity."
+                                        else "روز مقصد با ظرفیت ثبت‌شده و فضای کافی پیدا نشد.",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                             if (dayPlans.isEmpty()) Text(
                                 if (english) "Nothing planned for this day." else "هنوز کاری برای این روز برنامه‌ریزی نشده.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -155,8 +178,8 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                                 val task = taskById[plan.taskId]
                                 if (task != null) PlannedTaskRow(
                                     task = task, plan = plan, weekStart = weekStart,
-                                    onMove = { date -> scope.launch { repository.move(plan.id, date) } },
-                                    onRemove = { scope.launch { repository.remove(plan.id) } }
+                                    onRecover = { recoveryPlan = plan },
+                                    onRemove = { removePlan = plan }
                                 )
                             }
                         }
@@ -166,19 +189,59 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
         }
     }
 
-    selectedTask?.let { task ->
-        CompositionLocalProvider(LocalLayoutDirection provides if (english) LayoutDirection.Ltr else LayoutDirection.Rtl) {
+    CompositionLocalProvider(LocalLayoutDirection provides if (english) LayoutDirection.Ltr else LayoutDirection.Rtl) {
+        selectedTask?.let { task ->
             ScheduleTaskDialog(task, weekStart, onDismiss = { selectedTask = null }) { date, estimate ->
                 selectedTask = null
                 scope.launch { repository.schedule(task.id, date, estimate) }
             }
         }
+        if (showReview) WeeklyReviewDialog(repository, tasks, weekStart) { showReview = false }
+        recoveryPlan?.let { plan ->
+            RecoveryDialog(
+                repository = repository,
+                task = tasks.firstOrNull { it.id == plan.taskId },
+                plan = plan,
+                onDismiss = { recoveryPlan = null },
+                onConfirm = { preview ->
+                    scope.launch {
+                        if (repository.confirmRecovery(preview)) recoveryPlan = null
+                    }
+                }
+            )
+        }
+        removePlan?.let { plan ->
+            RemovePlanDialog(
+                task = tasks.firstOrNull { it.id == plan.taskId },
+                plan = plan,
+                onDismiss = { removePlan = null },
+                onConfirm = {
+                    scope.launch {
+                        repository.remove(plan.id)
+                        removePlan = null
+                    }
+                }
+            )
+        }
+        capacityProposal?.let { proposal ->
+            CapacityMoveDialog(
+                proposal = proposal,
+                task = tasks.firstOrNull { it.id == proposal.plan.taskId },
+                onDismiss = { capacityProposal = null },
+                onConfirm = {
+                    scope.launch {
+                        repository.move(proposal.plan.id, proposal.toDate)
+                        capacityProposal = null
+                    }
+                }
+            )
+        }
     }
 }
 
 @Composable
-private fun PlannedTaskRow(task: TaskEntity, plan: TaskPlanEntity, weekStart: LocalDate,
-    onMove: (LocalDate) -> Unit, onRemove: () -> Unit) {
+private fun PlannedTaskRow(task: TaskEntity, plan: TaskPlanEntity,
+    onRecover: () -> Unit, onRemove: () -> Unit) {
     val english = plannerEnglish()
     val dayNames = plannerDays(english)
     var expanded by remember { mutableStateOf(false) }
@@ -193,11 +256,10 @@ private fun PlannedTaskRow(task: TaskEntity, plan: TaskPlanEntity, weekStart: Lo
         }
         TextButton(onClick = { expanded = true }) { Text(if (english) "Move" else "انتقال") }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            (0L..6L).forEach { offset ->
-                val date = weekStart.plusDays(offset)
-                DropdownMenuItem(text = { Text(dayNames[offset.toInt()] + " · " + date) },
-                    onClick = { expanded = false; if (date.toString() != plan.plannedDate) onMove(date) })
-            }
+            DropdownMenuItem(
+                text = { Text(if (english) "Recover / move with preview" else "جبران / انتقال با پیش‌نمایش") },
+                onClick = { expanded = false; onRecover() }
+            )
             DropdownMenuItem(text = { Text(if (english) "Remove from plan" else "حذف از برنامه") },
                 onClick = { expanded = false; onRemove() })
         }
