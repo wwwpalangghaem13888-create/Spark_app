@@ -65,6 +65,7 @@ class WeeklyRecoveryAcceptanceTest {
             val saturdayReview = planning.weeklyReview(saturday, saturday.plusDays(1))
             assertEquals(10, saturdayReview.plannedMinutes)
             assertEquals(0L, saturdayReview.actualFocusSeconds)
+            assertEquals(10, saturdayReview.remainingWork.single().remainingMinutes)
 
             val activePlan = source.weeklyPlanningDao().getAllPlans().single()
             assertEquals(saturday.toString(), activePlan.plannedDate)
