@@ -43,6 +43,7 @@ fun TodayExecutionScreen(
     val sessions by productivity.observeFocusSessions().collectAsState(initial = emptyList())
     val active by productivity.observeActiveFocusSession().collectAsState(initial = null)
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var actionError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(today) {
         while (true) {
             now = System.currentTimeMillis()
@@ -56,6 +57,7 @@ fun TodayExecutionScreen(
         Text("امروز · " + today.format(formatter), style = MaterialTheme.typography.headlineSmall)
         Text("جلسهٔ برنامه‌ریزی‌شده، زمان تمرکز واقعی و تکمیل وظیفه جداگانه ثبت می‌شوند.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        actionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         if (plans.isEmpty()) {
             Text("برای امروز جلسه‌ای برنامه‌ریزی نشده است.", style = MaterialTheme.typography.bodyLarge)
         }
@@ -98,10 +100,13 @@ fun TodayExecutionScreen(
                                     else -> Button(
                                         onClick = {
                                             scope.launch {
-                                                runCatching {
+                                                actionError = null
+                                                try {
                                                     productivity.startPlannedFocusSession(
                                                         plan.id, task.id, plan.estimatedMinutes, System.currentTimeMillis()
                                                     )
+                                                } catch (error: IllegalStateException) {
+                                                    actionError = error.message ?: "شروع تمرکز ممکن نشد."
                                                 }
                                             }
                                         },
