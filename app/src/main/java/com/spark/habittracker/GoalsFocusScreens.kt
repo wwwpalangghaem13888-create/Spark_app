@@ -239,7 +239,7 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                     val pausedSeconds = ((now - (activeSession.pausedAt ?: now)) / 1000).coerceAtLeast(0)
                     repository.updateFocusPause(activeSession.id, null, activeSession.accumulatedPausedSeconds + pausedSeconds)
                     val left = if (activeSession.mode == "STOPWATCH") 0L else remaining ?: 0L
-                    if (left > 0) {
+                    if (left > 0 && !isPlannedSession) {
                         repository.deleteRemindersForOwner("FOCUS", activeSession.id)
                         val reminder = ReminderEntity(ownerType = "FOCUS", ownerId = activeSession.id, triggerAt = now + left * 1000)
                         val reminderId = repository.insertReminder(reminder)
@@ -252,7 +252,7 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                     repository.disableRemindersForOwner("FOCUS", activeSession.id)
                 } }) { Text("پایان جلسه") }
             }
-            if (activeSession.mode != "STOPWATCH" && remaining == 0L) Text("زمان جلسه تمام شد.", color = MaterialTheme.colorScheme.primary)
+            if (activeSession.mode != "STOPWATCH" && !isPlannedSession && remaining == 0L) Text("زمان جلسه تمام شد.", color = MaterialTheme.colorScheme.primary)
         }
     }
 }

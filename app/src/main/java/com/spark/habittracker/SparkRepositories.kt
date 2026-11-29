@@ -69,7 +69,9 @@ class ProductivityRepository internal constructor(private val dao: ProductivityD
         val active = dao.findActiveFocusSessionById(sessionId) ?: return null
         require(plannedFocusPlanId(active.mode) != null) { "This is not a planned-task focus session." }
         val actual = focusElapsedSeconds(active, now)
-        return actual.takeIf { dao.finishFocusSession(sessionId, it, true, now) == 1 }
+        if (dao.finishFocusSession(sessionId, actual, true, now) != 1) return null
+        dao.disableRemindersForOwner("FOCUS", sessionId)
+        return actual
     }
     suspend fun insertReminder(reminder: ReminderEntity): Long = dao.insertReminder(reminder)
     suspend fun updateFocusPause(id: Long, pausedAt: Long?, pausedSeconds: Long): Int =
