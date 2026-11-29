@@ -15,20 +15,20 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Builds the real v6 on-disk schema, inserts linked user data, then opens it
- * through the production migration registry. This is intentionally not an
- * in-memory/current-schema test: it exercises the 6 -> 8 upgrade path.
+ * Builds a populated on-disk v7 schema, then opens it through the production
+ * migration registry. This directly exercises the planner's 7 -> 8 migration
+ * without relying on an empty/current-schema database.
  */
 @RunWith(AndroidJUnit4::class)
 class SparkDatabaseMigrationTest {
 
     @Test
-    fun migratesVersionSixWithoutLosingDataAndEnforcesRelations() = runBlocking {
+    fun migratesVersionSevenWithoutLosingTasksDeadlinesHistoryOrFocusAndEnforcesRelations() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val file = context.getDatabasePath("spark_tracker.db")
         file.parentFile?.mkdirs()
         file.delete()
-        createVersionSixDatabase(file.absolutePath)
+        createVersionSevenDatabase(file.absolutePath)
 
         val db = Room.databaseBuilder(context, SparkDatabase::class.java, "spark_tracker.db")
             .addMigrations(*SparkDatabaseFactory.migrations)
@@ -41,10 +41,12 @@ class SparkDatabaseMigrationTest {
             assertEquals(1, db.habitDao().getAllHabits().size)
             assertEquals(1, db.habitDao().getAllLogs().size)
             assertEquals(1, db.taskDao().getAllTasks().size)
+            assertEquals("2026-11-07", db.taskDao().getAllTasks().single().dueDate)
             assertTrue(db.weeklyPlanningDao().getAllPlans().isEmpty())
             assertTrue(db.weeklyPlanningDao().getAllCapacities().isEmpty())
             assertEquals(1, db.productivityDao().getAllSubtasks().size)
             assertEquals(1, db.productivityDao().getAllTaskHistory().size)
+            assertEquals(1, db.productivityDao().getAllTaskHistory().count { it.taskId == 20L && it.completed })
             assertEquals(1, db.productivityDao().getAllGoals().size)
             assertEquals(1, db.productivityDao().getAllGoalTaskLinks().size)
             assertEquals(1, db.productivityDao().getAllGoalHabitLinks().size)
@@ -93,7 +95,7 @@ class SparkDatabaseMigrationTest {
         }
     }
 
-    private fun createVersionSixDatabase(path: String) {
+    private fun createVersionSevenDatabase(path: String) {
         val legacy = SQLiteDatabase.openOrCreateDatabase(path, null)
         try {
             legacy.execSQL("PRAGMA foreign_keys = ON")
@@ -199,7 +201,69 @@ class SparkDatabaseMigrationTest {
             legacy.execSQL("INSERT INTO reminders VALUES (71, 'HABIT', 10, 2000, 1, NULL, 1000)")
             legacy.execSQL("INSERT INTO reminders VALUES (72, 'FOCUS', 60, 2000, 1, NULL, 1000)")
             legacy.execSQL("INSERT INTO reminders VALUES (73, 'TASK', 999, 2000, 1, NULL, 1000)")
-            legacy.execSQL("PRAGMA user_version = 6")
+            // Materialize the exact populated v7 shape produced by MIGRATION_6_7.
+            legacy.execSQL("""CREATE TABLE focus_sessions_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                mode TEXT NOT NULL, startedAt INTEGER NOT NULL,
+                plannedDurationSeconds INTEGER NOT NULL, actualDurationSeconds INTEGER NOT NULL,
+                pausedAt INTEGER, accumulatedPausedSeconds INTEGER NOT NULL,
+                completed INTEGER NOT NULL, endedAt INTEGER, linkedTaskId INTEGER,
+                FOREIGN KEY(linkedTaskId) REFERENCES tasks(id)
+                    ON UPDATE NO ACTION ON DELETE SET NULL
+            )""")
+            legacy.execSQL("""INSERT INTO focus_sessions_new
+                (id, mode, startedAt, plannedDurationSeconds, actualDurationSeconds,
+                 pausedAt, accumulatedPausedSeconds, completed, endedAt, linkedTaskId)
+                SELECT id, mode, startedAt, plannedDurationSeconds, actualDurationSeconds,
+                       pausedAt, accumulatedPausedSeconds, completed, endedAt,
+                       CASE WHEN linkedTaskId IS NOT NULL AND EXISTS
+                           (SELECT 1 FROM tasks WHERE tasks.id = focus_sessions.linkedTaskId)
+                       THEN linkedTaskId ELSE NULL END
+                FROM focus_sessions""")
+            legacy.execSQL("DROP TABLE focus_sessions")
+            legacy.execSQL("ALTER TABLE focus_sessions_new RENAME TO focus_sessions")
+
+            legacy.execSQL("CREATE INDEX index_habits_createdAt ON habits(createdAt)")
+            legacy.execSQL("CREATE INDEX index_tasks_recurrenceParentId_dueDate ON tasks(recurrenceParentId, dueDate)")
+            legacy.execSQL("CREATE INDEX index_habit_logs_date ON habit_logs(date)")
+            legacy.execSQL("DROP INDEX index_task_completion_history_taskId")
+            legacy.execSQL("CREATE INDEX index_task_completion_history_taskId_completed_activityDate ON task_completion_history(taskId, completed, activityDate)")
+            legacy.execSQL("DROP INDEX index_goals_targetDate")
+            legacy.execSQL("DROP INDEX index_goals_archived")
+            legacy.execSQL("CREATE INDEX index_goals_archived_targetDate ON goals(archived, targetDate)")
+            legacy.execSQL("CREATE INDEX index_focus_sessions_startedAt ON focus_sessions(startedAt)")
+            legacy.execSQL("CREATE INDEX index_focus_sessions_completed ON focus_sessions(completed)")
+            legacy.execSQL("CREATE INDEX index_focus_sessions_linkedTaskId ON focus_sessions(linkedTaskId)")
+            legacy.execSQL("DROP INDEX index_reminders_triggerAt")
+            legacy.execSQL("CREATE INDEX index_reminders_enabled_triggerAt ON reminders(enabled, triggerAt)")
+            legacy.execSQL("""UPDATE reminders SET enabled = 0 WHERE NOT (
+                (ownerType = 'TASK' AND EXISTS (SELECT 1 FROM tasks WHERE id = ownerId)) OR
+                (ownerType = 'HABIT' AND EXISTS (SELECT 1 FROM habits WHERE id = ownerId)) OR
+                (ownerType = 'FOCUS' AND EXISTS (SELECT 1 FROM focus_sessions WHERE id = ownerId))
+            )""")
+            legacy.execSQL("""CREATE TRIGGER reminders_validate_insert
+                BEFORE INSERT ON reminders
+                WHEN NEW.enabled = 1 AND NOT (
+                    (NEW.ownerType = 'TASK' AND EXISTS (SELECT 1 FROM tasks WHERE id = NEW.ownerId)) OR
+                    (NEW.ownerType = 'HABIT' AND EXISTS (SELECT 1 FROM habits WHERE id = NEW.ownerId)) OR
+                    (NEW.ownerType = 'FOCUS' AND EXISTS (SELECT 1 FROM focus_sessions WHERE id = NEW.ownerId))
+                )
+                BEGIN SELECT RAISE(ABORT, 'Reminder owner does not exist'); END""")
+            legacy.execSQL("""CREATE TRIGGER reminders_validate_update
+                BEFORE UPDATE OF ownerType, ownerId, enabled ON reminders
+                WHEN NEW.enabled = 1 AND NOT (
+                    (NEW.ownerType = 'TASK' AND EXISTS (SELECT 1 FROM tasks WHERE id = NEW.ownerId)) OR
+                    (NEW.ownerType = 'HABIT' AND EXISTS (SELECT 1 FROM habits WHERE id = NEW.ownerId)) OR
+                    (NEW.ownerType = 'FOCUS' AND EXISTS (SELECT 1 FROM focus_sessions WHERE id = NEW.ownerId))
+                )
+                BEGIN SELECT RAISE(ABORT, 'Reminder owner does not exist'); END""")
+            legacy.execSQL("""CREATE TRIGGER reminders_delete_task AFTER DELETE ON tasks
+                BEGIN DELETE FROM reminders WHERE ownerType = 'TASK' AND ownerId = OLD.id; END""")
+            legacy.execSQL("""CREATE TRIGGER reminders_delete_habit AFTER DELETE ON habits
+                BEGIN DELETE FROM reminders WHERE ownerType = 'HABIT' AND ownerId = OLD.id; END""")
+            legacy.execSQL("""CREATE TRIGGER reminders_delete_focus_session AFTER DELETE ON focus_sessions
+                BEGIN DELETE FROM reminders WHERE ownerType = 'FOCUS' AND ownerId = OLD.id; END""")
+            legacy.execSQL("PRAGMA user_version = 7")
         } finally {
             legacy.close()
         }
