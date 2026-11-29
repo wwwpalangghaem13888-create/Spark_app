@@ -21,6 +21,7 @@ object SparkBackupManager {
             val logs = db.habitDao().getAllLogs()
             val tasks = db.taskDao().getAllTasks()
             val productivity = db.productivityDao()
+            val planning = db.weeklyPlanningDao()
             val result = JSONObject()
                 .put("format", "spark-backup")
                 .put("version", FORMAT_VERSION)
@@ -36,6 +37,8 @@ object SparkBackupManager {
                 .put("goalHabitLinks", JSONArray().apply { productivity.getAllGoalHabitLinks().forEach { put(it.toJson()) } })
                 .put("focusSessions", JSONArray().apply { productivity.getAllFocusSessions().forEach { put(it.toJson()) } })
                 .put("reminders", JSONArray().apply { productivity.getAllReminders().forEach { put(it.toJson()) } })
+                .put("taskPlans", JSONArray().apply { planning.getAllPlans().forEach { put(it.toJson()) } })
+                .put("dayCapacities", JSONArray().apply { planning.getAllCapacities().forEach { put(it.toJson()) } })
             db.habitDao().getSettings()?.let { result.put("settings", it.toJson()) }
             result
         }
@@ -72,6 +75,8 @@ object SparkBackupManager {
         val habitLinks = root.array("goalHabitLinks").map { it.asObject().toGoalHabitLink() }
         val sessions = root.array("focusSessions").map { it.asObject().toFocusSession() }
         val reminders = root.array("reminders").map { it.asObject().toReminder() }
+        val taskPlans = root.optionalArray("taskPlans").map { it.asObject().toTaskPlan() }
+        val dayCapacities = root.optionalArray("dayCapacities").map { it.asObject().toDayCapacity() }
         val settings = if (root.has("settings") && !root.isNull("settings")) root.getJSONObject("settings").toSettings() else null
 
         ensureUniqueIds("habit", habits) { it.id }
@@ -82,6 +87,9 @@ object SparkBackupManager {
         ensureUniqueIds("goal", goals) { it.id }
         ensureUniqueIds("focus session", sessions) { it.id }
         ensureUniqueIds("reminder", reminders) { it.id }
+        ensureUniqueIds("task plan", taskPlans) { it.id }
+        require(dayCapacities.map { it.date }.distinct().size == dayCapacities.size) { "Duplicate day capacities in backup." }
+        require(taskPlans.map { it.taskId to it.plannedDate }.distinct().size == taskPlans.size) { "Duplicate task plans in backup." }
         require(taskLinks.distinct().size == taskLinks.size) { "Duplicate goal-task links in backup." }
         require(habitLinks.distinct().size == habitLinks.size) { "Duplicate goal-habit links in backup." }
 
@@ -89,6 +97,7 @@ object SparkBackupManager {
         val taskIds = tasks.map { it.id }.toSet()
         val goalIds = goals.map { it.id }.toSet()
         val sessionIds = sessions.map { it.id }.toSet()
+        require(taskPlans.all { it.taskId in taskIds }) { "A planned task references a missing task." }
         require(logs.all { it.habitId in habitIds }) { "Habit history references a missing habit." }
         require(subtasks.all { it.taskId in taskIds } && history.all { it.taskId in taskIds }) { "Task history references a missing task." }
         require(taskLinks.all { it.goalId in goalIds && it.taskId in taskIds }) { "Goal-task link is invalid." }
@@ -109,7 +118,7 @@ object SparkBackupManager {
             val days = rawDays.filter(String::isNotEmpty)
             days.isNotEmpty() && days.size == rawDays.size && days.distinct().size == days.size &&
                 days.all { it in allowedDays } &&
-                habit.reminderTime.isBlank() || runCatching { java.time.LocalTime.parse(habit.reminderTime) }.isSuccess
+                (habit.reminderTime.isBlank() || runCatching { java.time.LocalTime.parse(habit.reminderTime) }.isSuccess)
         }) { "Habit schedule or reminder time is invalid." }
         require(settings == null || (
             settings.id == 1 &&
@@ -123,6 +132,7 @@ object SparkBackupManager {
             val habitDao = db.habitDao()
             val taskDao = db.taskDao()
             val productivity = db.productivityDao()
+            val planning = db.weeklyPlanningDao()
             val existingHabits = habitDao.getAllHabits()
             val existingLogs = habitDao.getAllLogs()
             val existingTasks = taskDao.getAllTasks()
@@ -134,6 +144,18 @@ object SparkBackupManager {
             ensureNoIdConflicts("goal", goals, productivity.getAllGoals()) { it.id }
             ensureNoIdConflicts("focus session", sessions, productivity.getAllFocusSessions()) { it.id }
             ensureNoIdConflicts("reminder", reminders, productivity.getAllReminders()) { it.id }
+            val existingPlans = planning.getAllPlans()
+            ensureNoIdConflicts("task plan", taskPlans, existingPlans) { it.id }
+            val existingPlansByTaskDay = existingPlans.associateBy { it.taskId to it.plannedDate }
+            taskPlans.forEach { incoming ->
+                val current = existingPlansByTaskDay[incoming.taskId to incoming.plannedDate]
+                require(current == null || current == incoming) { "Backup conflicts with an existing task plan." }
+            }
+            val existingCapacities = planning.getAllCapacities().associateBy { it.date }
+            dayCapacities.forEach { incoming ->
+                val current = existingCapacities[incoming.date]
+                require(current == null || current == incoming) { "Backup conflicts with an existing day capacity." }
+            }
             ensureNoHabitLogConflicts(logs, existingLogs)
 
             // IGNORE avoids SQLite REPLACE's delete-then-insert behavior and
@@ -148,10 +170,12 @@ object SparkBackupManager {
             productivity.restoreGoalHabitLinks(habitLinks)
             productivity.restoreFocusSessions(sessions)
             productivity.restoreReminders(reminders)
+            planning.restorePlans(taskPlans)
+            planning.restoreCapacities(dayCapacities)
             settings?.let { habitDao.saveSettings(it) }
         }
         return habits.size + logs.size + tasks.size + subtasks.size + history.size +
-            goals.size + taskLinks.size + habitLinks.size + sessions.size + reminders.size +
+            goals.size + taskLinks.size + habitLinks.size + sessions.size + reminders.size + taskPlans.size + dayCapacities.size +
             if (settings != null) 1 else 0
     }
     private fun <T> ensureUniqueIds(name: String, items: List<T>, idOf: (T) -> Long) {
@@ -190,6 +214,9 @@ object SparkBackupManager {
 
     private fun JSONObject.optionalLong(key: String): Long? =
         if (!has(key) || isNull(key)) null else getLong(key)
+
+    private fun JSONObject.optionalArray(key: String): List<Any> =
+        if (!has(key) || isNull(key)) emptyList() else array(key)
 
     private fun JSONObject.array(key: String): List<Any> {
         require(has(key) && !isNull(key)) { "Backup is missing the '$key' collection." }
@@ -239,6 +266,14 @@ object SparkBackupManager {
         .put("plannedDurationSeconds", plannedDurationSeconds).put("actualDurationSeconds", actualDurationSeconds)
         .put("pausedAt", pausedAt ?: JSONObject.NULL).put("accumulatedPausedSeconds", accumulatedPausedSeconds)
         .put("completed", completed).put("endedAt", endedAt ?: JSONObject.NULL).put("linkedTaskId", linkedTaskId ?: JSONObject.NULL)
+
+    private fun TaskPlanEntity.toJson() = JSONObject()
+        .put("id", id).put("taskId", taskId).put("plannedDate", plannedDate)
+        .put("estimatedMinutes", estimatedMinutes ?: JSONObject.NULL)
+        .put("createdAt", createdAt).put("updatedAt", updatedAt)
+
+    private fun DayCapacityEntity.toJson() = JSONObject()
+        .put("date", date).put("capacityMinutes", capacityMinutes).put("updatedAt", updatedAt)
 
     private fun ReminderEntity.toJson() = JSONObject()
         .put("id", id).put("ownerType", ownerType).put("ownerId", ownerId).put("triggerAt", triggerAt)
@@ -307,6 +342,24 @@ object SparkBackupManager {
         pausedAt = optionalLong("pausedAt"), accumulatedPausedSeconds = requiredLong("accumulatedPausedSeconds"),
         completed = optBoolean("completed"), endedAt = optionalLong("endedAt"), linkedTaskId = optionalLong("linkedTaskId")
     ).also { require(it.plannedDurationSeconds > 0 && it.actualDurationSeconds >= 0) }
+
+    private fun JSONObject.toTaskPlan() = TaskPlanEntity(
+        id = requiredLong("id"), taskId = requiredLong("taskId"),
+        plannedDate = requiredString("plannedDate"),
+        estimatedMinutes = if (!has("estimatedMinutes") || isNull("estimatedMinutes")) null else getInt("estimatedMinutes"),
+        createdAt = requiredLong("createdAt"), updatedAt = requiredLong("updatedAt")
+    ).also {
+        LocalDate.parse(it.plannedDate)
+        require(it.estimatedMinutes == null || it.estimatedMinutes > 0)
+    }
+
+    private fun JSONObject.toDayCapacity() = DayCapacityEntity(
+        date = requiredString("date"), capacityMinutes = getInt("capacityMinutes"),
+        updatedAt = requiredLong("updatedAt")
+    ).also {
+        LocalDate.parse(it.date)
+        require(it.capacityMinutes > 0)
+    }
 
     private fun JSONObject.toReminder() = ReminderEntity(
         id = requiredLong("id"), ownerType = requiredString("ownerType"), ownerId = requiredLong("ownerId"),

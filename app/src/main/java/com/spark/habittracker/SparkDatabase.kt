@@ -45,14 +45,15 @@ interface HabitDao {
     suspend fun deleteHabit(id: Long): Int
 }
 
-@Database(entities = [HabitEntity::class, HabitLogEntity::class, UserSettingsEntity::class, TaskEntity::class, TaskSubtaskEntity::class, TaskCompletionEntity::class, GoalEntity::class, GoalTaskLinkEntity::class, GoalHabitLinkEntity::class, FocusSessionEntity::class, ReminderEntity::class], version = 7, exportSchema = false)
+@Database(entities = [HabitEntity::class, HabitLogEntity::class, UserSettingsEntity::class, TaskEntity::class, TaskSubtaskEntity::class, TaskCompletionEntity::class, GoalEntity::class, GoalTaskLinkEntity::class, GoalHabitLinkEntity::class, FocusSessionEntity::class, ReminderEntity::class, TaskPlanEntity::class, DayCapacityEntity::class], version = 8, exportSchema = false)
 abstract class SparkDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun taskDao(): TaskDao
     abstract fun productivityDao(): ProductivityDao
+    abstract fun weeklyPlanningDao(): WeeklyPlanningDao
 
     companion object {
-        const val VERSION = 7
+        const val VERSION = 8
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -346,5 +347,31 @@ abstract class SparkDatabase : RoomDatabase() {
                 """)
             }
         }
+        /** Version 8 adds independent planned-day assignments and per-day capacity. */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE task_plans (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        taskId INTEGER NOT NULL,
+                        plannedDate TEXT NOT NULL,
+                        estimatedMinutes INTEGER,
+                        createdAt INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL,
+                        FOREIGN KEY(taskId) REFERENCES tasks(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """)
+                db.execSQL("CREATE UNIQUE INDEX index_task_plans_taskId_plannedDate ON task_plans(taskId, plannedDate)")
+                db.execSQL("CREATE INDEX index_task_plans_plannedDate ON task_plans(plannedDate)")
+                db.execSQL("""
+                    CREATE TABLE day_capacities (
+                        date TEXT NOT NULL PRIMARY KEY,
+                        capacityMinutes INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL
+                    )
+                """)
+            }
+        }
+
     }
 }

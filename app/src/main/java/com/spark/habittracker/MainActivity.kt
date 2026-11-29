@@ -152,6 +152,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
     val db = container.database
     val habitRepository = container.habitRepository
     val productivityRepository = container.productivityRepository
+    val weeklyPlanningRepository = container.weeklyPlanningRepository
     var destination by remember { mutableStateOf(SparkDestination.Dashboard) }
     val tab = destination.tabIndex
     var date by remember { mutableStateOf(LocalDate.now()) }
@@ -159,6 +160,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
     var editorOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<HabitEntity?>(null) }
     var taskEditorOpen by remember { mutableStateOf(false) }
+    var weeklyPlannerOpen by remember { mutableStateOf(false) }
     var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
     val taskState by viewModel.tasks.collectAsState()
     val tasks = (taskState as? SparkLoadState.Data)?.value.orEmpty()
@@ -207,12 +209,12 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
             Image(painterResource(R.drawable.spark_logo), contentDescription = "لوگوی Spark", modifier = Modifier.size(42.dp))
             Column {
                 Text("SPARK", color = VioletLight, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text(listOf("عادت‌های روزانه", "کارها", "مرور روزها", "گزارش عملکرد", "سطح و دستاوردها", "اهداف", "تمرکز", "پشتیبان‌گیری")[tab], color = Muted, fontSize = 12.sp)
+                Text(if (tab == 1 && weeklyPlannerOpen) "برنامه هفتگی" else listOf("عادت‌های روزانه", "کارها", "مرور روزها", "گزارش عملکرد", "سطح و دستاوردها", "اهداف", "تمرکز", "پشتیبان‌گیری")[tab], color = Muted, fontSize = 12.sp)
             }
         } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) },
         bottomBar = { NavigationBar(containerColor = Panel) {
             listOf("خانه" to Icons.Default.Home, "کارها" to Icons.Default.Checklist, "تقویم" to Icons.Default.CalendarMonth, "آمار" to Icons.Default.Insights, "پروفایل" to Icons.Default.EmojiEvents, "اهداف" to Icons.Default.Flag, "تمرکز" to Icons.Default.Timer, "پشتیبان" to Icons.Default.Folder).forEachIndexed { i, item ->
-                NavigationBarItem(selected = tab == i, onClick = { destination = SparkDestination.fromTab(i); if (i == 0) date = LocalDate.now() }, icon = { Icon(item.second, item.first) }, label = { Text(item.first) },
+                NavigationBarItem(selected = tab == i, onClick = { destination = SparkDestination.fromTab(i); if (i != 1) weeklyPlannerOpen = false; if (i == 0) date = LocalDate.now() }, icon = { Icon(item.second, item.first) }, label = { Text(item.first) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = Violet, selectedTextColor = Violet, indicatorColor = PanelAlt, unselectedIconColor = Muted, unselectedTextColor = Muted))
             }
         } },
@@ -233,7 +235,11 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                         habitRepository.delete(h.id)
                         db.productivityDao().deleteRemindersForOwner("HABIT", h.id)
                     } })
-                1 -> TaskListScreen(
+                1 -> if (weeklyPlannerOpen) WeeklyPlanningScreen(weeklyPlanningRepository, tasks) { weeklyPlannerOpen = false } else Column {
+                    Button(onClick = { weeklyPlannerOpen = true }, modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                        Text("برنامه هفتگی")
+                    }
+                    TaskListScreen(
                     tasks = tasks,
                     onToggle = { task, completed -> scope.launch {
                         recordTaskCompletionAndSyncReminder(context, container.taskRepository, productivityRepository, task.id, completed)
@@ -265,7 +271,8 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                     } },
                     archivedTasks = archivedTasks,
                     productivityDao = db.productivityDao()
-                )
+                    )
+                }
                 2 -> SparkCalendarScreen(
                     selectedDate = date,
                     onDateChange = { date = it },
