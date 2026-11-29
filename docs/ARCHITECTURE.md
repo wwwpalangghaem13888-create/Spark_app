@@ -16,10 +16,11 @@ SparkDestination maps stable route names to the existing bottom-navigation desti
 
 ## Database integrity and migration policy
 
-- Room schema version is 7. Version 6 upgrades through the additive `MIGRATION_6_7`; older versions continue through the contiguous 1→2→3→4→5→6→7 chain.
+- Room schema version is 8. Version 7 upgrades through additive `MIGRATION_7_8`, which creates task-day assignments and day-capacity records; older versions continue through the contiguous 1→2→3→4→5→6→7→8 chain.
 - Never use destructive migration fallback. A migration failure must surface as an error and be fixed without dropping the user database.
 - Focus sessions reference tasks with `ON DELETE SET NULL`; subtasks, task history, and goal links use cascading foreign keys. Reminder owner references are polymorphic, so SQLite triggers validate new owners and clean up reminders on owner deletion.
 - Version 7 adds indexes for habit date lookup, task-history aggregation, active-goal ordering, focus-task lookup, and enabled-reminder scheduling.
+- Version 8 adds `task_plans` (task ID + planned local date + optional estimate) and `day_capacities`; task due dates remain independent from planned execution dates.
 - Backups retain format version 1. The exported `databaseVersion` is informational and optional on import, so older version-1 backups remain compatible.
 - The Android instrumentation test creates a real version-6 SQLite file with representative linked rows, opens it through the production migration registry, verifies data preservation and `PRAGMA foreign_key_check`, then tests cascades, `SET NULL`, and reminder-owner validation.
 
@@ -35,6 +36,7 @@ SparkDestination maps stable route names to the existing bottom-navigation desti
 ## Known remaining work
 
 - Move remaining direct DAO access from MainActivity and Compose screens (settings, reminders, backup, analytics, and task side effects) into ViewModels/repositories.
+- Weekly planning currently supports existing-task assignment, date moves, estimates and capacity; start/stop focus execution, recovery flows, goal milestones and review-to-next-week are follow-up vertical slices.
 - Add dedicated GoalsViewModel and FocusViewModel with explicit UI state and error events.
 - Complete transactional and lifecycle tests for repository operations.
 - Split the large Compose screen file into feature presentation files.

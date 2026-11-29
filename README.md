@@ -27,6 +27,7 @@ A Persian-first, offline-capable Android productivity application built with Kot
 - Pause/resume and recovery from persisted timestamps after backgrounding or process recreation.
 - Focus completion reminders and stored session history.
 - Measurable goals with target dates, linked tasks and linked habits; progress is calculated from saved completions in the goal's date range.
+- Weekly planning for existing tasks, independent planned dates, optional time estimates, daily capacity and explicit task moves. Planned dates and capacities persist locally and are included in version-1 backups as optional collections.
 
 ### Analytics, XP and insights
 - Interactive 7, 30, 90 and 365 day report periods.
@@ -53,7 +54,7 @@ A Persian-first, offline-capable Android productivity application built with Kot
 ## Data safety and privacy
 
 - Local Room database: `spark_tracker.db`.
-- Additive migrations from the existing schema through database version 6; no destructive fallback migration is configured.
+- Additive migrations from the existing schema through database version 8; no destructive fallback migration is configured.
 - Restore merges by record IDs and runs in a database transaction.
 - Core use does not require sign-in, internet, cloud sync or a remote AI service.
 - No API keys or service credentials are embedded in the repository.
@@ -78,6 +79,7 @@ This is a substantially expanded engineering build, not yet a fully production-q
 - Task history is persisted but does not yet have a dedicated detailed history screen. Task recurrence has basic rules and occurrence de-duplication, but advanced exception editing and recurring reminder policies remain incomplete.
 - Habit skip states, longest-streak records, full weekly/monthly heatmap views and habit performance comparisons remain incomplete.
 - Goals support task/habit links and date-bounded progress, but goal editing, milestone workflows and goal-history UI remain incomplete.
+- Weekly planning is the first slice: daily execution timer recovery, rescheduling missed work, goal milestones and review-to-next-week remain to be implemented.
 - Focus stopwatch and countdown are implemented; ambient audio, configurable long-break cycles, session targets and advanced focus reports remain incomplete.
 - The widget is task-focused. Separate habit-completion, daily-progress and focus-timer widgets remain incomplete.
 - Reminder preferences, quiet hours, notification history and exact-alarm opt-in are not implemented. Alarm delivery is intentionally inexact.
