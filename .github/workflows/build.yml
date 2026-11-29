@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, master, spark-5.0]
   pull_request:
-    branches: [main, master]
+    branches: [main, master, feature/weekly-planner-foundation]
   workflow_dispatch:
 
 concurrency:
