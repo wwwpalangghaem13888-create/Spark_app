@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -83,7 +84,7 @@ fun TodayExecutionScreen(
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(task.title, style = MaterialTheme.typography.titleLarge)
                             Text(
-                                plan.estimatedMinutes?.let { "جلسهٔ برنامه‌ریزی‌شده: $it دقیقه" }
+                                plan.estimatedMinutes?.let { if (english) "Planned session: $it min" else "جلسهٔ برنامه‌ریزی‌شده: $it دقیقه" }
                                     ?: if (english) "Planned session: no estimate" else "جلسهٔ برنامه‌ریزی‌شده: بدون تخمین",
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -112,7 +113,7 @@ fun TodayExecutionScreen(
                                                         plan.id, task.id, plan.estimatedMinutes, System.currentTimeMillis()
                                                     )
                                                 } catch (error: IllegalStateException) {
-                                                    actionError = error.message ?: "شروع تمرکز ممکن نشد."
+                                                    actionError = error.message ?: if (english) "Could not start focus." else "شروع تمرکز ممکن نشد."
                                                 }
                                             }
                                         },
