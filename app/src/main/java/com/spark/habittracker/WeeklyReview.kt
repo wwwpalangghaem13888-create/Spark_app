@@ -99,6 +99,9 @@ internal fun proposeCapacityMove(
 
     val destinationCandidates = capacities
         .filter { it.date != overloadedDate.toString() }
+        .filter { capacity ->
+            plans.none { it.plannedDate == capacity.date && it.estimatedMinutes == null }
+        }
         .mapNotNull { capacity ->
             val date = runCatching { LocalDate.parse(capacity.date) }.getOrNull() ?: return@mapNotNull null
             val before = plans.filter { it.plannedDate == capacity.date }.sumOf { it.estimatedMinutes ?: 0 }
