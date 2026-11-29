@@ -56,6 +56,8 @@ data class RecoveryPreview(
     val activeTaskReminders: Int
 )
 
+data class TaskRemainingWork(val taskId: Long, val remainingMinutes: Int)
+
 data class WeeklyReviewSummary(
     val startDate: LocalDate,
     val endDateExclusive: LocalDate,
@@ -63,7 +65,9 @@ data class WeeklyReviewSummary(
     val actualFocusSeconds: Long,
     val completedTaskCount: Int,
     val plannedSessions: List<TaskPlanHistoryEntity>,
-    val completedTasks: List<TaskCompletionEntity>
+    val completedTasks: List<TaskCompletionEntity>,
+    val remainingWork: List<TaskRemainingWork>,
+    val nextWeekPlans: List<TaskPlanEntity>
 )
 
 data class CapacityMoveProposal(
