@@ -38,6 +38,7 @@ object SparkBackupManager {
                 .put("focusSessions", JSONArray().apply { productivity.getAllFocusSessions().forEach { put(it.toJson()) } })
                 .put("reminders", JSONArray().apply { productivity.getAllReminders().forEach { put(it.toJson()) } })
                 .put("taskPlans", JSONArray().apply { planning.getAllPlans().forEach { put(it.toJson()) } })
+                .put("taskPlanHistory", JSONArray().apply { planning.getAllPlanHistory().forEach { put(it.toJson()) } })
                 .put("dayCapacities", JSONArray().apply { planning.getAllCapacities().forEach { put(it.toJson()) } })
             db.habitDao().getSettings()?.let { result.put("settings", it.toJson()) }
             result
@@ -76,6 +77,7 @@ object SparkBackupManager {
         val sessions = root.array("focusSessions").map { it.asObject().toFocusSession() }
         val reminders = root.array("reminders").map { it.asObject().toReminder() }
         val taskPlans = root.optionalArray("taskPlans").map { it.asObject().toTaskPlan() }
+        val taskPlanHistory = root.optionalArray("taskPlanHistory").map { it.asObject().toTaskPlanHistory() }
         val dayCapacities = root.optionalArray("dayCapacities").map { it.asObject().toDayCapacity() }
         val settings = if (root.has("settings") && !root.isNull("settings")) root.getJSONObject("settings").toSettings() else null
 
@@ -88,6 +90,9 @@ object SparkBackupManager {
         ensureUniqueIds("focus session", sessions) { it.id }
         ensureUniqueIds("reminder", reminders) { it.id }
         ensureUniqueIds("task plan", taskPlans) { it.id }
+        ensureUniqueIds("task plan history", taskPlanHistory) { it.id }
+        require(taskPlanHistory.all { it.eventType in setOf("SCHEDULED", "RESCHEDULED", "REMOVED") }) { "Task plan history contains an invalid event." }
+        require(taskPlanHistory.all { it.estimatedMinutes == null || it.estimatedMinutes > 0 }) { "Task plan history contains an invalid estimate." }
         require(dayCapacities.map { it.date }.distinct().size == dayCapacities.size) { "Duplicate day capacities in backup." }
         require(taskPlans.map { it.taskId to it.plannedDate }.distinct().size == taskPlans.size) { "Duplicate task plans in backup." }
         require(taskLinks.distinct().size == taskLinks.size) { "Duplicate goal-task links in backup." }
@@ -97,7 +102,7 @@ object SparkBackupManager {
         val taskIds = tasks.map { it.id }.toSet()
         val goalIds = goals.map { it.id }.toSet()
         val sessionIds = sessions.map { it.id }.toSet()
-        require(taskPlans.all { it.taskId in taskIds }) { "A planned task references a missing task." }
+        require(taskPlans.all { it.taskId in taskIds } && taskPlanHistory.all { it.taskId in taskIds }) { "A planned task references a missing task." }
         require(logs.all { it.habitId in habitIds }) { "Habit history references a missing habit." }
         require(subtasks.all { it.taskId in taskIds } && history.all { it.taskId in taskIds }) { "Task history references a missing task." }
         require(taskLinks.all { it.goalId in goalIds && it.taskId in taskIds }) { "Goal-task link is invalid." }
@@ -145,6 +150,8 @@ object SparkBackupManager {
             ensureNoIdConflicts("focus session", sessions, productivity.getAllFocusSessions()) { it.id }
             ensureNoIdConflicts("reminder", reminders, productivity.getAllReminders()) { it.id }
             val existingPlans = planning.getAllPlans()
+            val existingPlanHistory = planning.getAllPlanHistory()
+            ensureNoIdConflicts("task plan history", taskPlanHistory, existingPlanHistory) { it.id }
             ensureNoIdConflicts("task plan", taskPlans, existingPlans) { it.id }
             val existingPlansByTaskDay = existingPlans.associateBy { it.taskId to it.plannedDate }
             taskPlans.forEach { incoming ->
@@ -172,10 +179,11 @@ object SparkBackupManager {
             productivity.restoreReminders(reminders)
             planning.restorePlans(taskPlans)
             planning.restoreCapacities(dayCapacities)
+            planning.restorePlanHistory(taskPlanHistory)
             settings?.let { habitDao.saveSettings(it) }
         }
         return habits.size + logs.size + tasks.size + subtasks.size + history.size +
-            goals.size + taskLinks.size + habitLinks.size + sessions.size + reminders.size + taskPlans.size + dayCapacities.size +
+            goals.size + taskLinks.size + habitLinks.size + sessions.size + reminders.size + taskPlans.size + dayCapacities.size + taskPlanHistory.size +
             if (settings != null) 1 else 0
     }
     private fun <T> ensureUniqueIds(name: String, items: List<T>, idOf: (T) -> Long) {
@@ -272,6 +280,11 @@ object SparkBackupManager {
         .put("estimatedMinutes", estimatedMinutes ?: JSONObject.NULL)
         .put("createdAt", createdAt).put("updatedAt", updatedAt)
 
+    private fun TaskPlanHistoryEntity.toJson() = JSONObject()
+        .put("id", id).put("taskId", taskId).put("plannedDate", plannedDate)
+        .put("estimatedMinutes", estimatedMinutes ?: JSONObject.NULL).put("recordedAt", recordedAt)
+        .put("sourcePlanId", sourcePlanId ?: JSONObject.NULL).put("eventType", eventType)
+
     private fun DayCapacityEntity.toJson() = JSONObject()
         .put("date", date).put("capacityMinutes", capacityMinutes).put("updatedAt", updatedAt)
 
@@ -350,6 +363,17 @@ object SparkBackupManager {
         createdAt = requiredLong("createdAt"), updatedAt = requiredLong("updatedAt")
     ).also {
         LocalDate.parse(it.plannedDate)
+        require(it.estimatedMinutes == null || it.estimatedMinutes > 0)
+    }
+
+    private fun JSONObject.toTaskPlanHistory() = TaskPlanHistoryEntity(
+        id = requiredLong("id"), taskId = requiredLong("taskId"), plannedDate = requiredString("plannedDate"),
+        estimatedMinutes = if (!has("estimatedMinutes") || isNull("estimatedMinutes")) null else getInt("estimatedMinutes"),
+        recordedAt = requiredLong("recordedAt"), sourcePlanId = optionalLong("sourcePlanId"),
+        eventType = requiredString("eventType")
+    ).also {
+        LocalDate.parse(it.plannedDate)
+        require(it.eventType in setOf("SCHEDULED", "RESCHEDULED", "REMOVED"))
         require(it.estimatedMinutes == null || it.estimatedMinutes > 0)
     }
 

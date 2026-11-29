@@ -34,4 +34,52 @@ class WeeklyPlanningTest {
         assertEquals(0, load.overloadMinutes)
         assertEquals(25, load.estimatedMinutes)
     }
+    @Test
+    fun overloadProposalNeverTreatsUnknownCapacityAsFree() {
+        val overloaded = LocalDate.parse("2026-12-01")
+        val plans = listOf(
+            TaskPlanEntity(id = 1, taskId = 10, plannedDate = overloaded.toString(), estimatedMinutes = 25),
+            TaskPlanEntity(id = 2, taskId = 11, plannedDate = overloaded.toString(), estimatedMinutes = 25)
+        )
+        val onlySourceCapacity = listOf(DayCapacityEntity(overloaded.toString(), 30))
+        assertEquals(null, proposeCapacityMove(plans, onlySourceCapacity, overloaded))
+    }
+
+    @Test
+    fun overloadProposalShowsBothDaysBeforeAndAfterOnlyForKnownCapacity() {
+        val overloaded = LocalDate.parse("2026-12-01")
+        val destination = LocalDate.parse("2026-12-02")
+        val plans = listOf(
+            TaskPlanEntity(id = 1, taskId = 10, plannedDate = overloaded.toString(), estimatedMinutes = 25),
+            TaskPlanEntity(id = 2, taskId = 11, plannedDate = overloaded.toString(), estimatedMinutes = 25)
+        )
+        val capacities = listOf(
+            DayCapacityEntity(overloaded.toString(), 30),
+            DayCapacityEntity(destination.toString(), 40)
+        )
+        val proposal = proposeCapacityMove(plans, capacities, overloaded)!!
+        assertEquals(50, proposal.sourceBefore)
+        assertEquals(25, proposal.sourceAfter)
+        assertEquals(0, proposal.destinationBefore)
+        assertEquals(25, proposal.destinationAfter)
+        assertEquals(30, proposal.sourceCapacity)
+        assertEquals(40, proposal.destinationCapacity)
+        assertEquals(destination, proposal.toDate)
+    }
+
+    @Test
+    fun overloadProposalDoesNotAssumeUnestimatedDestinationWorkIsFree() {
+        val overloaded = LocalDate.parse("2026-12-01")
+        val destination = LocalDate.parse("2026-12-02")
+        val plans = listOf(
+            TaskPlanEntity(id = 1, taskId = 10, plannedDate = overloaded.toString(), estimatedMinutes = 50),
+            TaskPlanEntity(id = 2, taskId = 11, plannedDate = destination.toString(), estimatedMinutes = null)
+        )
+        val capacities = listOf(
+            DayCapacityEntity(overloaded.toString(), 30),
+            DayCapacityEntity(destination.toString(), 60)
+        )
+        assertEquals(null, proposeCapacityMove(plans, capacities, overloaded))
+    }
+
 }
