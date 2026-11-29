@@ -54,6 +54,7 @@ class PlannerBackupRoundTripTest {
             assertEquals(1, restoredTasks.size)
             assertEquals(dueDate, restoredTasks.single().dueDate)
             assertEquals(2, restoredPlans.size)
+            assertEquals(2, target.weeklyPlanningDao().getAllPlanHistory().size)
             assertEquals(listOf(tuesday.toString(), thursday.toString()), restoredPlans.map { it.plannedDate }.sorted())
             assertEquals(25, restoredPlans.first { it.plannedDate == tuesday.toString() }.estimatedMinutes)
             assertEquals(25, restoredPlans.first { it.plannedDate == thursday.toString() }.estimatedMinutes)
@@ -128,6 +129,7 @@ class PlannerBackupRoundTripTest {
             val oldRoot = JSONObject(file.readText(Charsets.UTF_8))
             oldRoot.remove("taskPlans")
             oldRoot.remove("dayCapacities")
+            oldRoot.remove("taskPlanHistory")
             file.writeText(oldRoot.toString(), Charsets.UTF_8)
 
             SparkBackupManager.import(context, target, Uri.fromFile(file))
