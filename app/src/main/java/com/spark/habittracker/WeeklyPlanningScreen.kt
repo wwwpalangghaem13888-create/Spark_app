@@ -103,7 +103,7 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(
                                 value = capacityInputs[day.toString()].orEmpty(),
-                                onValueChange = { capacityInputs = capacityInputs + (day.toString() to it.filter(Char::isDigit)) },
+                                onValueChange = { input -> capacityInputs = capacityInputs + (day.toString() to input.mapNotNull { char -> char.digitToIntOrNull()?.toString() }.joinToString("")) },
                                 modifier = Modifier.weight(1f),
                                 label = { Text("ظرفیت روز (دقیقه)") },
                                 singleLine = true
@@ -188,7 +188,7 @@ private fun ScheduleTaskDialog(task: TaskEntity, weekStart: LocalDate, onDismiss
                     FilterChip(selected = selectedDate == date, onClick = { selectedDate = date },
                         label = { Text("$name · $date") })
                 }
-                OutlinedTextField(estimate, { estimate = it.filter(Char::isDigit) },
+                OutlinedTextField(estimate, { input -> estimate = input.mapNotNull { char -> char.digitToIntOrNull()?.toString() }.joinToString("") },
                     label = { Text("تخمین زمان (دقیقه، اختیاری)") }, singleLine = true)
             }
         },
