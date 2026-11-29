@@ -16,7 +16,7 @@ import org.junit.runner.RunWith
 
 /**
  * Builds a populated on-disk v7 schema, then opens it through the production
- * migration registry. This directly exercises the planner's 7 -> 8 migration
+ * migration registry. This directly exercises the full 7 -> 9 migration chain
  * without relying on an empty/current-schema database.
  */
 @RunWith(AndroidJUnit4::class)
