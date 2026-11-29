@@ -231,14 +231,13 @@ class WeeklyPlanningRepository internal constructor(
         val startMillis = start.atStartOfDay(zone).toInstant().toEpochMilli()
         val endMillis = endExclusive.atStartOfDay(zone).toInstant().toEpochMilli()
         val planHistory = dao.getPlanHistory(start.toString(), endExclusive.toString())
-        val allFocusSessions = productivity.getAllFocusSessions()
-        val focus = allFocusSessions.filter { it.startedAt >= startMillis && it.startedAt < endMillis }
+        val focus = productivity.getAllFocusSessions().filter { it.startedAt >= startMillis && it.startedAt < endMillis }
         val latestSnapshots = planHistory.groupBy { it.sourcePlanId ?: -it.id }
             .values.mapNotNull { snapshots -> snapshots.maxByOrNull { it.recordedAt } }
         val remainingWork = latestSnapshots.mapNotNull { snapshot ->
             val planId = snapshot.sourcePlanId ?: return@mapNotNull null
             val estimate = snapshot.estimatedMinutes ?: return@mapNotNull null
-            val actualSeconds = allFocusSessions.filter { it.mode == plannedFocusMode(planId) }
+            val actualSeconds = focus.filter { it.mode == plannedFocusMode(planId) }
                 .sumOf { session ->
                     if (session.endedAt == null) focusElapsedSeconds(session, System.currentTimeMillis())
                     else session.actualDurationSeconds
