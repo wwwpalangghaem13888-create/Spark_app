@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,11 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import kotlin.math.ceil
 
 @androidx.room.Entity(
@@ -132,17 +136,21 @@ fun WeeklyReviewDialog(
     weekStart: LocalDate,
     onDismiss: () -> Unit
 ) {
+    val english = java.util.Locale.getDefault().language == "en"
+    val scope = rememberCoroutineScope()
     var summary by remember(weekStart) { mutableStateOf<WeeklyReviewSummary?>(null) }
     var error by remember(weekStart) { mutableStateOf<String?>(null) }
-    LaunchedEffect(weekStart) {
+    var refreshKey by remember(weekStart) { mutableIntStateOf(0) }
+    var schedulingTask by remember(weekStart) { mutableStateOf<TaskEntity?>(null) }
+    LaunchedEffect(weekStart, refreshKey) {
         runCatching { repository.weeklyReview(weekStart, weekStart.plusDays(7)) }
-            .onSuccess { summary = it }
-            .onFailure { error = it.message ?: "مرور هفته بارگذاری نشد." }
+            .onSuccess { summary = it; error = null }
+            .onFailure { error = it.message ?: if (english) "Could not load the weekly review." else "مرور هفته بارگذاری نشد." }
     }
     val taskNames = tasks.associate { it.id to it.title }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("مرور هفته · $weekStart") },
+        title = { Text(if (english) "Weekly review · $weekStart" else "مرور هفته · $weekStart") },
         text = {
             Column(
                 Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
@@ -150,24 +158,53 @@ fun WeeklyReviewDialog(
             ) {
                 when {
                     error != null -> Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
-                    summary == null -> Text("در حال بارگذاری گزارش...")
+                    summary == null -> Text(if (english) "Loading review..." else "در حال بارگذاری گزارش...")
                     else -> {
                         val report = summary!!
-                        Text("برنامه‌ریزی‌شده: ${report.plannedMinutes} دقیقه", style = MaterialTheme.typography.titleMedium)
-                        Text("تمرکز واقعی ثبت‌شده: ${report.actualFocusSeconds / 60} دقیقه", style = MaterialTheme.typography.titleMedium)
-                        Text("کارهای تکمیل‌شده: ${report.completedTaskCount}", style = MaterialTheme.typography.titleMedium)
-                        Text("جلسه‌های ثبت‌شده", style = MaterialTheme.typography.titleSmall)
-                        if (report.plannedSessions.isEmpty()) Text("برای این هفته سابقهٔ برنامه‌ریزی ثبت نشده است.")
+                        Text(if (english) "Planned: ${report.plannedMinutes} min" else "برنامه‌ریزی‌شده: ${report.plannedMinutes} دقیقه", style = MaterialTheme.typography.titleMedium)
+                        Text(if (english) "Actual focus recorded: ${report.actualFocusSeconds / 60} min" else "تمرکز واقعی ثبت‌شده: ${report.actualFocusSeconds / 60} دقیقه", style = MaterialTheme.typography.titleMedium)
+                        Text(if (english) "Completed tasks: ${report.completedTaskCount}" else "کارهای تکمیل‌شده: ${report.completedTaskCount}", style = MaterialTheme.typography.titleMedium)
+                        Text(if (english) "Planned sessions" else "جلسه‌های ثبت‌شده", style = MaterialTheme.typography.titleSmall)
+                        if (report.plannedSessions.isEmpty()) Text(if (english) "No planning history was recorded for this week." else "برای این هفته سابقهٔ برنامه‌ریزی ثبت نشده است.")
                         report.plannedSessions.forEach { item ->
-                            Text("${item.plannedDate} · ${taskNames[item.taskId] ?: "کار #${item.taskId}"} · ${item.estimatedMinutes?.let { "$it دقیقه" } ?: "بدون تخمین"}")
+                            Text("${item.plannedDate} · ${taskNames[item.taskId] ?: "Task #${item.taskId}"} · ${item.estimatedMinutes?.let { if (english) "$it min" else "$it دقیقه" } ?: if (english) "No estimate" else "بدون تخمین"}")
                         }
-                        Text("تکمیل‌ها", style = MaterialTheme.typography.titleSmall)
-                        if (report.completedTasks.isEmpty()) Text("هیچ تکمیل ثبت‌شده‌ای در این هفته وجود ندارد.")
+                        Text(if (english) "Next week" else "ادامهٔ کار در هفتهٔ بعد", style = MaterialTheme.typography.titleSmall)
+                        if (report.nextWeekPlans.isEmpty()) Text(if (english) "No next-week sessions are scheduled yet." else "هنوز جلسه‌ای برای هفتهٔ بعد ثبت نشده است.")
+                        report.nextWeekPlans.forEach { item ->
+                            Text("${item.plannedDate} · ${taskNames[item.taskId] ?: "Task #${item.taskId}"} · ${item.estimatedMinutes?.let { if (english) "$it min" else "$it دقیقه" } ?: if (english) "No estimate" else "بدون تخمین"}")
+                        }
+                        if (report.remainingWork.isNotEmpty()) {
+                            Text(if (english) "Remaining work" else "کار باقی‌مانده", style = MaterialTheme.typography.titleSmall)
+                            report.remainingWork.forEach { remaining ->
+                                val task = tasks.firstOrNull { it.id == remaining.taskId && !it.completed && !it.archived }
+                                val nextPlan = report.nextWeekPlans.firstOrNull { it.taskId == remaining.taskId }
+                                Row(horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(taskNames[remaining.taskId] ?: "Task #${remaining.taskId}")
+                                        Text(if (english) "${remaining.remainingMinutes} min estimated remaining" else "${remaining.remainingMinutes} دقیقه زمان تخمینی باقی‌مانده",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (nextPlan != null) {
+                                        Text(if (english) "Scheduled ${nextPlan.plannedDate}" else "ثبت‌شده برای ${nextPlan.plannedDate}",
+                                            style = MaterialTheme.typography.labelSmall)
+                                    } else if (task != null) {
+                                        TextButton(onClick = { schedulingTask = task }) {
+                                            Text(if (english) "Plan next week" else "برنامه‌ریزی ادامه کار")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Text(if (english) "Completed tasks" else "تکمیل‌ها", style = MaterialTheme.typography.titleSmall)
+                        if (report.completedTasks.isEmpty()) Text(if (english) "No task completions were recorded this week." else "هیچ تکمیل ثبت‌شده‌ای در این هفته وجود ندارد.")
                         report.completedTasks.forEach { item ->
-                            Text("${item.activityDate} · ${taskNames[item.taskId] ?: "کار #${item.taskId}"}")
+                            Text("${item.activityDate} · ${taskNames[item.taskId] ?: "Task #${item.taskId}"}")
                         }
                         Text(
-                            "گزارش فقط از سابقهٔ ثبت‌شده استفاده می‌کند؛ برای هفته‌های قدیمی، تکمیل یا تمرکز حدس زده نمی‌شود.",
+                            if (english) "Only saved records are used. Missing history from older weeks is never guessed."
+                            else "گزارش فقط از سابقهٔ ثبت‌شده استفاده می‌کند؛ برای هفته‌های قدیمی، تکمیل یا تمرکز حدس زده نمی‌شود.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -175,7 +212,73 @@ fun WeeklyReviewDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(if (english) "Close" else "بستن") } }
+    )
+    schedulingTask?.let { task ->
+        ScheduleRemainingDialog(
+            repository = repository,
+            task = task,
+            weekStart = weekStart.plusDays(7),
+            initialMinutes = summary?.remainingWork?.firstOrNull { it.taskId == task.id }?.remainingMinutes,
+            onDismiss = { schedulingTask = null },
+            onSaved = {
+                schedulingTask = null
+                refreshKey += 1
+            }
+        )
+    }
+}
+
+@Composable
+private fun ScheduleRemainingDialog(
+    repository: WeeklyPlanningRepository,
+    task: TaskEntity,
+    weekStart: LocalDate,
+    initialMinutes: Int?,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit
+) {
+    val english = java.util.Locale.getDefault().language == "en"
+    val scope = rememberCoroutineScope()
+    val days = if (english) listOf("Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri")
+        else listOf("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
+    var selectedDate by remember(task.id, weekStart) { mutableStateOf(weekStart) }
+    var estimate by remember(task.id, initialMinutes) { mutableStateOf(initialMinutes?.toString().orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (english) "Plan remaining work" else "برنامه‌ریزی کار باقی‌مانده") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(task.title)
+                Text(task.dueDate?.let { if (english) "Deadline remains $it" else "موعد تحویل $it بدون تغییر" }
+                    ?: if (english) "No deadline" else "بدون موعد")
+                days.forEachIndexed { index, label ->
+                    val date = weekStart.plusDays(index.toLong())
+                    OutlinedButton(onClick = { selectedDate = date }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (date == selectedDate) "✓ $label · $date" else "$label · $date")
+                    }
+                }
+                OutlinedTextField(
+                    value = estimate,
+                    onValueChange = { estimate = it.filter(Char::isDigit) },
+                    label = { Text(if (english) "Remaining estimate (minutes)" else "تخمین زمان باقی‌مانده (دقیقه)") },
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val minutes = estimate.toIntOrNull()?.takeIf { it > 0 } ?: return@Button
+                    scope.launch {
+                        repository.schedule(task.id, selectedDate, minutes)
+                        onSaved()
+                    }
+                },
+                enabled = estimate.toIntOrNull()?.let { it > 0 } == true
+            ) { Text(if (english) "Add to next week" else "ثبت در هفتهٔ بعد") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(if (english) "Cancel" else "انصراف") } }
     )
 }
 
