@@ -95,15 +95,14 @@ fun TodayExecutionScreen(
                             } else {
                                 Text(if (english) "No focus time recorded yet." else "هنوز زمان تمرکزی ثبت نشده است.", style = MaterialTheme.typography.bodyMedium)
                             }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 when {
                                     running && active != null -> Button(
                                         onClick = { scope.launch { productivity.finishPlannedFocusSession(active!!.id, System.currentTimeMillis()) } },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth()
                                     ) { Text(if (english) "Finish and save time" else "پایان و ثبت زمان") }
-                                    savedSession != null -> Text(if (english) "This session already has a focus record." else "زمان این جلسه قبلاً ثبت شده است.", modifier = Modifier.weight(1f))
-                                    active != null -> Text(if (english) "Another timer is active." else "یک تایمر دیگر فعال است.", modifier = Modifier.weight(1f))
+                                    savedSession != null -> Text(if (english) "This session already has a focus record." else "زمان این جلسه قبلاً ثبت شده است.")
+                                    active != null -> Text(if (english) "Another timer is active." else "یک تایمر دیگر فعال است.")
                                     else -> Button(
                                         onClick = {
                                             scope.launch {
@@ -117,7 +116,7 @@ fun TodayExecutionScreen(
                                                 }
                                             }
                                         },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth()
                                     ) { Text(if (english) "Start focus" else "شروع تمرکز") }
                                 }
                                 if (task.completed) {

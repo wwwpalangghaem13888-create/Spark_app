@@ -167,9 +167,11 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
     }
 
     selectedTask?.let { task ->
-        ScheduleTaskDialog(task, weekStart, onDismiss = { selectedTask = null }) { date, estimate ->
-            selectedTask = null
-            scope.launch { repository.schedule(task.id, date, estimate) }
+        CompositionLocalProvider(LocalLayoutDirection provides if (english) LayoutDirection.Ltr else LayoutDirection.Rtl) {
+            ScheduleTaskDialog(task, weekStart, onDismiss = { selectedTask = null }) { date, estimate ->
+                selectedTask = null
+                scope.launch { repository.schedule(task.id, date, estimate) }
+            }
         }
     }
 }
