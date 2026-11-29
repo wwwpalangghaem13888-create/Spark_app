@@ -33,14 +33,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.util.Locale
 
-private val plannerDayNames = listOf("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
+private fun plannerEnglish() = Locale.getDefault().language == "en"
+private fun plannerDays(english: Boolean) =
+    if (english) listOf("Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri")
+    else listOf("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
 
 @Composable
 fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskEntity>, onBack: () -> Unit) {
+    val english = plannerEnglish()
+    val dayNames = plannerDays(english)
     val scope = rememberCoroutineScope()
     var weekStart by remember { mutableStateOf(saturdayWeekStart(LocalDate.now())) }
     val weekEnd = weekStart.plusDays(7)
@@ -54,85 +63,102 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
         mutableStateOf(capacities.associate { it.date to it.capacityMinutes.toString() })
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "بازگشت به کارها") }
-            Text("برنامه هفتگی", style = MaterialTheme.typography.titleLarge)
-            Row {
-                IconButton(onClick = { weekStart = weekStart.minusWeeks(1) }) {
-                    Icon(Icons.Default.ChevronRight, contentDescription = "هفته قبل")
-                }
-                IconButton(onClick = { weekStart = weekStart.plusWeeks(1) }) {
-                    Icon(Icons.Default.ChevronLeft, contentDescription = "هفته بعد")
-                }
-            }
-        }
-        Text("${weekStart} تا ${weekEnd.minusDays(1)}", style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
-            item {
-                Text("کارهای باز", style = MaterialTheme.typography.titleMedium)
-                if (activeTasks.isEmpty()) Text("کار بازی برای برنامه‌ریزی وجود ندارد.")
-            }
-            items(activeTasks, key = { "planner-task-${it.id}" }) { task ->
-                Card(Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column(Modifier.weight(1f)) {
-                            Text(task.title, style = MaterialTheme.typography.bodyLarge)
-                            Text(task.dueDate?.let { "موعد: $it" } ?: "بدون موعد تحویل",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            val taskDates = plansByTask[task.id].orEmpty().map { it.plannedDate }.distinct().sorted()
-                            if (taskDates.isNotEmpty()) Text("جلسه‌های این هفته: " + taskDates.joinToString("، "),
-                                style = MaterialTheme.typography.labelSmall)
-                        }
-                        Button(onClick = { selectedTask = task }) { Text(if (plansByTask[task.id].isNullOrEmpty()) "تعیین روز" else "افزودن جلسه") }
+    CompositionLocalProvider(LocalLayoutDirection provides if (english) LayoutDirection.Ltr else LayoutDirection.Rtl) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()) {
+                IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = if (english) "Back to tasks" else "بازگشت به کارها") }
+                Text(if (english) "Weekly plan" else "برنامه هفتگی", style = MaterialTheme.typography.titleLarge)
+                Row {
+                    IconButton(onClick = { weekStart = weekStart.minusWeeks(1) }) {
+                        Icon(Icons.Default.ChevronRight, contentDescription = if (english) "Previous week" else "هفته قبل")
+                    }
+                    IconButton(onClick = { weekStart = weekStart.plusWeeks(1) }) {
+                        Icon(Icons.Default.ChevronLeft, contentDescription = if (english) "Next week" else "هفته بعد")
                     }
                 }
             }
-            items((0L..6L).toList(), key = { "day-${weekStart.plusDays(it)}" }) { offset ->
-                val day = weekStart.plusDays(offset)
-                val dayPlans = plans.filter { it.plannedDate == day.toString() }
-                val capacity = capacities.firstOrNull { it.date == day.toString() }?.capacityMinutes
-                val load = plannedDayLoad(dayPlans, capacity)
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("${plannerDayNames[offset.toInt()]} · $day", style = MaterialTheme.typography.titleMedium)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
-                                value = capacityInputs[day.toString()].orEmpty(),
-                                onValueChange = { input -> capacityInputs = capacityInputs + (day.toString() to input.mapNotNull { char -> char.digitToIntOrNull()?.toString() }.joinToString("")) },
-                                modifier = Modifier.weight(1f),
-                                label = { Text("ظرفیت روز (دقیقه)") },
-                                singleLine = true
-                            )
-                            Button(onClick = {
-                                capacityInputs[day.toString()]?.toIntOrNull()?.takeIf { it > 0 }?.let { minutes ->
-                                    scope.launch { repository.setCapacity(day, minutes) }
-                                }
-                            }) { Text("ذخیره") }
+            Text("${weekStart} – ${weekEnd.minusDays(1)}", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                item {
+                    Text(if (english) "Open tasks" else "کارهای باز", style = MaterialTheme.typography.titleMedium)
+                    if (activeTasks.isEmpty()) Text(if (english) "No open tasks to plan." else "کار بازی برای برنامه‌ریزی وجود ندارد.")
+                }
+                items(activeTasks, key = { "planner-task-${it.id}" }) { task ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(task.title, style = MaterialTheme.typography.bodyLarge)
+                                Text(task.dueDate?.let { (if (english) "Due: " else "موعد: ") + it }
+                                    ?: if (english) "No deadline" else "بدون موعد تحویل",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val taskDates = plansByTask[task.id].orEmpty().map { it.plannedDate }.distinct().sorted()
+                                if (taskDates.isNotEmpty()) Text(
+                                    (if (english) "Sessions this week: " else "جلسه‌های این هفته: ") + taskDates.joinToString(", "),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                            Button(onClick = { selectedTask = task }) {
+                                Text(if (plansByTask[task.id].isNullOrEmpty()) {
+                                    if (english) "Choose day" else "تعیین روز"
+                                } else if (english) "Add session" else "افزودن جلسه")
+                            }
                         }
-                        Text(
-                            if (capacity == null) "${load.estimatedMinutes} دقیقه تخمینی · ظرفیت تعیین نشده"
-                            else "${load.estimatedMinutes} از $capacity دقیقه برنامه‌ریزی شده",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        if (load.unestimatedTasks > 0) Text("${load.unestimatedTasks} کار بدون تخمین")
-                        if (load.overloadMinutes > 0) {
-                            Text("اضافه‌بار: ${load.overloadMinutes} دقیقه. انتقال یک کار به روز خلوت‌تر را بررسی کن.",
-                                color = MaterialTheme.colorScheme.error)
-                        }
-                        if (dayPlans.isEmpty()) Text("هنوز کاری برای این روز برنامه‌ریزی نشده.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        dayPlans.forEach { plan ->
-                            val task = taskById[plan.taskId]
-                            if (task != null) PlannedTaskRow(
-                                task = task, plan = plan, weekStart = weekStart,
-                                onMove = { date -> scope.launch { repository.move(plan.id, date) } },
-                                onRemove = { scope.launch { repository.remove(plan.id) } }
+                    }
+                }
+                items((0L..6L).toList(), key = { "day-${weekStart.plusDays(it)}" }) { offset ->
+                    val day = weekStart.plusDays(offset)
+                    val dayPlans = plans.filter { it.plannedDate == day.toString() }
+                    val capacity = capacities.firstOrNull { it.date == day.toString() }?.capacityMinutes
+                    val load = plannedDayLoad(dayPlans, capacity)
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("${dayNames[offset.toInt()]} · $day", style = MaterialTheme.typography.titleMedium)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    value = capacityInputs[day.toString()].orEmpty(),
+                                    onValueChange = { input -> capacityInputs = capacityInputs + (day.toString() to input.mapNotNull { char -> char.digitToIntOrNull()?.toString() }.joinToString("")) },
+                                    modifier = Modifier.weight(1f),
+                                    label = { Text(if (english) "Daily capacity (min)" else "ظرفیت روز (دقیقه)") },
+                                    singleLine = true
+                                )
+                                Button(onClick = {
+                                    capacityInputs[day.toString()]?.toIntOrNull()?.takeIf { it > 0 }?.let { minutes ->
+                                        scope.launch { repository.setCapacity(day, minutes) }
+                                    }
+                                }) { Text(if (english) "Save" else "ذخیره") }
+                            }
+                            Text(
+                                if (capacity == null) {
+                                    if (english) "${load.estimatedMinutes} estimated min · capacity not set"
+                                    else "${load.estimatedMinutes} دقیقه تخمینی · ظرفیت تعیین نشده"
+                                } else if (english) "${load.estimatedMinutes} of $capacity min planned"
+                                else "${load.estimatedMinutes} از $capacity دقیقه برنامه‌ریزی شده",
+                                style = MaterialTheme.typography.bodyMedium
                             )
+                            if (load.unestimatedTasks > 0) Text(
+                                if (english) "${load.unestimatedTasks} without estimate" else "${load.unestimatedTasks} کار بدون تخمین"
+                            )
+                            if (load.overloadMinutes > 0) Text(
+                                if (english) "Over capacity by ${load.overloadMinutes} min. Consider moving a session."
+                                else "اضافه‌بار: ${load.overloadMinutes} دقیقه. انتقال یک کار به روز خلوت‌تر را بررسی کن.",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            if (dayPlans.isEmpty()) Text(
+                                if (english) "Nothing planned for this day." else "هنوز کاری برای این روز برنامه‌ریزی نشده.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            dayPlans.forEach { plan ->
+                                val task = taskById[plan.taskId]
+                                if (task != null) PlannedTaskRow(
+                                    task = task, plan = plan, weekStart = weekStart,
+                                    onMove = { date -> scope.launch { repository.move(plan.id, date) } },
+                                    onRemove = { scope.launch { repository.remove(plan.id) } }
+                                )
+                            }
                         }
                     }
                 }
@@ -141,9 +167,11 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
     }
 
     selectedTask?.let { task ->
-        ScheduleTaskDialog(task, weekStart, onDismiss = { selectedTask = null }) { date, estimate ->
-            selectedTask = null
-            scope.launch { repository.schedule(task.id, date, estimate) }
+        CompositionLocalProvider(LocalLayoutDirection provides if (english) LayoutDirection.Ltr else LayoutDirection.Rtl) {
+            ScheduleTaskDialog(task, weekStart, onDismiss = { selectedTask = null }) { date, estimate ->
+                selectedTask = null
+                scope.launch { repository.schedule(task.id, date, estimate) }
+            }
         }
     }
 }
@@ -151,23 +179,27 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
 @Composable
 private fun PlannedTaskRow(task: TaskEntity, plan: TaskPlanEntity, weekStart: LocalDate,
     onMove: (LocalDate) -> Unit, onRemove: () -> Unit) {
+    val english = plannerEnglish()
+    val dayNames = plannerDays(english)
     var expanded by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f)) {
             Text(task.title)
-            Text(plan.estimatedMinutes?.let { "$it دقیقه تخمینی" } ?: "بدون تخمین",
+            Text(plan.estimatedMinutes?.let { if (english) "$it min estimated" else "$it دقیقه تخمینی" }
+                ?: if (english) "No estimate" else "بدون تخمین",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            task.dueDate?.let { Text("موعد تحویل: $it", style = MaterialTheme.typography.labelSmall) }
+            task.dueDate?.let { Text((if (english) "Deadline: " else "موعد تحویل: ") + it, style = MaterialTheme.typography.labelSmall) }
         }
-        TextButton(onClick = { expanded = true }) { Text("انتقال") }
+        TextButton(onClick = { expanded = true }) { Text(if (english) "Move" else "انتقال") }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             (0L..6L).forEach { offset ->
                 val date = weekStart.plusDays(offset)
-                DropdownMenuItem(text = { Text(plannerDayNames[offset.toInt()] + " · " + date) },
+                DropdownMenuItem(text = { Text(dayNames[offset.toInt()] + " · " + date) },
                     onClick = { expanded = false; if (date.toString() != plan.plannedDate) onMove(date) })
             }
-            DropdownMenuItem(text = { Text("حذف از برنامه") }, onClick = { expanded = false; onRemove() })
+            DropdownMenuItem(text = { Text(if (english) "Remove from plan" else "حذف از برنامه") },
+                onClick = { expanded = false; onRemove() })
         }
     }
 }
@@ -175,29 +207,31 @@ private fun PlannedTaskRow(task: TaskEntity, plan: TaskPlanEntity, weekStart: Lo
 @Composable
 private fun ScheduleTaskDialog(task: TaskEntity, weekStart: LocalDate, onDismiss: () -> Unit,
     onConfirm: (LocalDate, Int?) -> Unit) {
+    val english = plannerEnglish()
+    val dayNames = plannerDays(english)
     var selectedDate by remember(task.id, weekStart) { mutableStateOf(weekStart) }
     var estimate by remember(task.id) { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("برنامه‌ریزی: ${task.title}") },
+        title = { Text((if (english) "Plan: " else "برنامه‌ریزی: ") + task.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("روز انجام را انتخاب کن. موعد تحویل تغییر نمی‌کند.")
-                plannerDayNames.forEachIndexed { index, name ->
+                Text(if (english) "Choose an execution day. The deadline stays unchanged." else "روز انجام را انتخاب کن. موعد تحویل تغییر نمی‌کند.")
+                plannerDays(english).forEachIndexed { index, name ->
                     val date = weekStart.plusDays(index.toLong())
                     FilterChip(selected = selectedDate == date, onClick = { selectedDate = date },
                         label = { Text("$name · $date") })
                 }
                 OutlinedTextField(estimate, { input -> estimate = input.mapNotNull { char -> char.digitToIntOrNull()?.toString() }.joinToString("") },
-                    label = { Text("تخمین زمان (دقیقه، اختیاری)") }, singleLine = true)
+                    label = { Text(if (english) "Estimate (minutes, optional)" else "تخمین زمان (دقیقه، اختیاری)") }, singleLine = true)
             }
         },
         confirmButton = {
             Button(onClick = {
                 val minutes = estimate.toIntOrNull()
                 if (minutes == null || minutes > 0) onConfirm(selectedDate, minutes)
-            }) { Text("ثبت در هفته") }
+            }) { Text(if (english) "Add to week" else "ثبت در هفته") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(if (english) "Cancel" else "انصراف") } }
     )
 }

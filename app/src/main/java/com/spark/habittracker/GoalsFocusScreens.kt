@@ -148,19 +148,20 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
     LaunchedEffect(activeSession?.id, activeSession?.pausedAt) {
         while (true) { now = System.currentTimeMillis(); delay(1000) }
     }
+    val isPlannedSession = activeSession?.let { plannedFocusPlanId(it.mode) != null } == true
     val remaining = activeSession?.let { focusRemainingSeconds(it, now) }
     val elapsed = activeSession?.let { focusElapsedSeconds(it, now) } ?: 0L
-    val displaySeconds = if (activeSession?.mode == "STOPWATCH") elapsed else (remaining ?: 0L)
+    val displaySeconds = if (activeSession?.mode == "STOPWATCH" || isPlannedSession) elapsed else (remaining ?: 0L)
     val minutes = displaySeconds / 60
     val seconds = displaySeconds % 60
     val progress = activeSession?.let {
-        if (it.mode == "STOPWATCH" || it.plannedDurationSeconds <= 0) 0f
+        if (it.mode == "STOPWATCH" || plannedFocusPlanId(it.mode) != null || it.plannedDurationSeconds <= 0) 0f
         else (1f - (remaining ?: 0L).toFloat() / it.plannedDurationSeconds).coerceIn(0f, 1f)
     } ?: 0f
 
     LaunchedEffect(activeSession?.id, remaining, activeSession?.pausedAt) {
         val current = activeSession
-        if (current != null && current.mode != "STOPWATCH" &&
+        if (current != null && current.mode != "STOPWATCH" && plannedFocusPlanId(current.mode) == null &&
             current.pausedAt == null && remaining == 0L
         ) {
             val changed = repository.finishFocusSession(
@@ -220,6 +221,7 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                     Text(String.format(Locale.ROOT, "%02d:%02d", minutes, seconds), fontSize = 52.sp, fontWeight = FontWeight.Black)
                     Text(when {
                         activeSession.mode == "STOPWATCH" -> "کرنومتر"
+                        isPlannedSession -> "تمرکز روی جلسهٔ برنامه‌ریزی‌شده"
                         activeSession.mode == "SHORT_BREAK" -> "استراحت کوتاه"
                         activeSession.mode == "LONG_BREAK" -> "استراحت بلند"
                         activeSession.pausedAt != null -> "متوقف‌شده"
@@ -227,7 +229,7 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                     }, style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (activeSession.mode != "STOPWATCH") LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(10.dp))
+            if (activeSession.mode != "STOPWATCH" && !isPlannedSession) LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (activeSession.pausedAt == null) Button(onClick = { scope.launch {
                     repository.updateFocusPause(activeSession.id, now, activeSession.accumulatedPausedSeconds)
@@ -237,7 +239,7 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                     val pausedSeconds = ((now - (activeSession.pausedAt ?: now)) / 1000).coerceAtLeast(0)
                     repository.updateFocusPause(activeSession.id, null, activeSession.accumulatedPausedSeconds + pausedSeconds)
                     val left = if (activeSession.mode == "STOPWATCH") 0L else remaining ?: 0L
-                    if (left > 0) {
+                    if (left > 0 && !isPlannedSession) {
                         repository.deleteRemindersForOwner("FOCUS", activeSession.id)
                         val reminder = ReminderEntity(ownerType = "FOCUS", ownerId = activeSession.id, triggerAt = now + left * 1000)
                         val reminderId = repository.insertReminder(reminder)
@@ -245,12 +247,12 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                     }
                 } }) { Text("ادامه") }
                 TextButton(onClick = { scope.launch {
-                    val actual = if (activeSession.mode == "STOPWATCH") elapsed else (activeSession.plannedDurationSeconds - (remaining ?: 0L)).coerceAtLeast(0)
-                    repository.finishFocusSession(activeSession.id, actual, activeSession.mode == "STOPWATCH" || remaining == 0L, now)
+                    val actual = if (activeSession.mode == "STOPWATCH" || isPlannedSession) elapsed else (activeSession.plannedDurationSeconds - (remaining ?: 0L)).coerceAtLeast(0)
+                    repository.finishFocusSession(activeSession.id, actual, activeSession.mode == "STOPWATCH" || isPlannedSession || remaining == 0L, now)
                     repository.disableRemindersForOwner("FOCUS", activeSession.id)
                 } }) { Text("پایان جلسه") }
             }
-            if (activeSession.mode != "STOPWATCH" && remaining == 0L) Text("زمان جلسه تمام شد.", color = MaterialTheme.colorScheme.primary)
+            if (activeSession.mode != "STOPWATCH" && !isPlannedSession && remaining == 0L) Text("زمان جلسه تمام شد.", color = MaterialTheme.colorScheme.primary)
         }
     }
 }
