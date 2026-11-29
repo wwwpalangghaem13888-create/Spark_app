@@ -59,6 +59,7 @@ class WeeklyRecoveryAcceptanceTest {
             assertEquals(25, previousWeek.plannedMinutes)
             assertEquals(900L, previousWeek.actualFocusSeconds)
             assertEquals(0, previousWeek.completedTaskCount)
+            assertEquals(10, previousWeek.remainingWork.single().remainingMinutes)
             assertEquals(tuesday.toString(), previousWeek.plannedSessions.single().plannedDate)
 
             val saturdayReview = planning.weeklyReview(saturday, saturday.plusDays(1))
@@ -82,6 +83,8 @@ class WeeklyRecoveryAcceptanceTest {
             assertEquals(25, restoredPreviousWeek.plannedMinutes)
             assertEquals(900L, restoredPreviousWeek.actualFocusSeconds)
             assertEquals(0, restoredPreviousWeek.completedTaskCount)
+            assertEquals(10, restoredPreviousWeek.remainingWork.single().remainingMinutes)
+            assertEquals(saturday.toString(), restoredPreviousWeek.nextWeekPlans.single().plannedDate)
             assertEquals(10, restoredSaturday.plannedMinutes)
             assertEquals(dueFriday.toString(), target.taskDao().findById(taskId)?.dueDate)
             assertEquals(saturday.toString(), target.weeklyPlanningDao().getAllPlans().single().plannedDate)
