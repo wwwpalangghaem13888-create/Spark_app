@@ -254,6 +254,28 @@ interface ProductivityDao {
     @Query("SELECT * FROM focus_sessions WHERE id = :sessionId AND endedAt IS NULL LIMIT 1")
     suspend fun findActiveFocusSessionById(sessionId: Long): FocusSessionEntity?
 
+    @Query("SELECT * FROM focus_sessions WHERE mode = :mode ORDER BY startedAt DESC LIMIT 1")
+    suspend fun findFocusSessionByMode(mode: String): FocusSessionEntity?
+
+    @Transaction
+    suspend fun startPlannedFocusSession(planId: Long, taskId: Long, estimatedMinutes: Int?, now: Long): FocusSessionEntity {
+        require(planId > 0 && taskId > 0)
+        require(estimatedMinutes == null || estimatedMinutes > 0)
+        val mode = plannedFocusMode(planId)
+        val existing = findFocusSessionByMode(mode)
+        if (existing != null) {
+            check(existing.endedAt == null) { "This planned session already has a focus record." }
+            return existing
+        }
+        check(findActiveFocusSession() == null) { "Another focus session is already active." }
+        val duration = (estimatedMinutes?.toLong() ?: 180L) * 60L
+        val id = insertFocusSession(FocusSessionEntity(
+            mode = mode, startedAt = now, plannedDurationSeconds = duration,
+            linkedTaskId = taskId
+        ))
+        return findActiveFocusSessionById(id) ?: error("Could not restore the active planned session.")
+    }
+
     @Query("SELECT * FROM focus_sessions ORDER BY startedAt DESC")
     fun observeFocusSessions(): Flow<List<FocusSessionEntity>>
 
@@ -266,7 +288,7 @@ interface ProductivityDao {
     @Query("UPDATE focus_sessions SET pausedAt = :pausedAt, accumulatedPausedSeconds = :accumulatedPausedSeconds WHERE id = :id")
     suspend fun updateFocusPause(id: Long, pausedAt: Long?, accumulatedPausedSeconds: Long): Int
 
-    @Query("UPDATE focus_sessions SET actualDurationSeconds = :actualDurationSeconds, completed = :completed, endedAt = :endedAt, pausedAt = NULL WHERE id = :id")
+    @Query("UPDATE focus_sessions SET actualDurationSeconds = :actualDurationSeconds, completed = :completed, endedAt = :endedAt, pausedAt = NULL WHERE id = :id AND endedAt IS NULL")
     suspend fun finishFocusSession(id: Long, actualDurationSeconds: Long, completed: Boolean, endedAt: Long): Int
 
     @Insert
@@ -336,6 +358,11 @@ interface ProductivityDao {
     @Query("UPDATE tasks SET completed = :completed, completedAt = :completedAt, updatedAt = :updatedAt WHERE id = :taskId AND archived = 0")
     suspend fun setTaskCompletion(taskId: Long, completed: Boolean, completedAt: Long?, updatedAt: Long): Int
 }
+
+internal fun plannedFocusMode(planId: Long): String = "PLANNED:$planId"
+
+internal fun plannedFocusPlanId(mode: String): Long? =
+    mode.takeIf { it.startsWith("PLANNED:") }?.removePrefix("PLANNED:")?.toLongOrNull()?.takeIf { it > 0 }
 
 /** Pure recurrence rules; dates are local calendar dates, not elapsed 24-hour periods. */
 internal fun nextRecurringDate(

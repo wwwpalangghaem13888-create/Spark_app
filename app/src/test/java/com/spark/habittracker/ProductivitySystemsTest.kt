@@ -62,6 +62,14 @@ class ProductivitySystemsTest {
     }
 
     @Test
+    fun plannedFocusSessionKeepsItsPlanIdentity() {
+        assertEquals("PLANNED:42", plannedFocusMode(42L))
+        assertEquals(42L, plannedFocusPlanId("PLANNED:42"))
+        assertEquals(null, plannedFocusPlanId("FOCUS"))
+        assertEquals(null, plannedFocusPlanId("PLANNED:bad"))
+    }
+
+    @Test
     fun stopwatchElapsedTimeRecoversWhileRunningAndPaused() {
         val running = FocusSessionEntity(
             mode = "STOPWATCH",

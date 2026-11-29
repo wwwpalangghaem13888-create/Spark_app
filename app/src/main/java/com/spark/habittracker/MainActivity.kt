@@ -161,6 +161,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
     var editing by remember { mutableStateOf<HabitEntity?>(null) }
     var taskEditorOpen by remember { mutableStateOf(false) }
     var weeklyPlannerOpen by remember { mutableStateOf(false) }
+    var todayExecutionOpen by remember { mutableStateOf(false) }
     var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
     val taskState by viewModel.tasks.collectAsState()
     val tasks = (taskState as? SparkLoadState.Data)?.value.orEmpty()
@@ -235,9 +236,17 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                         habitRepository.delete(h.id)
                         db.productivityDao().deleteRemindersForOwner("HABIT", h.id)
                     } })
-                1 -> if (weeklyPlannerOpen) WeeklyPlanningScreen(weeklyPlanningRepository, tasks) { weeklyPlannerOpen = false } else Column {
-                    Button(onClick = { weeklyPlannerOpen = true }, modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                        Text("برنامه هفتگی")
+                1 -> if (todayExecutionOpen) TodayExecutionScreen(
+                    today = currentDay, tasks = tasks, planning = weeklyPlanningRepository,
+                    productivity = productivityRepository,
+                    onCompleteTask = { taskId -> scope.launch {
+                        productivityRepository.recordTaskCompletion(taskId, true, System.currentTimeMillis(), currentDay)
+                        SparkWidgetProvider.refreshAll(context)
+                    } }
+                ) else if (weeklyPlannerOpen) WeeklyPlanningScreen(weeklyPlanningRepository, tasks) { weeklyPlannerOpen = false } else Column {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { todayExecutionOpen = true }, modifier = Modifier.weight(1f)) { Text("امروز") }
+                        Button(onClick = { weeklyPlannerOpen = true }, modifier = Modifier.weight(1f)) { Text("برنامه هفتگی") }
                     }
                     TaskListScreen(
                     tasks = tasks,

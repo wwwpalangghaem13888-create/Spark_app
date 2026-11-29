@@ -1,0 +1,136 @@
+package com.spark.habittracker
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+fun TodayExecutionScreen(
+    today: LocalDate,
+    tasks: List<TaskEntity>,
+    planning: WeeklyPlanningRepository,
+    productivity: ProductivityRepository,
+    onCompleteTask: (Long) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val plans by planning.observePlans(today, today.plusDays(1)).collectAsState(initial = emptyList())
+    val sessions by productivity.observeFocusSessions().collectAsState(initial = emptyList())
+    val active by productivity.observeActiveFocusSession().collectAsState(initial = null)
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(today) {
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1_000L)
+        }
+    }
+    val taskById = tasks.associateBy { it.id }
+    val activePlanId = active?.let { plannedFocusPlanId(it.mode) }
+    val formatter = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale("fa"))
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("امروز · " + today.format(formatter), style = MaterialTheme.typography.headlineSmall)
+        Text("جلسهٔ برنامه‌ریزی‌شده، زمان تمرکز واقعی و تکمیل وظیفه جداگانه ثبت می‌شوند.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (plans.isEmpty()) {
+            Text("برای امروز جلسه‌ای برنامه‌ریزی نشده است.", style = MaterialTheme.typography.bodyLarge)
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+            items(plans, key = { it.id }) { plan ->
+                val task = taskById[plan.taskId]
+                if (task != null) {
+                    val mode = plannedFocusMode(plan.id)
+                    val savedSession = sessions.firstOrNull { it.mode == mode }
+                    val running = active?.mode == mode
+                    val elapsed = when {
+                        running && active != null -> focusElapsedSeconds(active!!, now)
+                        savedSession != null -> savedSession.actualDurationSeconds
+                        else -> 0L
+                    }
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(task.title, style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                plan.estimatedMinutes?.let { "جلسهٔ برنامه‌ریزی‌شده: $it دقیقه" }
+                                    ?: "جلسهٔ برنامه‌ریزی‌شده: بدون تخمین",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            if (running) {
+                                Text("تمرکز در حال اجرا · " + formatElapsed(elapsed), style = MaterialTheme.typography.headlineSmall)
+                            } else if (savedSession?.endedAt != null) {
+                                Text("زمان تمرکز ثبت‌شده: " + formatElapsed(elapsed), style = MaterialTheme.typography.bodyLarge)
+                            } else {
+                                Text("هنوز زمان تمرکزی ثبت نشده است.", style = MaterialTheme.typography.bodyMedium)
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                when {
+                                    running && active != null -> Button(
+                                        onClick = { scope.launch { productivity.finishPlannedFocusSession(active!!.id, System.currentTimeMillis()) } },
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("پایان و ثبت زمان") }
+                                    savedSession != null -> Text("زمان این جلسه قبلاً ثبت شده است.", modifier = Modifier.weight(1f))
+                                    active != null -> Text("یک تایمر دیگر فعال است.", modifier = Modifier.weight(1f))
+                                    else -> Button(
+                                        onClick = {
+                                            scope.launch {
+                                                runCatching {
+                                                    productivity.startPlannedFocusSession(
+                                                        plan.id, task.id, plan.estimatedMinutes, System.currentTimeMillis()
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("شروع تمرکز") }
+                                }
+                                if (task.completed) {
+                                    Text("وظیفه تکمیل شده", color = MaterialTheme.colorScheme.primary)
+                                } else {
+                                    TextButton(onClick = { onCompleteTask(task.id) }) { Text("تکمیل وظیفه") }
+                                }
+                            }
+                            task.dueDate?.let {
+                                Text("موعد تحویل: $it", style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (activePlanId != null && activePlanId != plan.id) {
+                                Text("تایمر فعال متعلق به جلسهٔ دیگری است.", style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatElapsed(seconds: Long): String {
+    val safe = seconds.coerceAtLeast(0)
+    return String.format(Locale.ROOT, "%02d:%02d:%02d", safe / 3600, (safe % 3600) / 60, safe % 60)
+}
