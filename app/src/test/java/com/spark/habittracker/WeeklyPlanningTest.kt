@@ -67,4 +67,19 @@ class WeeklyPlanningTest {
         assertEquals(destination, proposal.toDate)
     }
 
+    @Test
+    fun overloadProposalDoesNotAssumeUnestimatedDestinationWorkIsFree() {
+        val overloaded = LocalDate.parse("2026-12-01")
+        val destination = LocalDate.parse("2026-12-02")
+        val plans = listOf(
+            TaskPlanEntity(id = 1, taskId = 10, plannedDate = overloaded.toString(), estimatedMinutes = 50),
+            TaskPlanEntity(id = 2, taskId = 11, plannedDate = destination.toString(), estimatedMinutes = null)
+        )
+        val capacities = listOf(
+            DayCapacityEntity(overloaded.toString(), 30),
+            DayCapacityEntity(destination.toString(), 60)
+        )
+        assertEquals(null, proposeCapacityMove(plans, capacities, overloaded))
+    }
+
 }
