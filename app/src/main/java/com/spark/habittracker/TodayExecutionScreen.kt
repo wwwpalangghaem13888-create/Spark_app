@@ -89,7 +89,8 @@ fun TodayExecutionScreen(
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             if (running) {
-                                Text((if (english) "Focus running · " else "تمرکز در حال اجرا · ") + formatElapsed(elapsed), style = MaterialTheme.typography.headlineSmall)
+                                val paused = active?.pausedAt != null
+                                Text((if (english) { if (paused) "Focus paused · " else "Focus running · " } else { if (paused) "تمرکز متوقف · " else "تمرکز در حال اجرا · " }) + formatElapsed(elapsed), style = MaterialTheme.typography.headlineSmall)
                             } else if (savedSession?.endedAt != null) {
                                 Text((if (english) "Recorded focus: " else "زمان تمرکز ثبت‌شده: ") + formatElapsed(elapsed), style = MaterialTheme.typography.bodyLarge)
                             } else {
@@ -97,10 +98,30 @@ fun TodayExecutionScreen(
                             }
                             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 when {
-                                    running && active != null -> Button(
-                                        onClick = { scope.launch { productivity.finishPlannedFocusSession(active!!.id, System.currentTimeMillis()) } },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) { Text(if (english) "Finish and save time" else "پایان و ثبت زمان") }
+                                    running && active != null -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (active!!.pausedAt == null) {
+                                            Button(
+                                                onClick = { scope.launch {
+                                                    val pauseAt = System.currentTimeMillis()
+                                                    productivity.updateFocusPause(active!!.id, pauseAt, active!!.accumulatedPausedSeconds)
+                                                    productivity.disableRemindersForOwner("FOCUS", active!!.id)
+                                                } },
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) { Text(if (english) "Pause" else "مکث") }
+                                        } else {
+                                            Button(
+                                                onClick = { scope.launch {
+                                                    val pausedSeconds = ((System.currentTimeMillis() - (active!!.pausedAt ?: System.currentTimeMillis())) / 1000).coerceAtLeast(0)
+                                                    productivity.updateFocusPause(active!!.id, null, active!!.accumulatedPausedSeconds + pausedSeconds)
+                                                } },
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) { Text(if (english) "Resume" else "ادامه") }
+                                        }
+                                        Button(
+                                            onClick = { scope.launch { productivity.finishPlannedFocusSession(active!!.id, System.currentTimeMillis()) } },
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) { Text(if (english) "Finish and save time" else "پایان و ثبت زمان") }
+                                    }
                                     savedSession != null -> Text(if (english) "This session already has a focus record." else "زمان این جلسه قبلاً ثبت شده است.")
                                     active != null -> Text(if (english) "Another timer is active." else "یک تایمر دیگر فعال است.")
                                     else -> Button(
