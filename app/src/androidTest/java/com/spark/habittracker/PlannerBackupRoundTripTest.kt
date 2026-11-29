@@ -60,7 +60,11 @@ class PlannerBackupRoundTripTest {
             assertEquals(30, restoredCapacities[tuesday.toString()]?.capacityMinutes)
             assertEquals(45, restoredCapacities[thursday.toString()]?.capacityMinutes)
             assertEquals(taskId, restoredFocus.linkedTaskId)
-            assertEquals(plannedFocusMode(tuesdayPlanId), restoredFocus.mode)
+            val restoredPlanId = plannedFocusPlanId(restoredFocus.mode)
+            assertEquals(tuesdayPlanId, restoredPlanId)
+            val linkedPlan = restoredPlans.single { it.id == restoredPlanId }
+            assertEquals(taskId, linkedPlan.taskId)
+            assertEquals(tuesday.toString(), linkedPlan.plannedDate)
             assertEquals(900L, restoredFocus.actualDurationSeconds)
         } finally {
             source.close()
@@ -70,30 +74,42 @@ class PlannerBackupRoundTripTest {
     }
 
     @Test
-    fun activePlannedTimerSurvivesDatabaseReopenAndFinishesOnlyOnce() = runBlocking {
+    fun plannedTimerPauseResumeSurvivesReopenExcludesPausedTimeAndFinishesOnce() = runBlocking {
         val name = "planned-timer-reopen-test.db"
         context.deleteDatabase(name)
-        val start = System.currentTimeMillis() - 15 * 60_000L
+        val start = 1_000_000L
         try {
             var db = Room.databaseBuilder(context, SparkDatabase::class.java, name)
                 .addMigrations(*SparkDatabaseFactory.migrations).allowMainThreadQueries().build()
             val taskId = db.taskDao().insert(TaskEntity(title = "Read", dueDate = "2026-12-04"))
             val planId = WeeklyPlanningRepository(db.weeklyPlanningDao())
                 .schedule(taskId, LocalDate.parse("2026-12-01"), 25)
-            val active = ProductivityRepository(db.productivityDao())
-                .startPlannedFocusSession(planId, taskId, 25, start)
+            val repository = ProductivityRepository(db.productivityDao())
+            val active = repository.startPlannedFocusSession(planId, taskId, 25, start)
+            assertEquals(1, repository.updateFocusPause(active.id, start + 600_000L, 0L))
             db.close()
 
             db = Room.databaseBuilder(context, SparkDatabase::class.java, name)
                 .addMigrations(*SparkDatabaseFactory.migrations).allowMainThreadQueries().build()
-            val restored = db.productivityDao().findActiveFocusSession()
-            assertEquals(active.id, restored?.id)
-            assertEquals(plannedFocusMode(planId), restored?.mode)
-            assertEquals(900L, focusElapsedSeconds(restored!!, start + 900_000L))
-            val repository = ProductivityRepository(db.productivityDao())
-            assertEquals(900L, repository.finishPlannedFocusSession(active.id, start + 900_000L))
-            assertEquals(null, repository.finishPlannedFocusSession(active.id, start + 960_000L))
+            var restored = db.productivityDao().findActiveFocusSession()!!
+            assertEquals(active.id, restored.id)
+            assertEquals(600L, focusElapsedSeconds(restored, start + 1_200_000L))
+            val resumedRepository = ProductivityRepository(db.productivityDao())
+            assertEquals(1, resumedRepository.updateFocusPause(active.id, null, 300L))
+            db.close()
+
+            db = Room.databaseBuilder(context, SparkDatabase::class.java, name)
+                .addMigrations(*SparkDatabaseFactory.migrations).allowMainThreadQueries().build()
+            restored = db.productivityDao().findActiveFocusSession()!!
+            assertEquals(plannedFocusMode(planId), restored.mode)
+            assertEquals(900L, focusElapsedSeconds(restored, start + 1_200_000L))
+            val finishRepository = ProductivityRepository(db.productivityDao())
+            assertEquals(900L, finishRepository.finishPlannedFocusSession(active.id, start + 1_200_000L))
+            assertEquals(null, finishRepository.finishPlannedFocusSession(active.id, start + 1_260_000L))
             assertEquals(1, db.productivityDao().getAllFocusSessions().size)
+            assertEquals(900L, db.productivityDao().getAllFocusSessions().single().actualDurationSeconds)
+            assertEquals(false, db.taskDao().findById(taskId)?.completed)
+            assertEquals(0, db.productivityDao().getAllTaskHistory().size)
         } finally {
             context.deleteDatabase(name)
         }
