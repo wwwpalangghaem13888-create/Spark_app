@@ -149,18 +149,18 @@ fun WeeklyReviewDialog(
                     summary == null -> Text("در حال بارگذاری گزارش...")
                     else -> {
                         val report = summary!!
-                        Text("برنامه‌ریزی‌شده: \${report.plannedMinutes} دقیقه", style = MaterialTheme.typography.titleMedium)
-                        Text("تمرکز واقعی ثبت‌شده: \${report.actualFocusSeconds / 60} دقیقه", style = MaterialTheme.typography.titleMedium)
-                        Text("کارهای تکمیل‌شده: \${report.completedTaskCount}", style = MaterialTheme.typography.titleMedium)
+                        Text("برنامه‌ریزی‌شده: ${report.plannedMinutes} دقیقه", style = MaterialTheme.typography.titleMedium)
+                        Text("تمرکز واقعی ثبت‌شده: ${report.actualFocusSeconds / 60} دقیقه", style = MaterialTheme.typography.titleMedium)
+                        Text("کارهای تکمیل‌شده: ${report.completedTaskCount}", style = MaterialTheme.typography.titleMedium)
                         Text("جلسه‌های ثبت‌شده", style = MaterialTheme.typography.titleSmall)
                         if (report.plannedSessions.isEmpty()) Text("برای این هفته سابقهٔ برنامه‌ریزی ثبت نشده است.")
                         report.plannedSessions.forEach { item ->
-                            Text("\${item.plannedDate} · \${taskNames[item.taskId] ?: "کار #\${item.taskId}"} · \${item.estimatedMinutes?.let { "$it دقیقه" } ?: "بدون تخمین"}")
+                            Text("${item.plannedDate} · ${taskNames[item.taskId] ?: "کار #${item.taskId}"} · ${item.estimatedMinutes?.let { "$it دقیقه" } ?: "بدون تخمین"}")
                         }
                         Text("تکمیل‌ها", style = MaterialTheme.typography.titleSmall)
                         if (report.completedTasks.isEmpty()) Text("هیچ تکمیل ثبت‌شده‌ای در این هفته وجود ندارد.")
                         report.completedTasks.forEach { item ->
-                            Text("\${item.activityDate} · \${taskNames[item.taskId] ?: "کار #\${item.taskId}"}")
+                            Text("${item.activityDate} · ${taskNames[item.taskId] ?: "کار #${item.taskId}"}")
                         }
                         Text(
                             "گزارش فقط از سابقهٔ ثبت‌شده استفاده می‌کند؛ برای هفته‌های قدیمی، تکمیل یا تمرکز حدس زده نمی‌شود.",
@@ -213,11 +213,11 @@ fun RecoveryDialog(
                     preview == null -> Text("در حال محاسبهٔ سابقه...")
                     else -> {
                         val value = preview!!
-                        Text("تمرکز واقعی این جلسه: \${ceil(value.actualFocusSeconds / 60.0).toInt()} دقیقه")
-                        Text("زمان باقی‌ماندهٔ تخمینی: \${value.remainingMinutes?.let { "$it دقیقه" } ?: "تخمین نامشخص"}")
-                        Text("تخمین جلسهٔ جدید: \${value.nextEstimateMinutes?.let { "$it دقیقه" } ?: "بدون تخمین"}")
-                        Text("موعد تحویل کار: \${task?.dueDate ?: "بدون موعد"}، بدون تغییر")
-                        Text("اثر یادآوری: \${value.activeTaskReminders} یادآوری فعال کار؛ موعد و یادآوری آن تغییر نمی‌کند.")
+                        Text("تمرکز واقعی این جلسه: ${ceil(value.actualFocusSeconds / 60.0).toInt()} دقیقه")
+                        Text("زمان باقی‌ماندهٔ تخمینی: ${value.remainingMinutes?.let { "$it دقیقه" } ?: "تخمین نامشخص"}")
+                        Text("تخمین جلسهٔ جدید: ${value.nextEstimateMinutes?.let { "$it دقیقه" } ?: "بدون تخمین"}")
+                        Text("موعد تحویل کار: ${task?.dueDate ?: "بدون موعد"}، بدون تغییر")
+                        Text("اثر یادآوری: ${value.activeTaskReminders} یادآوری فعال کار؛ موعد و یادآوری آن تغییر نمی‌کند.")
                         Text("سوابق تمرکز قبلی حفظ می‌شوند. انصراف هیچ تغییری ایجاد نمی‌کند.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -244,9 +244,9 @@ fun RemovePlanDialog(
         title = { Text("حذف جلسه از برنامه") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("روز برنامه‌ریزی‌شده: \${plan.plannedDate}")
-                Text("کار: \${task?.title ?: "کار #\${plan.taskId}"}")
-                Text("موعد تحویل: \${task?.dueDate ?: "بدون موعد"}، بدون تغییر")
+                Text("روز برنامه‌ریزی‌شده: ${plan.plannedDate}")
+                Text("کار: ${task?.title ?: "کار #${plan.taskId}"}")
+                Text("موعد تحویل: ${task?.dueDate ?: "بدون موعد"}، بدون تغییر")
                 Text("سوابق تمرکز و خودِ کار حذف نمی‌شوند. یادآوری کار هم تغییر نمی‌کند.")
             }
         },
@@ -267,9 +267,9 @@ fun CapacityMoveDialog(
         title = { Text("پیشنهاد رفع اضافه‌بار") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("انتقال «\${task?.title ?: "کار #\${proposal.plan.taskId}"}» از \${proposal.fromDate} به \${proposal.toDate}")
-                Text("روز مبدأ: \${proposal.sourceBefore}/\${proposal.sourceCapacity} دقیقه ← \${proposal.sourceAfter}/\${proposal.sourceCapacity}")
-                Text("روز مقصد: \${proposal.destinationBefore}/\${proposal.destinationCapacity} دقیقه ← \${proposal.destinationAfter}/\${proposal.destinationCapacity}")
+                Text("انتقال «${task?.title ?: "کار #${proposal.plan.taskId}"}» از ${proposal.fromDate} به ${proposal.toDate}")
+                Text("روز مبدأ: ${proposal.sourceBefore}/${proposal.sourceCapacity} دقیقه ← ${proposal.sourceAfter}/${proposal.sourceCapacity}")
+                Text("روز مقصد: ${proposal.destinationBefore}/${proposal.destinationCapacity} دقیقه ← ${proposal.destinationAfter}/${proposal.destinationCapacity}")
                 Text("ظرفیت مقصد مشخص است و بعد از انتقال از آن عبور نمی‌کند. بدون تأیید، برنامه تغییر نمی‌کند.")
             }
         },
