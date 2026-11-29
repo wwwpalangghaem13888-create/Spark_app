@@ -47,6 +47,9 @@ interface WeeklyPlanningDao {
     @Query("SELECT * FROM task_plans")
     suspend fun getAllPlans(): List<TaskPlanEntity>
 
+    @Query("SELECT * FROM task_plans WHERE plannedDate >= :startDate AND plannedDate < :endDate ORDER BY plannedDate, id")
+    suspend fun getPlansBetween(startDate: String, endDate: String): List<TaskPlanEntity>
+
     @Query("SELECT * FROM day_capacities")
     suspend fun getAllCapacities(): List<DayCapacityEntity>
 
@@ -228,7 +231,24 @@ class WeeklyPlanningRepository internal constructor(
         val startMillis = start.atStartOfDay(zone).toInstant().toEpochMilli()
         val endMillis = endExclusive.atStartOfDay(zone).toInstant().toEpochMilli()
         val planHistory = dao.getPlanHistory(start.toString(), endExclusive.toString())
-        val focus = productivity.getAllFocusSessions().filter { it.startedAt >= startMillis && it.startedAt < endMillis }
+        val allFocusSessions = productivity.getAllFocusSessions()
+        val focus = allFocusSessions.filter { it.startedAt >= startMillis && it.startedAt < endMillis }
+        val latestSnapshots = planHistory.groupBy { it.sourcePlanId ?: -it.id }
+            .values.mapNotNull { snapshots -> snapshots.maxByOrNull { it.recordedAt } }
+        val remainingWork = latestSnapshots.mapNotNull { snapshot ->
+            val planId = snapshot.sourcePlanId ?: return@mapNotNull null
+            val estimate = snapshot.estimatedMinutes ?: return@mapNotNull null
+            val actualSeconds = allFocusSessions.filter { it.mode == plannedFocusMode(planId) }
+                .sumOf { session ->
+                    if (session.endedAt == null) focusElapsedSeconds(session, System.currentTimeMillis())
+                    else session.actualDurationSeconds
+                }
+            val remaining = (estimate - kotlin.math.ceil(actualSeconds / 60.0).toInt()).coerceAtLeast(0)
+            if (remaining > 0) TaskRemainingWork(snapshot.taskId, remaining) else null
+        }.groupBy { it.taskId }.map { (taskId, items) ->
+            TaskRemainingWork(taskId, items.sumOf { it.remainingMinutes })
+        }
+        val nextWeekPlans = dao.getPlansBetween(endExclusive.toString(), endExclusive.plusDays(7).toString())
         val completions = productivity.getAllTaskHistory().filter {
             it.completed && it.activityDate >= start.toString() && it.activityDate < endExclusive.toString()
         }.distinctBy { it.taskId to it.activityDate }
@@ -239,7 +259,9 @@ class WeeklyPlanningRepository internal constructor(
             actualFocusSeconds = focus.sumOf { it.actualDurationSeconds },
             completedTaskCount = completions.size,
             plannedSessions = planHistory,
-            completedTasks = completions
+            completedTasks = completions,
+            remainingWork = remainingWork,
+            nextWeekPlans = nextWeekPlans
         )
     }
 
