@@ -95,6 +95,7 @@ class WeeklyRecoveryAcceptanceTest {
             assertNotNull(linkedPlanId)
             assertEquals(planId, linkedPlanId)
             assertEquals(1, target.productivityDao().getAllReminders().count { it.enabled })
+            assertEquals(taskId, restoredFocus.linkedTaskId)
         } finally {
             source.close()
             target.close()
@@ -109,15 +110,37 @@ class WeeklyRecoveryAcceptanceTest {
             var db = Room.databaseBuilder(context, SparkDatabase::class.java, name)
                 .addMigrations(*SparkDatabaseFactory.migrations)
                 .allowMainThreadQueries().build()
-            val taskId = db.taskDao().insert(TaskEntity(title = "Legacy planned task", dueDate = "2026-12-04"))
-            val legacyPlan = TaskPlanEntity(
-                taskId = taskId,
-                plannedDate = "2026-12-01",
-                estimatedMinutes = 25,
-                createdAt = 1_000L,
-                updatedAt = 1_000L
+            val firstTaskId = db.taskDao().insert(TaskEntity(title = "Legacy planned task", dueDate = "2026-12-04"))
+            val secondTaskId = db.taskDao().insert(TaskEntity(title = "Second task", dueDate = "2026-12-08"))
+            val thirdTaskId = db.taskDao().insert(TaskEntity(title = "Third task", dueDate = "2026-12-11"))
+            val tuesday = LocalDate.parse("2026-12-01")
+            val thursday = LocalDate.parse("2026-12-03")
+            val saturday = LocalDate.parse("2026-12-05")
+            val planningDao = db.weeklyPlanningDao()
+            val firstPlanId = planningDao.insertPlan(TaskPlanEntity(
+                taskId = firstTaskId, plannedDate = tuesday.toString(), estimatedMinutes = 25,
+                createdAt = 1_000L, updatedAt = 1_000L
+            ))
+            planningDao.insertPlan(TaskPlanEntity(
+                taskId = firstTaskId, plannedDate = thursday.toString(), estimatedMinutes = 15,
+                createdAt = 2_000L, updatedAt = 2_000L
+            ))
+            planningDao.insertPlan(TaskPlanEntity(
+                taskId = secondTaskId, plannedDate = saturday.toString(), estimatedMinutes = 40,
+                createdAt = 3_000L, updatedAt = 3_000L
+            ))
+            planningDao.insertPlan(TaskPlanEntity(
+                taskId = thirdTaskId, plannedDate = thursday.toString(), estimatedMinutes = null,
+                createdAt = 4_000L, updatedAt = 4_000L
+            ))
+            planningDao.saveCapacity(DayCapacityEntity(tuesday.toString(), 60, 5_000L))
+            planningDao.saveCapacity(DayCapacityEntity(thursday.toString(), 45, 6_000L))
+            planningDao.saveCapacity(DayCapacityEntity(saturday.toString(), 50, 7_000L))
+            val productivity = ProductivityRepository(db.productivityDao())
+            val activeFocus = productivity.startPlannedFocusSession(firstPlanId, firstTaskId, 25, 8_000L)
+            db.productivityDao().insertReminder(
+                ReminderEntity(ownerType = "TASK", ownerId = firstTaskId, triggerAt = 9_000L)
             )
-            db.weeklyPlanningDao().insertPlan(legacyPlan)
             db.close()
 
             val raw = android.database.sqlite.SQLiteDatabase.openDatabase(
@@ -133,11 +156,22 @@ class WeeklyRecoveryAcceptanceTest {
                 .addMigrations(*SparkDatabaseFactory.migrations)
                 .allowMainThreadQueries().build()
             assertEquals(9, db.openHelper.writableDatabase.version.toInt())
-            val snapshot = db.weeklyPlanningDao().getAllPlanHistory().single()
-            assertEquals(taskId, snapshot.taskId)
-            assertEquals("2026-12-01", snapshot.plannedDate)
-            assertEquals(25, snapshot.estimatedMinutes)
-            assertEquals("SCHEDULED", snapshot.eventType)
+            val snapshots = db.weeklyPlanningDao().getAllPlanHistory()
+            assertEquals(4, snapshots.size)
+            assertEquals(setOf(firstTaskId, secondTaskId, thirdTaskId), snapshots.map { it.taskId }.toSet())
+            assertEquals(4, db.weeklyPlanningDao().getAllPlans().size)
+            assertEquals(3, db.weeklyPlanningDao().getAllCapacities().size)
+            val firstSnapshot = snapshots.single { it.sourcePlanId == firstPlanId }
+            assertEquals(firstTaskId, firstSnapshot.taskId)
+            assertEquals("2026-12-01", firstSnapshot.plannedDate)
+            assertEquals(25, firstSnapshot.estimatedMinutes)
+            assertEquals("SCHEDULED", firstSnapshot.eventType)
+            val migratedFocus = db.productivityDao().getAllFocusSessions().single()
+            assertEquals(activeFocus.id, migratedFocus.id)
+            assertEquals(firstTaskId, migratedFocus.linkedTaskId)
+            assertEquals(plannedFocusMode(firstPlanId), migratedFocus.mode)
+            assertEquals(1, db.productivityDao().getAllReminders().count { it.enabled && it.ownerId == firstTaskId })
+            assertEquals("2026-12-04", db.taskDao().findById(firstTaskId)?.dueDate)
             db.close()
         } finally {
             context.deleteDatabase(name)
