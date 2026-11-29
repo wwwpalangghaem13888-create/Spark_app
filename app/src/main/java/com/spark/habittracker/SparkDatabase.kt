@@ -45,7 +45,7 @@ interface HabitDao {
     suspend fun deleteHabit(id: Long): Int
 }
 
-@Database(entities = [HabitEntity::class, HabitLogEntity::class, UserSettingsEntity::class, TaskEntity::class, TaskSubtaskEntity::class, TaskCompletionEntity::class, GoalEntity::class, GoalTaskLinkEntity::class, GoalHabitLinkEntity::class, FocusSessionEntity::class, ReminderEntity::class, TaskPlanEntity::class, DayCapacityEntity::class], version = 8, exportSchema = false)
+@Database(entities = [HabitEntity::class, HabitLogEntity::class, UserSettingsEntity::class, TaskEntity::class, TaskSubtaskEntity::class, TaskCompletionEntity::class, GoalEntity::class, GoalTaskLinkEntity::class, GoalHabitLinkEntity::class, FocusSessionEntity::class, ReminderEntity::class, TaskPlanEntity::class, DayCapacityEntity::class, TaskPlanHistoryEntity::class], version = 9, exportSchema = false)
 abstract class SparkDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun taskDao(): TaskDao
@@ -53,7 +53,7 @@ abstract class SparkDatabase : RoomDatabase() {
     abstract fun weeklyPlanningDao(): WeeklyPlanningDao
 
     companion object {
-        const val VERSION = 8
+        const val VERSION = 9
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -369,6 +369,31 @@ abstract class SparkDatabase : RoomDatabase() {
                         capacityMinutes INTEGER NOT NULL,
                         updatedAt INTEGER NOT NULL
                     )
+                """)
+            }
+        }
+        /** Version 9 snapshots every schedule change so moving work cannot rewrite a past review. */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE task_plan_history (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        taskId INTEGER NOT NULL,
+                        plannedDate TEXT NOT NULL,
+                        estimatedMinutes INTEGER,
+                        recordedAt INTEGER NOT NULL,
+                        sourcePlanId INTEGER,
+                        eventType TEXT NOT NULL,
+                        FOREIGN KEY(taskId) REFERENCES tasks(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """)
+                db.execSQL("CREATE INDEX index_task_plan_history_plannedDate ON task_plan_history(plannedDate)")
+                db.execSQL("CREATE INDEX index_task_plan_history_taskId ON task_plan_history(taskId)")
+                db.execSQL("""
+                    INSERT INTO task_plan_history
+                        (taskId, plannedDate, estimatedMinutes, recordedAt, sourcePlanId, eventType)
+                    SELECT taskId, plannedDate, estimatedMinutes, createdAt, id, 'SCHEDULED'
+                    FROM task_plans
                 """)
             }
         }
