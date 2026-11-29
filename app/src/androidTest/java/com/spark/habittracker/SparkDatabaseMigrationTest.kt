@@ -22,6 +22,173 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SparkDatabaseMigrationTest {
 
+    /**
+     * Independent 8 -> 9 migration test.
+     *
+     * The v8 fixture is synthesized from the v7 fixture plus the exact
+     * MIGRATION_7_8 DDL and v8 planner entities from the PR #8 base commit:
+     * 1571a26e1fcd645afcd3b2bae46d126cccc6cc1b.
+     *
+     * No v9 database is created here and user_version is never downgraded.
+     */
+    @Test
+    fun migratesRealVersionEightPlannerDataAndPreservesPlannedFocusRelation() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "room-migration-8-to-9.db"
+        val file = context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+        context.deleteDatabase(name)
+
+        createVersionEightDatabase(file.absolutePath)
+
+        // Prove the fixture is genuinely v8 before handing it to Room v9.
+        val beforeUpgrade = SQLiteDatabase.openDatabase(
+            file.absolutePath, null, SQLiteDatabase.OPEN_READONLY
+        )
+        try {
+            assertEquals(8, beforeUpgrade.version)
+            assertEquals(2L, scalarLong(beforeUpgrade, "SELECT COUNT(*) FROM task_plans"))
+            assertEquals(1L, scalarLong(beforeUpgrade, "SELECT COUNT(*) FROM day_capacities"))
+            assertEquals(1L, scalarLong(beforeUpgrade, "SELECT COUNT(*) FROM focus_sessions"))
+        } finally {
+            beforeUpgrade.close()
+        }
+
+        val db = Room.databaseBuilder(context, SparkDatabase::class.java, name)
+            .addMigrations(*SparkDatabaseFactory.migrations)
+            .allowMainThreadQueries()
+            .build()
+
+        try {
+            assertEquals(9, db.openHelper.writableDatabase.version.toInt())
+
+            val task = db.taskDao().findById(20L)
+            assertEquals("2026-11-07", task?.dueDate)
+
+            val plans = db.weeklyPlanningDao().getAllPlans().sortedBy { it.id }
+            assertEquals(2, plans.size)
+            assertEquals(81L, plans[0].id)
+            assertEquals(20L, plans[0].taskId)
+            assertEquals("2026-11-03", plans[0].plannedDate)
+            assertEquals(25, plans[0].estimatedMinutes)
+            assertEquals(82L, plans[1].id)
+            assertEquals(20L, plans[1].taskId)
+            assertEquals("2026-11-05", plans[1].plannedDate)
+            assertEquals(40, plans[1].estimatedMinutes)
+
+            val capacities = db.weeklyPlanningDao().getAllCapacities()
+            assertEquals(1, capacities.size)
+            assertEquals("2026-11-03", capacities.single().date)
+            assertEquals(60, capacities.single().capacityMinutes)
+
+            val focus = db.productivityDao().getAllFocusSessions().single()
+            assertEquals(60L, focus.id)
+            assertEquals(900L, focus.actualDurationSeconds)
+            assertEquals(20L, focus.linkedTaskId)
+            assertEquals(plannedFocusMode(81L), focus.mode)
+            assertEquals(81L, plannedFocusPlanId(focus.mode))
+
+            // v9 backfills one immutable snapshot for each pre-existing v8 plan.
+            val history = db.weeklyPlanningDao().getAllPlanHistory()
+            assertEquals(2, history.size)
+            assertEquals(setOf(81L, 82L), history.mapNotNull { it.sourcePlanId }.toSet())
+            assertEquals(
+                "2026-11-03",
+                history.single { it.sourcePlanId == 81L }.plannedDate
+            )
+            assertEquals(
+                25,
+                history.single { it.sourcePlanId == 81L }.estimatedMinutes
+            )
+            assertEquals(
+                "2026-11-05",
+                history.single { it.sourcePlanId == 82L }.plannedDate
+            )
+            assertEquals(
+                40,
+                history.single { it.sourcePlanId == 82L }.estimatedMinutes
+            )
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    private fun scalarLong(database: SQLiteDatabase, query: String): Long {
+        database.rawQuery(query, null).use { cursor ->
+            check(cursor.moveToFirst())
+            return cursor.getLong(0)
+        }
+    }
+
+    /**
+     * Rebuilds v8 by running the existing v7 fixture, then applying the exact
+     * v7 -> v8 SQL from SparkDatabase.MIGRATION_7_8 at base SHA
+     * 1571a26e1fcd645afcd3b2bae46d126cccc6cc1b (WeeklyPlanning.kt /
+     * SparkDatabase.kt). The inserted values are synthetic and contain no
+     * personal data.
+     */
+    private fun createVersionEightDatabase(path: String) {
+        createVersionSevenDatabase(path)
+        val legacy = SQLiteDatabase.openDatabase(
+            path, null, SQLiteDatabase.OPEN_READWRITE
+        )
+        try {
+            // Exact DDL from the PR #8 base branch's v8 migration.
+            legacy.execSQL("""
+                CREATE TABLE task_plans (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    taskId INTEGER NOT NULL,
+                    plannedDate TEXT NOT NULL,
+                    estimatedMinutes INTEGER,
+                    createdAt INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL,
+                    FOREIGN KEY(taskId) REFERENCES tasks(id)
+                        ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+            """.trimIndent())
+            legacy.execSQL(
+                "CREATE UNIQUE INDEX index_task_plans_taskId_plannedDate " +
+                    "ON task_plans(taskId, plannedDate)"
+            )
+            legacy.execSQL(
+                "CREATE INDEX index_task_plans_plannedDate ON task_plans(plannedDate)"
+            )
+            legacy.execSQL("""
+                CREATE TABLE day_capacities (
+                    date TEXT NOT NULL PRIMARY KEY,
+                    capacityMinutes INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL
+                )
+            """.trimIndent())
+
+            legacy.execSQL("""
+                INSERT INTO task_plans
+                    (id, taskId, plannedDate, estimatedMinutes, createdAt, updatedAt)
+                VALUES
+                    (81, 20, '2026-11-03', 25, 1000, 1000),
+                    (82, 20, '2026-11-05', 40, 1000, 1000)
+            """.trimIndent())
+            legacy.execSQL("""
+                INSERT INTO day_capacities (date, capacityMinutes, updatedAt)
+                VALUES ('2026-11-03', 60, 1000)
+            """.trimIndent())
+            // The focus session is attached to planned session 81 by the
+            // production plannedFocusMode(planId) encoding and linked to task 20.
+            legacy.execSQL("""
+                UPDATE focus_sessions
+                SET mode = 'PLANNED:81',
+                    actualDurationSeconds = 900,
+                    completed = 1,
+                    endedAt = 1900
+                WHERE id = 60 AND linkedTaskId = 20
+            """.trimIndent())
+            legacy.execSQL("PRAGMA user_version = 8")
+        } finally {
+            legacy.close()
+        }
+    }
+
     @Test
     fun migratesVersionSevenWithoutLosingTasksDeadlinesHistoryOrFocusAndEnforcesRelations() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -95,7 +262,7 @@ class SparkDatabaseMigrationTest {
         }
     }
 
-    private fun createVersionSevenDatabase(path: String) {
+    internal fun createVersionSevenDatabase(path: String) {
         val legacy = SQLiteDatabase.openOrCreateDatabase(path, null)
         try {
             legacy.execSQL("PRAGMA foreign_keys = ON")
