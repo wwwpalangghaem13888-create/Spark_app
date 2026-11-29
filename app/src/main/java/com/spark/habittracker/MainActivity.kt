@@ -210,7 +210,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
             Image(painterResource(R.drawable.spark_logo), contentDescription = "لوگوی Spark", modifier = Modifier.size(42.dp))
             Column {
                 Text("SPARK", color = VioletLight, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text(if (tab == 1 && todayExecutionOpen) "امروز" else if (tab == 1 && weeklyPlannerOpen) "برنامه هفتگی" else listOf("عادت‌های روزانه", "کارها", "مرور روزها", "گزارش عملکرد", "سطح و دستاوردها", "اهداف", "تمرکز", "پشتیبان‌گیری")[tab], color = Muted, fontSize = 12.sp)
+                Text(if (tab == 1 && todayExecutionOpen) { if (Locale.getDefault().language == "en") "Today" else "امروز" } else if (tab == 1 && weeklyPlannerOpen) { if (Locale.getDefault().language == "en") "Weekly plan" else "برنامه هفتگی" } else listOf("عادت‌های روزانه", "کارها", "مرور روزها", "گزارش عملکرد", "سطح و دستاوردها", "اهداف", "تمرکز", "پشتیبان‌گیری")[tab], color = Muted, fontSize = 12.sp)
             }
         } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) },
         bottomBar = { NavigationBar(containerColor = Panel) {
@@ -245,8 +245,8 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                     } }
                 ) else if (weeklyPlannerOpen) WeeklyPlanningScreen(weeklyPlanningRepository, tasks) { weeklyPlannerOpen = false } else Column {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { todayExecutionOpen = true }, modifier = Modifier.weight(1f)) { Text("امروز") }
-                        Button(onClick = { weeklyPlannerOpen = true }, modifier = Modifier.weight(1f)) { Text("برنامه هفتگی") }
+                        Button(onClick = { todayExecutionOpen = true }, modifier = Modifier.weight(1f)) { Text(if (Locale.getDefault().language == "en") "Today" else "امروز") }
+                        Button(onClick = { weeklyPlannerOpen = true }, modifier = Modifier.weight(1f)) { Text(if (Locale.getDefault().language == "en") "Weekly plan" else "برنامه هفتگی") }
                     }
                     TaskListScreen(
                     tasks = tasks,

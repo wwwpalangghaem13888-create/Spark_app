@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,6 +24,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -52,14 +55,17 @@ fun TodayExecutionScreen(
     }
     val taskById = tasks.associateBy { it.id }
     val activePlanId = active?.let { plannedFocusPlanId(it.mode) }
-    val formatter = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale("fa"))
+    val english = Locale.getDefault().language == "en"
+    val formatter = DateTimeFormatter.ofPattern(if (english) "EEEE, MMM d" else "EEEE d MMMM", if (english) Locale.ENGLISH else Locale("fa"))
+    CompositionLocalProvider(LocalLayoutDirection provides if (english) LayoutDirection.Ltr else LayoutDirection.Rtl) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("امروز · " + today.format(formatter), style = MaterialTheme.typography.headlineSmall)
-        Text("جلسهٔ برنامه‌ریزی‌شده، زمان تمرکز واقعی و تکمیل وظیفه جداگانه ثبت می‌شوند.",
+        Text((if (english) "Today · " else "امروز · ") + today.format(formatter), style = MaterialTheme.typography.headlineSmall)
+        Text(if (english) "Planned sessions, actual focus time and task completion are recorded separately."
+            else "جلسهٔ برنامه‌ریزی‌شده، زمان تمرکز واقعی و تکمیل وظیفه جداگانه ثبت می‌شوند.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         actionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         if (plans.isEmpty()) {
-            Text("برای امروز جلسه‌ای برنامه‌ریزی نشده است.", style = MaterialTheme.typography.bodyLarge)
+            Text(if (english) "No sessions planned for today." else "برای امروز جلسه‌ای برنامه‌ریزی نشده است.", style = MaterialTheme.typography.bodyLarge)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
             items(plans, key = { it.id }) { plan ->
@@ -78,15 +84,15 @@ fun TodayExecutionScreen(
                             Text(task.title, style = MaterialTheme.typography.titleLarge)
                             Text(
                                 plan.estimatedMinutes?.let { "جلسهٔ برنامه‌ریزی‌شده: $it دقیقه" }
-                                    ?: "جلسهٔ برنامه‌ریزی‌شده: بدون تخمین",
+                                    ?: if (english) "Planned session: no estimate" else "جلسهٔ برنامه‌ریزی‌شده: بدون تخمین",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             if (running) {
-                                Text("تمرکز در حال اجرا · " + formatElapsed(elapsed), style = MaterialTheme.typography.headlineSmall)
+                                Text((if (english) "Focus running · " else "تمرکز در حال اجرا · ") + formatElapsed(elapsed), style = MaterialTheme.typography.headlineSmall)
                             } else if (savedSession?.endedAt != null) {
-                                Text("زمان تمرکز ثبت‌شده: " + formatElapsed(elapsed), style = MaterialTheme.typography.bodyLarge)
+                                Text((if (english) "Recorded focus: " else "زمان تمرکز ثبت‌شده: ") + formatElapsed(elapsed), style = MaterialTheme.typography.bodyLarge)
                             } else {
-                                Text("هنوز زمان تمرکزی ثبت نشده است.", style = MaterialTheme.typography.bodyMedium)
+                                Text(if (english) "No focus time recorded yet." else "هنوز زمان تمرکزی ثبت نشده است.", style = MaterialTheme.typography.bodyMedium)
                             }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -94,9 +100,9 @@ fun TodayExecutionScreen(
                                     running && active != null -> Button(
                                         onClick = { scope.launch { productivity.finishPlannedFocusSession(active!!.id, System.currentTimeMillis()) } },
                                         modifier = Modifier.weight(1f)
-                                    ) { Text("پایان و ثبت زمان") }
-                                    savedSession != null -> Text("زمان این جلسه قبلاً ثبت شده است.", modifier = Modifier.weight(1f))
-                                    active != null -> Text("یک تایمر دیگر فعال است.", modifier = Modifier.weight(1f))
+                                    ) { Text(if (english) "Finish and save time" else "پایان و ثبت زمان") }
+                                    savedSession != null -> Text(if (english) "This session already has a focus record." else "زمان این جلسه قبلاً ثبت شده است.", modifier = Modifier.weight(1f))
+                                    active != null -> Text(if (english) "Another timer is active." else "یک تایمر دیگر فعال است.", modifier = Modifier.weight(1f))
                                     else -> Button(
                                         onClick = {
                                             scope.launch {
@@ -111,20 +117,20 @@ fun TodayExecutionScreen(
                                             }
                                         },
                                         modifier = Modifier.weight(1f)
-                                    ) { Text("شروع تمرکز") }
+                                    ) { Text(if (english) "Start focus" else "شروع تمرکز") }
                                 }
                                 if (task.completed) {
-                                    Text("وظیفه تکمیل شده", color = MaterialTheme.colorScheme.primary)
+                                    Text(if (english) "Task completed" else "وظیفه تکمیل شده", color = MaterialTheme.colorScheme.primary)
                                 } else {
-                                    TextButton(onClick = { onCompleteTask(task.id) }) { Text("تکمیل وظیفه") }
+                                    TextButton(onClick = { onCompleteTask(task.id) }) { Text(if (english) "Complete task" else "تکمیل وظیفه") }
                                 }
                             }
                             task.dueDate?.let {
-                                Text("موعد تحویل: $it", style = MaterialTheme.typography.bodySmall,
+                                Text((if (english) "Deadline: " else "موعد تحویل: ") + it, style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (activePlanId != null && activePlanId != plan.id) {
-                                Text("تایمر فعال متعلق به جلسهٔ دیگری است.", style = MaterialTheme.typography.labelMedium,
+                                Text(if (english) "The active timer belongs to another session." else "تایمر فعال متعلق به جلسهٔ دیگری است.", style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.error)
                             }
                         }
@@ -132,6 +138,7 @@ fun TodayExecutionScreen(
                 }
             }
         }
+    }
     }
 }
 
