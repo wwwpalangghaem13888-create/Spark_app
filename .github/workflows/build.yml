@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, master, spark-5.0]
   pull_request:
-    branches: [main, master]
+    branches: [main, master, feature/weekly-planner-foundation]
   workflow_dispatch:
 
 concurrency:
@@ -50,6 +50,8 @@ jobs:
           ram-size: 4096
           heap-size: 512
           script: bash .github/scripts/run-instrumentation-tests.sh
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
 
       - name: Upload instrumentation diagnostics
         if: always()
