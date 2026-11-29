@@ -8,6 +8,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -66,9 +67,87 @@ interface WeeklyPlanningDao {
 
     @Query("DELETE FROM task_plans WHERE id = :planId")
     suspend fun deletePlan(planId: Long): Int
+
+    @Query("SELECT * FROM task_plans WHERE id = :planId LIMIT 1")
+    suspend fun findPlanById(planId: Long): TaskPlanEntity?
+
+    @Query("SELECT * FROM task_plan_history WHERE plannedDate >= :startDate AND plannedDate < :endDate AND eventType IN ('SCHEDULED', 'RESCHEDULED') ORDER BY plannedDate, id")
+    suspend fun getPlanHistory(startDate: String, endDate: String): List<TaskPlanHistoryEntity>
+
+    @Query("SELECT * FROM task_plan_history")
+    suspend fun getAllPlanHistory(): List<TaskPlanHistoryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun restorePlanHistory(items: List<TaskPlanHistoryEntity>)
+
+    @Insert
+    suspend fun insertPlanHistory(item: TaskPlanHistoryEntity): Long
+
+    @Transaction
+    suspend fun insertPlanWithHistory(plan: TaskPlanEntity): Long {
+        val inserted = insertPlan(plan)
+        if (inserted > 0L) {
+            insertPlanHistory(TaskPlanHistoryEntity(
+                taskId = plan.taskId,
+                plannedDate = plan.plannedDate,
+                estimatedMinutes = plan.estimatedMinutes,
+                recordedAt = plan.createdAt,
+                sourcePlanId = inserted,
+                eventType = "SCHEDULED"
+            ))
+            return inserted
+        }
+        return findPlan(plan.taskId, plan.plannedDate)?.id
+            ?: error("Could not save the task plan.")
+    }
+
+    @Transaction
+    suspend fun reschedulePlan(
+        planId: Long,
+        expectedDate: String,
+        destinationDate: String,
+        estimateMinutes: Int?,
+        recordedAt: Long
+    ): Boolean {
+        val current = findPlanById(planId) ?: return false
+        if (current.plannedDate != expectedDate) return false
+        if (findPlan(current.taskId, destinationDate) != null) return false
+        if (movePlanIfDateMatches(planId, expectedDate, destinationDate, estimateMinutes, recordedAt) != 1) return false
+        insertPlanHistory(TaskPlanHistoryEntity(
+            taskId = current.taskId,
+            plannedDate = destinationDate,
+            estimatedMinutes = estimateMinutes,
+            recordedAt = recordedAt,
+            sourcePlanId = planId,
+            eventType = "RESCHEDULED"
+        ))
+        return true
+    }
+
+    @Query("UPDATE task_plans SET plannedDate = :destinationDate, estimatedMinutes = :estimateMinutes, updatedAt = :updatedAt WHERE id = :planId AND plannedDate = :expectedDate")
+    suspend fun movePlanIfDateMatches(
+        planId: Long, expectedDate: String, destinationDate: String, estimateMinutes: Int?, updatedAt: Long
+    ): Int
+
+    @Transaction
+    suspend fun removePlanWithHistory(planId: Long, recordedAt: Long): Boolean {
+        val current = findPlanById(planId) ?: return false
+        insertPlanHistory(TaskPlanHistoryEntity(
+            taskId = current.taskId,
+            plannedDate = current.plannedDate,
+            estimatedMinutes = null,
+            recordedAt = recordedAt,
+            sourcePlanId = planId,
+            eventType = "REMOVED"
+        ))
+        return deletePlan(planId) == 1
+    }
 }
 
-class WeeklyPlanningRepository internal constructor(private val dao: WeeklyPlanningDao) {
+class WeeklyPlanningRepository internal constructor(
+    private val dao: WeeklyPlanningDao,
+    private val productivityDao: ProductivityDao? = null
+) {
     fun observePlans(start: LocalDate, endExclusive: LocalDate): Flow<List<TaskPlanEntity>> {
         require(endExclusive.isAfter(start))
         return dao.observePlans(start.toString(), endExclusive.toString())
@@ -85,24 +164,83 @@ class WeeklyPlanningRepository internal constructor(private val dao: WeeklyPlann
         val existing = dao.findPlan(taskId, date.toString())
         if (existing != null) return existing.id
         val now = System.currentTimeMillis()
-        val inserted = dao.insertPlan(TaskPlanEntity(
+        return dao.insertPlanWithHistory(TaskPlanEntity(
             taskId = taskId, plannedDate = date.toString(), estimatedMinutes = estimateMinutes,
             createdAt = now, updatedAt = now
         ))
-        return if (inserted > 0) inserted else dao.findPlan(taskId, date.toString())?.id
-            ?: error("Could not save the task plan.")
     }
 
     suspend fun move(planId: Long, date: LocalDate) {
         require(planId > 0)
-        require(dao.movePlan(planId, date.toString(), System.currentTimeMillis()) == 1) {
-            "The planned task no longer exists."
-        }
+        val current = dao.findPlanById(planId) ?: error("The planned task no longer exists.")
+        if (current.plannedDate == date.toString()) return
+        require(dao.reschedulePlan(
+            planId, current.plannedDate, date.toString(), current.estimatedMinutes, System.currentTimeMillis()
+        )) { "The plan changed or the destination already contains this task." }
     }
+
+    suspend fun previewRecovery(planId: Long, destination: LocalDate): RecoveryPreview {
+        val current = dao.findPlanById(planId) ?: error("The planned task no longer exists.")
+        require(destination.toString() != current.plannedDate)
+        val productivity = requireNotNull(productivityDao) { "Productivity data is unavailable." }
+        val mode = plannedFocusMode(planId)
+        val now = System.currentTimeMillis()
+        val actualSeconds = productivity.getAllFocusSessions()
+            .filter { it.mode == mode }
+            .sumOf { session ->
+                if (session.endedAt == null) focusElapsedSeconds(session, now)
+                else session.actualDurationSeconds
+            }
+        val actualMinutes = kotlin.math.ceil(actualSeconds / 60.0).toInt()
+        val remaining = current.estimatedMinutes?.let { (it - actualMinutes).coerceAtLeast(0) }
+        val activeTaskReminders = productivity.getAllReminders()
+            .count { it.ownerType == "TASK" && it.ownerId == current.taskId && it.enabled }
+        return RecoveryPreview(
+            planId = planId,
+            taskId = current.taskId,
+            fromDate = LocalDate.parse(current.plannedDate),
+            toDate = destination,
+            actualFocusSeconds = actualSeconds,
+            remainingMinutes = remaining,
+            nextEstimateMinutes = remaining?.takeIf { it > 0 },
+            activeTaskReminders = activeTaskReminders
+        )
+    }
+
+    suspend fun confirmRecovery(preview: RecoveryPreview): Boolean =
+        dao.reschedulePlan(
+            planId = preview.planId,
+            expectedDate = preview.fromDate.toString(),
+            destinationDate = preview.toDate.toString(),
+            estimateMinutes = preview.nextEstimateMinutes,
+            recordedAt = System.currentTimeMillis()
+        )
 
     suspend fun remove(planId: Long) {
         require(planId > 0)
-        dao.deletePlan(planId)
+        dao.removePlanWithHistory(planId, System.currentTimeMillis())
+    }
+
+    suspend fun weeklyReview(start: LocalDate, endExclusive: LocalDate): WeeklyReviewSummary {
+        require(endExclusive.isAfter(start))
+        val productivity = requireNotNull(productivityDao) { "Productivity data is unavailable." }
+        val zone = java.time.ZoneId.systemDefault()
+        val startMillis = start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val endMillis = endExclusive.atStartOfDay(zone).toInstant().toEpochMilli()
+        val planHistory = dao.getPlanHistory(start.toString(), endExclusive.toString())
+        val focus = productivity.getAllFocusSessions().filter { it.startedAt >= startMillis && it.startedAt < endMillis }
+        val completions = productivity.getAllTaskHistory().filter {
+            it.completed && it.activityDate >= start.toString() && it.activityDate < endExclusive.toString()
+        }.distinctBy { it.taskId to it.activityDate }
+        return WeeklyReviewSummary(
+            startDate = start,
+            endDateExclusive = endExclusive,
+            plannedMinutes = planHistory.sumOf { it.estimatedMinutes ?: 0 },
+            actualFocusSeconds = focus.sumOf { it.actualDurationSeconds },
+            completedTaskCount = completions.size,
+            plannedSessions = planHistory,
+            completedTasks = completions
+        )
     }
 
     suspend fun setCapacity(date: LocalDate, minutes: Int) {
