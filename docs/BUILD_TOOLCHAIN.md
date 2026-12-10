@@ -6,8 +6,8 @@ This document records the build toolchain selected for `spark-5.0-v2`.
 
 - Gradle Wrapper: 8.13
 - Android Gradle Plugin: 8.13.2
-- Kotlin Gradle Plugin: 2.3.0
-- Kotlin Compose compiler plugin: 2.3.0
+- Kotlin Gradle Plugin: 2.3.21
+- Kotlin Compose compiler plugin: 2.3.21
 - KSP: 2.3.15
 - JDK: 17
 
@@ -19,8 +19,8 @@ The official Kotlin compatibility table lists Kotlin 1.9.20–1.9.25 as fully su
 
 The current combination was selected to satisfy published compatibility ranges. Kotlin 2.3 requires R8 8.13.19; AGP 8.13.2 bundles that R8 version. This update addresses the metadata parsing warnings seen in the first Room-upgrade CI attempt.
 - AGP 8.13.x requires Gradle 8.13.
-- Kotlin 2.3.0 fully supports Gradle 7.6.3 through 9.0.0 and AGP 8.2.2 through 8.13.0.
-- KSP 2.3.15 requires Gradle 8.13+, Kotlin Gradle Plugin 2.2.10+, and AGP 8.12.0+.
+- Kotlin 2.3.21 fully supports Gradle 7.6.3 through 9.3.0 and AGP 8.2.2 through 9.0.0.
+- KSP 2.3.15's current Kotlin compatibility guidance requires Kotlin Gradle Plugin 2.3.20–2.4.x; KSP 2.3.15 also requires Gradle 8.13+ and AGP 8.13.0+. The previous KGP 2.3.0 pin was below the documented KGP range for this KSP release and was upgraded to 2.3.21. The Compose compiler plugin remains aligned with KGP.
 - The Compose compiler plugin version matches the Kotlin Gradle Plugin version.
 
 AGP and Kotlin/KSP were upgraded in a dedicated toolchain commit. This does not change application runtime behavior by itself, but CI is the acceptance gate for the resulting build.
