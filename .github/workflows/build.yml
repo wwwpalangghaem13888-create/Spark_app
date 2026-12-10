@@ -18,9 +18,13 @@ jobs:
   build:
     name: Test and build Android variants
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Validate Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@v6.4.1
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
