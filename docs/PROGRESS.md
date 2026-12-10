@@ -3,7 +3,7 @@
 Last updated: 2026-12-11  
 Working branch: `spark-5.0-v2`  
 Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
-Current stage: **Stage 0 — CI/toolchain/database safety**
+Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved; queued as Stage 8)
 
 ## Current checkpoint
 - Latest branch HEAD: `450a2f13750e08ee7f98dc8ede17e29a780a7a94` (direct KSP implementation module mapping)
@@ -63,6 +63,11 @@ Current stage: **Stage 0 — CI/toolchain/database safety**
 | 5 — Reminders, notifications, widgets | ⏳ Not started | Prioritize delayed/missing notification diagnosis. |
 | 6 — Analytics and gamification | ⏳ Not started | Deterministic calculations, no reward inflation. |
 | 7 — Backup, export, localization, QA, delivery | ⏳ Not started | Non-destructive restore, device QA, final unmerged PR. |
+
+## Newly approved scope — Gym
+- [x] User confirmed adding a dedicated Gym training tracker as a new independent module; existing GYM habit must remain unchanged.
+- [ ] Implement Stage 8 only after Stage 0 evidence and required foundations permit safe schema changes; do not claim implementation has begun merely because scope is documented.
+- [ ] Recover exact initial training plan/load details from accessible prior context before seeding; unknown repetitions/sets remain blank until confirmed.
 
 ## Blockers / user-dependent items
 - No API key, paid account, or user secret is required for current Stage 0.
