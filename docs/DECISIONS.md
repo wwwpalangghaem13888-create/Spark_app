@@ -1,0 +1,18 @@
+# Spark 5.0 — Engineering Decisions
+
+All decisions below apply only to `spark-5.0-v2`. Protected branches `main`, `spark-5.0`, and `spark-5.0-backup` remain untouched.
+
+| Date | Decision | Rationale / evidence |
+|---|---|---|
+| 2026-12-10 | Use `spark-5.0-v2` as the sole working branch; keep protected branches unchanged and never merge the final PR. | User explicitly authorized option B and restricted all work to this branch. |
+| 2026-12-10 | Upgrade to Gradle 8.13, AGP 8.12.1, Kotlin 2.3.0, Kotlin Compose plugin 2.3.0, KSP 2.3.15, JDK 17. | Stable compatible toolchain required to build the project; rationale recorded in `docs/BUILD_TOOLCHAIN.md`. |
+| 2026-12-10 | Use official Gradle wrapper with distribution checksum validation. | Reproducible CI builds and protection against an unverified Gradle distribution. |
+| 2026-12-10 | Upgrade Room runtime, KTX, and compiler together to stable 2.8.5 in a dedicated commit. | Room 2.6.1 triggered a KSP processor crash with Kotlin 2.3.0/KSP 2.3.15; all Room artifacts must remain version-aligned. |
+| 2026-12-10 | Keep minSdk at 26; do not raise it for Room 2.8.5. | Room 2.8.x requires API 23, while the app already requires API 26. |
+| 2026-12-10 | Keep database version 8 and do not change Entities, DAOs, migrations, schema, app logic, manifest, or tests in the Room dependency-only commit. | Explicit Room-upgrade constraint; isolate dependency compatibility changes from data/model changes. |
+| 2026-12-11 | Treat GitHub Actions as the only accepted build/test evidence; do not claim a green build from local Gradle output. | User's explicit CI-evidence requirement. |
+| 2026-12-11 | Do not provide an APK link until the artifact is verified to belong to the exact green workflow run and commit. | Prevent installing an artifact from a failed, stale, or different build. |
+| 2026-12-11 | Continue autonomously stage-by-stage; user approval is not required for routine technical/design choices. | User explicitly changed the working method; ask only for user-owned secrets/accounts or unavoidable destructive trade-offs. |
+| 2026-12-11 | When Android cannot guarantee exact alarm/notification timing, implement the closest supported behavior and document OS/battery/permission limits. | Android controls background scheduling; false guarantees would be misleading. |
+| 2026-12-11 | Keep backup restore merge-only and transactional; never clear the current database as a fallback. | User data preservation is a non-negotiable constraint. |
+| 2026-12-11 | Keep final PR open and unmerged, targeting `main`. | Explicit prohibition on merging. |
