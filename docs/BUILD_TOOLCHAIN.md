@@ -38,3 +38,12 @@ AGP and Kotlin/KSP were upgraded in a dedicated toolchain commit. This does not 
 - Unit tests and debug/release APK builds must pass.
 - Database migration instrumentation tests on the emulator must pass.
 - The job has a 45-minute timeout. Any failure or timeout is a failed CI run.
+
+
+## Room dependency compatibility update
+
+- `androidx.room:room-runtime`, `androidx.room:room-ktx`, and `androidx.room:room-compiler` are aligned at **2.8.5** in one dedicated commit.
+- Room 2.8.0 raised its Android minSdk requirement from API 21 to API 23; Room 2.8.5 retains that requirement. This project remains at `minSdk = 26`, so no minSdk increase is required.
+- Room 2.8.5 is selected because the prior CI failure occurred inside Room 2.6.1's KSP processing under Kotlin 2.3.0/KSP 2.3.15. Room 2.7.0 added Kotlin 2.0 and KSP2 support; 2.8.5 is the current stable release and includes later processor fixes.
+- This dependency-only commit does not change the Room database version (still 8), entities, DAOs, migration declarations, or migration implementation. It also does not change application business logic.
+- CI must still prove compatibility: all unit tests, APK builds, and emulator instrumentation tests must pass. In particular, the existing migration test from database version 6 to 8 must run on the emulator and pass. No tests may be deleted, disabled, or ignored.
