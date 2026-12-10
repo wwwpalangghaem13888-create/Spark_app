@@ -19,3 +19,5 @@ All decisions below apply only to `spark-5.0-v2`. Protected branches `main`, `sp
 
 | 2026-12-11 | Upgrade AGP from 8.12.1 to 8.13.2. | CI showed R8 Kotlin metadata parsing warnings; official Android compatibility guidance states AGP 8.13.2 bundles R8 8.13.19 with Kotlin 2.3 support. Gradle 8.13 and JDK 17 already satisfy AGP 8.13 requirements. |
 | 2026-12-11 | Set CI concurrency to `cancel-in-progress: false`. | A documentation or follow-up push must not cancel an active test/build run; serialize same-ref runs rather than aborting evidence collection. |
+
+| 2026-12-11 | Upgrade Kotlin Gradle Plugin and Compose compiler plugin together from 2.3.0 to stable 2.3.21. | CI could not resolve the declared KSP 2.3.15 plugin; current Kotlin compatibility guidance lists KGP 2.3.20–2.4.x for KSP 2.3.15. KGP 2.3.21 is the latest stable patch in the compatible 2.3 line and is within AGP 8.13.2 / Gradle 8.13 support ranges. |
