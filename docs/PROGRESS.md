@@ -1,0 +1,67 @@
+# Spark 5.0 — Progress Log
+
+Last updated: 2026-12-11  
+Working branch: `spark-5.0-v2`  
+Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
+Current stage: **Stage 0 — CI/toolchain/database safety**
+
+## Current checkpoint
+- Latest branch HEAD: `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2`
+- Latest commit: `Upgrade Room dependencies to 2.8.5`
+- Latest CI run: [48667827185](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48667827185)
+- CI status at last poll: `in_progress`; no success conclusion yet.
+- Job: `Test and build Android variants` (ID `149585605198`).
+- Completed steps: setup, checkout, wrapper validation, JDK 17 setup, Gradle setup.
+- Running step: unit tests and debug/release APK assembly.
+- Pending: emulator database migration instrumentation test, diagnostics upload, debug APK upload, unsigned release APK upload.
+- No APK artifact is available/verified yet. Do not distribute a guessed artifact URL.
+
+## Completed work
+- [x] Created/used isolated branch `spark-5.0-v2`; no edits to protected branches.
+- [x] Added official Gradle 8.13 wrapper and checksum validation.
+- [x] Aligned stable toolchain: AGP 8.12.1, Kotlin 2.3.0, Kotlin Compose plugin 2.3.0, KSP 2.3.15, JDK 17.
+- [x] Replaced deprecated `kotlinOptions.jvmTarget` configuration with `compilerOptions` / JVM 17.
+- [x] Added `docs/BUILD_TOOLCHAIN.md`.
+- [x] Upgraded `room-runtime`, `room-ktx`, and `room-compiler` together to stable Room 2.8.5 in commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2`.
+- [x] Verified Room 2.8.5 minSdk API 23 is compatible with app minSdk 26.
+- [x] Kept database version 8; Room-only commit did not alter Entities, DAOs, migrations, DB schema, app logic, manifest, or tests.
+- [x] Preserved the existing v6→v8 instrumentation migration test.
+- [x] Test annotation inventory before/after Room-only commit: 42 total across 8 test files (40 JVM unit tests + 2 instrumentation tests); Room commit touched no test files.
+- [x] No tests deleted, disabled, or newly ignored in the Room-only commit.
+- [x] Added this checklist/progress/decision tracking process.
+
+## In progress / not yet proven
+- [ ] Stage 0 GitHub Actions run 48667827185 must finish green.
+- [ ] Verify all 40 unit tests pass.
+- [ ] Verify both instrumentation tests pass on emulator, especially real v6→v8 migration and data preservation.
+- [ ] Verify debug and unsigned release APK builds.
+- [ ] Retrieve and verify APK artifact from this exact successful run.
+- [ ] Review compiler/Room/KSP warnings and deprecations from CI logs.
+- [ ] User manual APK installation and data-integrity check is a required gate before final audit documentation. Continue independent work where safe, but do not claim this gate passed.
+
+## Next actions (resume in this order)
+1. Poll run 48667827185 and its job status until completed.
+2. If failed, fetch actual job logs, identify root cause, make the smallest safe fix only on `spark-5.0-v2`, commit, and rerun CI. For flaky emulator failure, retry at most twice before root-cause repair.
+3. If green, verify each job/step and test report; separately confirm the v6→v8 migration test passed.
+4. Fetch artifacts for run 48667827185 and provide the verified debug APK download link (and unsigned release artifact clearly labelled).
+5. Report Stage 0 with checklist status, green CI link, APK link, test counts, migration evidence, warnings, and decisions.
+6. Continue Stage 1 onward without waiting for user approval. If user reports a manual APK problem, fix it before progressing.
+7. Update this file after every stage and significant CI/commit checkpoint.
+
+## Stage ledger
+| Stage | Status | Evidence / next gate |
+|---|---|---|
+| 0 — Baseline/toolchain/DB/CI | ⚠️ In progress | Commit `abec89f...`; CI run 48667827185 still running at last poll. Emulator migration and APK artifacts pending. |
+| 1 — Architecture foundations | ⏳ Not started | Begin after Stage 0 gate/evidence. |
+| 2 — Task management | ⏳ Not started | Preserve all existing task capabilities and data. |
+| 3 — Habits and calendar | ⏳ Not started | Preserve local date semantics and streak history. |
+| 4 — Focus, goals, weekly planning | ⏳ Not started | Preserve process recovery and planning data. |
+| 5 — Reminders, notifications, widgets | ⏳ Not started | Prioritize delayed/missing notification diagnosis. |
+| 6 — Analytics and gamification | ⏳ Not started | Deterministic calculations, no reward inflation. |
+| 7 — Backup, export, localization, QA, delivery | ⏳ Not started | Non-destructive restore, device QA, final unmerged PR. |
+
+## Blockers / user-dependent items
+- No API key, paid account, or user secret is required for current Stage 0.
+- Manual APK installation/data-integrity confirmation is user-performed; keep it marked pending until the user reports the result.
+- Signing a production release would require user-owned signing credentials. Do not block unsigned CI builds or other work on this.
+- Historical original wording for the previously supplied Stage 0–7 checklist was not available in the retrieved conversation context when this file was authored. This checklist consolidates all recoverable project requirements and must be reconciled with the original text if it becomes available; do not misrepresent this as a verbatim transcript.
