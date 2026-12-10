@@ -177,3 +177,26 @@
 
 ## Completion definition
 A stage is **complete** only when its code/docs are committed to `spark-5.0-v2`, required tests pass in GitHub Actions, the run is green, evidence is linked, and `docs/PROGRESS.md` is updated. A stage with a user-dependent blocker is ⚠️, not complete. A PR is never merged by this workflow.
+
+
+## Stage 8 — Gym training tracker (new approved scope)
+
+> This is a new, user-confirmed feature scope. It supplements the existing habit named GYM; it does not replace or delete that habit. The initial exercise plan and training data previously supplied by the user should be used as seed content only where the exact values are available and verified. Never invent missing reps, sets, or loads.
+
+- [ ] Add a dedicated Gym destination/section while preserving the existing Home, habit, task, calendar, focus, and settings flows.
+- [ ] Provide editable training plans with training days, exercise ordering, exercise name, target sets/reps, optional notes, and muscle-group grouping.
+- [ ] Seed the initial four-day split from the user's previously supplied plan when recoverable; preserve confirmed exercise/load information and leave unknown values unset rather than guessing.
+- [ ] Provide an in-session workout flow that records each set independently: load, repetitions, completion state, and optional RIR (reps in reserve); support bodyweight/external-load notation where appropriate.
+- [ ] Persist workout sessions and set records locally in Room; preserve history across app restarts and upgrades.
+- [ ] Add rest timer with start/pause/resume/skip and configurable duration; timer state must not corrupt or duplicate workout records.
+- [ ] Provide exercise history, per-exercise load/repetition trends, personal records, and session summaries derived from persisted sets.
+- [ ] Support editing exercise catalog entries and training plans without rewriting or deleting historical workout records.
+- [ ] Add safe forward-only Room migration(s) and migration tests in the same commit as any schema change. Preserve all existing habit/task/goal/focus/planning data; no destructive fallback.
+- [ ] Add unit tests for set validation, volume/record calculations, progression logic, and date/session boundaries; add Room DAO and migration instrumentation tests.
+- [ ] Ensure Persian RTL, current theme/accent system, accessible controls, large touch targets, and usable small-screen layouts.
+- [ ] Keep Gym data local-first and include it in versioned backup/restore only with validated backward-compatible format changes and merge-only transactional restore.
+- [ ] Verify on emulator and the user's Android device; report Android background timer limitations honestly.
+- [ ] Do not mark this stage complete until CI is green and the Gym workflows are manually verified.
+
+## Stage 8 completion definition
+The Gym stage is complete only when all Stage 8 code, Room migration, tests, backup compatibility, CI evidence, and manual verification requirements above are satisfied. Existing GYM habit remains intact.
