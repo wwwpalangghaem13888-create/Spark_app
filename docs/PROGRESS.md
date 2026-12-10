@@ -6,10 +6,10 @@ Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)
 Current stage: **Stage 0 — CI/toolchain/database safety**
 
 ## Current checkpoint
-- Latest branch HEAD: `b34f5d008f2ee4d6f4abf484c4ffce9b26e29afb` (documentation commits)
+- Latest branch HEAD: `5748774c57b1f3f1937cad9d1ce5ffcf0ad4c551` (Kotlin/KSP compatibility docs; code fix commit `00e266054f612cfa960afb1339b2cbeb62588c94`)
 - Latest commit: `Upgrade Room dependencies to 2.8.5`
-- Latest CI run: [48667827185](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48667827185)
-- CI status at last poll: `in_progress`; no success conclusion yet.
+- Latest failed CI run: [48668685786](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48668685786) — failure during plugin resolution, before tests.
+- Current CI run for Kotlin 2.3.21 alignment: awaiting GitHub Actions run creation/confirmation.
 - Job: `Test and build Android variants` (ID `149585605198`).
 - Completed steps: setup, checkout, wrapper validation, JDK 17 setup, Gradle setup.
 - Running step: unit tests and debug/release APK assembly.
@@ -19,7 +19,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety**
 ## Completed work
 - [x] Created/used isolated branch `spark-5.0-v2`; no edits to protected branches.
 - [x] Added official Gradle 8.13 wrapper and checksum validation.
-- [x] Aligned stable toolchain: AGP 8.12.1, Kotlin 2.3.0, Kotlin Compose plugin 2.3.0, KSP 2.3.15, JDK 17.
+- [x] Aligned stable toolchain: AGP 8.13.2, Kotlin 2.3.21, Kotlin Compose plugin 2.3.21, KSP 2.3.15, JDK 17.
 - [x] Replaced deprecated `kotlinOptions.jvmTarget` configuration with `compilerOptions` / JVM 17.
 - [x] Added `docs/BUILD_TOOLCHAIN.md`.
 - [x] Upgraded `room-runtime`, `room-ktx`, and `room-compiler` together to stable Room 2.8.5 in commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2`.
@@ -29,10 +29,11 @@ Current stage: **Stage 0 — CI/toolchain/database safety**
 - [x] Test annotation inventory before/after Room-only commit: 42 total across 8 test files (40 JVM unit tests + 2 instrumentation tests); Room commit touched no test files.
 - [x] No tests deleted, disabled, or newly ignored in the Room-only commit.
 - [x] Added `docs/CHECKLIST.md`, `docs/PROGRESS.md`, and `docs/DECISIONS.md` in commits `9b63733ffaa3c440424b7973139d01b046348823`, `20843da987d3625c2db4a51e4fd5520ef74c963e`, and `b34f5d008f2ee4d6f4abf484c4ffce9b26e29afb`.
+- [x] Fixed KSP/Kotlin compatibility mismatch after CI log showed KSP 2.3.15 plugin resolution failure: upgraded KGP and Compose plugin to stable 2.3.21 in commit `00e266054f612cfa960afb1339b2cbeb62588c94`; docs/decision updated in commits `e4cc850a56a0d21d5f122f539b84eb711918be59` and `5748774c57b1f3f1937cad9d1ce5ffcf0ad4c551`.
 - [x] Added this checklist/progress/decision tracking process.
 
 ## In progress / not yet proven
-- [ ] Stage 0 GitHub Actions run 48667827185 must finish green.
+- [ ] Verify CI after Kotlin 2.3.21 / KSP 2.3.15 compatibility alignment.
 - [ ] Verify all 40 unit tests pass.
 - [ ] Verify both instrumentation tests pass on emulator, especially real v6→v8 migration and data preservation.
 - [ ] Verify debug and unsigned release APK builds.
@@ -41,7 +42,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety**
 - [ ] User manual APK installation and data-integrity check is a required gate before final audit documentation. Continue independent work where safe, but do not claim this gate passed.
 
 ## Next actions (resume in this order)
-1. Poll run 48667827185 and its job status until completed.
+1. Fetch latest workflow run for current branch HEAD and inspect its job status.
 2. If failed, fetch actual job logs, identify root cause, make the smallest safe fix only on `spark-5.0-v2`, commit, and rerun CI. For flaky emulator failure, retry at most twice before root-cause repair.
 3. If green, verify each job/step and test report; separately confirm the v6→v8 migration test passed.
 4. Fetch artifacts for run 48667827185 and provide the verified debug APK download link (and unsigned release artifact clearly labelled).
@@ -52,7 +53,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety**
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
 |---|---|---|
-| 0 — Baseline/toolchain/DB/CI | ⚠️ In progress | Commit `abec89f...`; CI run 48667827185 still running at last poll. Emulator migration and APK artifacts pending. |
+| 0 — Baseline/toolchain/DB/CI | ⚠️ In progress | Room 2.8.5 commit `abec89f...`; KGP/KSP alignment commit `00e2660...`; latest CI run pending verification. Emulator migration and APK artifacts pending. |
 | 1 — Architecture foundations | ⏳ Not started | Begin after Stage 0 gate/evidence. |
 | 2 — Task management | ⏳ Not started | Preserve all existing task capabilities and data. |
 | 3 — Habits and calendar | ⏳ Not started | Preserve local date semantics and streak history. |
