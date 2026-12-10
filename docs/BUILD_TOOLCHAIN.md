@@ -47,3 +47,9 @@ AGP and Kotlin/KSP were upgraded in a dedicated toolchain commit. This does not 
 - Room 2.8.5 is selected because the prior CI failure occurred inside Room 2.6.1's KSP processing under Kotlin 2.3.0/KSP 2.3.15. Room 2.7.0 added Kotlin 2.0 and KSP2 support; 2.8.5 is the current stable release and includes later processor fixes.
 - This dependency-only commit does not change the Room database version (still 8), entities, DAOs, migration declarations, or migration implementation. It also does not change application business logic.
 - CI must still prove compatibility: all unit tests, APK builds, and emulator instrumentation tests must pass. In particular, the existing migration test from database version 6 to 8 must run on the emulator and pass. No tests may be deleted, disabled, or ignored.
+
+## KSP plugin resolution note
+
+- CI run `48668685786` and retry `48669262804` both failed before compilation while resolving the KSP plugin marker artifact, even though the plugin repositories were configured.
+- The build now maps the KSP plugin ID directly to its published implementation module, `com.google.devtools.ksp:symbol-processing-gradle-plugin`, using Gradle's `pluginManagement.resolutionStrategy`. This avoids reliance on the unresolved marker artifact; it does not replace KSP or change the processor used by Room.
+- Kotlin and Compose compiler plugins are aligned at stable `2.3.21`, within the documented KSP 2.3.15 KGP compatibility range.
