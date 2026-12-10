@@ -6,7 +6,7 @@ Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)
 Current stage: **Stage 0 — CI/toolchain/database safety**
 
 ## Current checkpoint
-- Latest branch HEAD: `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2`
+- Latest branch HEAD: `b34f5d008f2ee4d6f4abf484c4ffce9b26e29afb` (documentation commits)
 - Latest commit: `Upgrade Room dependencies to 2.8.5`
 - Latest CI run: [48667827185](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48667827185)
 - CI status at last poll: `in_progress`; no success conclusion yet.
@@ -28,6 +28,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety**
 - [x] Preserved the existing v6→v8 instrumentation migration test.
 - [x] Test annotation inventory before/after Room-only commit: 42 total across 8 test files (40 JVM unit tests + 2 instrumentation tests); Room commit touched no test files.
 - [x] No tests deleted, disabled, or newly ignored in the Room-only commit.
+- [x] Added `docs/CHECKLIST.md`, `docs/PROGRESS.md`, and `docs/DECISIONS.md` in commits `9b63733ffaa3c440424b7973139d01b046348823`, `20843da987d3625c2db4a51e4fd5520ef74c963e`, and `b34f5d008f2ee4d6f4abf484c4ffce9b26e29afb`.
 - [x] Added this checklist/progress/decision tracking process.
 
 ## In progress / not yet proven
