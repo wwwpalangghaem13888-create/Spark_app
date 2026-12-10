@@ -6,10 +6,10 @@ Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)
 Current stage: **Stage 0 — CI/toolchain/database safety**
 
 ## Current checkpoint
-- Latest branch HEAD: `5748774c57b1f3f1937cad9d1ce5ffcf0ad4c551` (Kotlin/KSP compatibility docs; code fix commit `00e266054f612cfa960afb1339b2cbeb62588c94`)
+- Latest branch HEAD: `450a2f13750e08ee7f98dc8ede17e29a780a7a94` (direct KSP implementation module mapping)
 - Latest commit: `Upgrade Room dependencies to 2.8.5`
-- Latest failed CI run: [48668685786](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48668685786) — failure during plugin resolution, before tests.
-- Current CI run for Kotlin 2.3.21 alignment: awaiting GitHub Actions run creation/confirmation.
+- Latest failed CI run: [48669262804](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48669262804) — KSP plugin marker still unresolved after KGP alignment.
+- Current fix: Gradle maps KSP plugin ID directly to `com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.15`; CI run for this commit is pending confirmation.
 - Job: `Test and build Android variants` (ID `149585605198`).
 - Completed steps: setup, checkout, wrapper validation, JDK 17 setup, Gradle setup.
 - Running step: unit tests and debug/release APK assembly.
@@ -29,7 +29,9 @@ Current stage: **Stage 0 — CI/toolchain/database safety**
 - [x] Test annotation inventory before/after Room-only commit: 42 total across 8 test files (40 JVM unit tests + 2 instrumentation tests); Room commit touched no test files.
 - [x] No tests deleted, disabled, or newly ignored in the Room-only commit.
 - [x] Added `docs/CHECKLIST.md`, `docs/PROGRESS.md`, and `docs/DECISIONS.md` in commits `9b63733ffaa3c440424b7973139d01b046348823`, `20843da987d3625c2db4a51e4fd5520ef74c963e`, and `b34f5d008f2ee4d6f4abf484c4ffce9b26e29afb`.
-- [x] Fixed KSP/Kotlin compatibility mismatch after CI log showed KSP 2.3.15 plugin resolution failure: upgraded KGP and Compose plugin to stable 2.3.21 in commit `00e266054f612cfa960afb1339b2cbeb62588c94`; docs/decision updated in commits `e4cc850a56a0d21d5f122f539b84eb711918be59` and `5748774c57b1f3f1937cad9d1ce5ffcf0ad4c551`.
+- [x] Aligned KGP and Compose compiler plugin to stable 2.3.21 in commit `00e266054f612cfa960afb1339b2cbeb62588c94`.
+- [x] Added direct KSP implementation-module resolution in `settings.gradle.kts` in commit `450a2f13750e08ee7f98dc8ede17e29a780a7a94` after two CI runs showed the KSP marker artifact could not be resolved.
+- [x] Updated toolchain and decision documentation in commits `e4cc850a56a0d21d5f122f539b84eb711918be59`, `5748774c57b1f3f1937cad9d1ce5ffcf0ad4c551`, and this progress update.
 - [x] Added this checklist/progress/decision tracking process.
 
 ## In progress / not yet proven
@@ -42,7 +44,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety**
 - [ ] User manual APK installation and data-integrity check is a required gate before final audit documentation. Continue independent work where safe, but do not claim this gate passed.
 
 ## Next actions (resume in this order)
-1. Fetch latest workflow run for current branch HEAD and inspect its job status.
+1. Fetch latest workflow run for commit `450a2f13750e08ee7f98dc8ede17e29a780a7a94` and inspect whether KSP plugin resolution succeeds.
 2. If failed, fetch actual job logs, identify root cause, make the smallest safe fix only on `spark-5.0-v2`, commit, and rerun CI. For flaky emulator failure, retry at most twice before root-cause repair.
 3. If green, verify each job/step and test report; separately confirm the v6→v8 migration test passed.
 4. Fetch artifacts for run 48667827185 and provide the verified debug APK download link (and unsigned release artifact clearly labelled).
