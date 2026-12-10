@@ -16,3 +16,6 @@ All decisions below apply only to `spark-5.0-v2`. Protected branches `main`, `sp
 | 2026-12-11 | When Android cannot guarantee exact alarm/notification timing, implement the closest supported behavior and document OS/battery/permission limits. | Android controls background scheduling; false guarantees would be misleading. |
 | 2026-12-11 | Keep backup restore merge-only and transactional; never clear the current database as a fallback. | User data preservation is a non-negotiable constraint. |
 | 2026-12-11 | Keep final PR open and unmerged, targeting `main`. | Explicit prohibition on merging. |
+
+| 2026-12-11 | Upgrade AGP from 8.12.1 to 8.13.2. | CI showed R8 Kotlin metadata parsing warnings; official Android compatibility guidance states AGP 8.13.2 bundles R8 8.13.19 with Kotlin 2.3 support. Gradle 8.13 and JDK 17 already satisfy AGP 8.13 requirements. |
+| 2026-12-11 | Set CI concurrency to `cancel-in-progress: false`. | A documentation or follow-up push must not cancel an active test/build run; serialize same-ref runs rather than aborting evidence collection. |
