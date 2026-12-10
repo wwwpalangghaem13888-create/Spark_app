@@ -21,3 +21,5 @@ All decisions below apply only to `spark-5.0-v2`. Protected branches `main`, `sp
 | 2026-12-11 | Set CI concurrency to `cancel-in-progress: false`. | A documentation or follow-up push must not cancel an active test/build run; serialize same-ref runs rather than aborting evidence collection. |
 
 | 2026-12-11 | Upgrade Kotlin Gradle Plugin and Compose compiler plugin together from 2.3.0 to stable 2.3.21. | CI could not resolve the declared KSP 2.3.15 plugin; current Kotlin compatibility guidance lists KGP 2.3.20–2.4.x for KSP 2.3.15. KGP 2.3.21 is the latest stable patch in the compatible 2.3 line and is within AGP 8.13.2 / Gradle 8.13 support ranges. |
+
+| 2026-12-11 | Resolve the KSP plugin ID directly to `com.google.devtools.ksp:symbol-processing-gradle-plugin` through Gradle plugin resolution strategy. | Two CI runs failed before compilation because the plugin marker `com.google.devtools.ksp.gradle.plugin:2.3.15` could not be resolved from configured plugin repositories; the implementation module is published on Maven Central. Direct module mapping bypasses marker lookup while retaining the official KSP artifact and version. |
