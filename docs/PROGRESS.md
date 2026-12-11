@@ -6,15 +6,13 @@ Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)
 Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved; queued as Stage 8)
 
 ## Current checkpoint
-- Latest branch HEAD: `450a2f13750e08ee7f98dc8ede17e29a780a7a94` (direct KSP implementation module mapping)
-- Latest commit: `Upgrade Room dependencies to 2.8.5`
-- Latest failed CI run: [48669262804](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48669262804) — KSP plugin marker still unresolved after KGP alignment.
-- Current fix: Gradle maps KSP plugin ID directly to `com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.15`; CI run for this commit is pending confirmation.
-- Job: `Test and build Android variants` (ID `149585605198`).
-- Completed steps: setup, checkout, wrapper validation, JDK 17 setup, Gradle setup.
-- Running step: unit tests and debug/release APK assembly.
-- Pending: emulator database migration instrumentation test, diagnostics upload, debug APK upload, unsigned release APK upload.
-- No APK artifact is available/verified yet. Do not distribute a guessed artifact URL.
+- Latest branch HEAD before this update: `99d7022777568e664349ba37c5af05d50f1b52ba` (CI instrumentation now invokes the repository-pinned Gradle wrapper).
+- CI run [48672811509](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48672811509) completed with **failure**.
+- Unit tests and debug/release APK assembly both succeeded in that run.
+- Emulator instrumentation failed because `.github/scripts/run-instrumentation-tests.sh` invoked system `gradle`, which resolved to Gradle 9.9.3 rather than the pinned wrapper Gradle 8.13. AGP 8.13.2 then failed against a Gradle internal API removed in Gradle 9.6.
+- Root cause fix committed as `99d7022777568e664349ba37c5af05d50f1b52ba`: instrumentation script now calls `./gradlew connectedDebugAndroidTest`.
+- Artifacts exist from the failed run (debug APK, unsigned release APK, diagnostics), but they are **not accepted for distribution** because the overall CI run is red and instrumentation did not pass.
+- Current Stage 0 status: unit tests/build pass; emulator migration test remains unverified until a new green run.
 
 ## Completed work
 - [x] Created/used isolated branch `spark-5.0-v2`; no edits to protected branches.
@@ -35,22 +33,21 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved;
 - [x] Added this checklist/progress/decision tracking process.
 
 ## In progress / not yet proven
-- [ ] Verify CI after Kotlin 2.3.21 / KSP 2.3.15 compatibility alignment.
-- [ ] Verify all 40 unit tests pass.
-- [ ] Verify both instrumentation tests pass on emulator, especially real v6→v8 migration and data preservation.
-- [ ] Verify debug and unsigned release APK builds.
-- [ ] Retrieve and verify APK artifact from this exact successful run.
-- [ ] Review compiler/Room/KSP warnings and deprecations from CI logs.
-- [ ] User manual APK installation and data-integrity check is a required gate before final audit documentation. Continue independent work where safe, but do not claim this gate passed.
+- [x] Unit tests passed in CI run 48672811509 (40 JVM tests at the last inventory).
+- [x] Debug and unsigned release APK assembly passed in CI run 48672811509.
+- [ ] Verify instrumentation tests pass using pinned Gradle 8.13.
+- [ ] Verify the real v6→v8 Room migration test and data preservation on emulator.
+- [ ] Obtain a fully green CI run and retrieve APK artifacts from that exact run.
+- [ ] Review compiler/Room/KSP warnings from the successful run.
+- [ ] User manual APK installation and data-integrity check remains a required gate before final audit documentation.
 
 ## Next actions (resume in this order)
-1. Fetch latest workflow run for commit `450a2f13750e08ee7f98dc8ede17e29a780a7a94` and inspect whether KSP plugin resolution succeeds.
-2. If failed, fetch actual job logs, identify root cause, make the smallest safe fix only on `spark-5.0-v2`, commit, and rerun CI. For flaky emulator failure, retry at most twice before root-cause repair.
-3. If green, verify each job/step and test report; separately confirm the v6→v8 migration test passed.
-4. Fetch artifacts for run 48667827185 and provide the verified debug APK download link (and unsigned release artifact clearly labelled).
-5. Report Stage 0 with checklist status, green CI link, APK link, test counts, migration evidence, warnings, and decisions.
-6. Continue Stage 1 onward without waiting for user approval. If user reports a manual APK problem, fix it before progressing.
-7. Update this file after every stage and significant CI/commit checkpoint.
+1. Check CI run triggered by commit `99d7022777568e664349ba37c5af05d50f1b52ba`.
+2. If the instrumentation step fails, inspect the exact log and repair the actual cause on `spark-5.0-v2`; do not change protected branches.
+3. If green, confirm both instrumentation tests including v6→v8 migration, all JVM tests, debug/release builds, and exact-run artifacts.
+4. Only then distribute the verified debug APK and unsigned release APK, clearly labelled.
+5. Continue Stage 1 onward after Stage 0 evidence; Gym database implementation stays queued until baseline is reliable.
+6. Update this file after every significant CI/commit checkpoint.
 
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
