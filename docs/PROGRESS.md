@@ -99,3 +99,10 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist 
 - Emulator baseline configuration was inspected: Ubuntu 24.04, API 34 Google APIs, x86_64, headless, SwiftShader, no snapshots/audio/boot animation, disabled animations, 900-second boot timeout, 45-minute job timeout. No confirmed KVM root cause is available yet; do not label it fixed without logs.
 - Added `docs/AUDIT.md` with source-backed inventory and explicit confirmed-vs-hypothesis labels. This is a static source audit, not a manual QA claim.
 - Next: wait for the workflow run created by this commit; inspect whether the emulator step starts and collect its logs/diagnostics if it stalls. Do not start architecture/schema refactors until the Stage 0 workflow is green.
+
+
+## 2026-12-11 — Emulator acceleration diagnosis
+- Prior emulator run `48739770331` remained in the instrumentation step for an extended period and was later cancelled by the branch concurrency policy. Its completed job logs were unavailable after cancellation, so no exact runtime root cause can be asserted.
+- Source review of the workflow found no explicit KVM device permission setup. Added a pre-emulator step that prints CPU virtualization flags, checks `/dev/kvm`, applies the emulator-runner documented udev permission rule, and enables TCG fallback only if KVM is still unavailable.
+- The previous workflow set `ANDROID_I_WANT_MY_TCG=yes` unconditionally. This is now applied conditionally only when KVM cannot be used, avoiding accidental preference for software emulation.
+- This is a targeted configuration correction based on the emulator-runner's documented Linux setup. It is not marked fixed until the new run demonstrates KVM access or a successful fallback, emulator boot, and passing migration instrumentation.

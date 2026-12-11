@@ -46,7 +46,9 @@ Audit method: source-file and manifest inspection through the GitHub repository.
 - Unit-test and debug/release APK assembly passed in an earlier CI attempt, but that attempt failed before migration instrumentation could complete. It is not a green run.
 - The instrumentation script now invokes `./gradlew`, ensuring the repository-pinned wrapper is used rather than the runner's system Gradle.
 - Current emulator workflow uses Ubuntu 24.04, API 34 Google APIs, x86_64, Pixel 6 profile, headless mode, SwiftShader, no snapshots/audio/boot animation, and `disable-animations: true`. The emulator job has a 900-second boot timeout and the overall job has a 45-minute timeout.
-- **فرضیه:** If the emulator stalls again, likely failure domains include KVM/device acceleration availability, emulator boot readiness, adb connectivity, or instrumentation test deadlock. No single root cause is confirmed by the available completed logs. Collect the failing step log, emulator logcat, and diagnostics artifact before changing emulator image or acceleration settings.
+- **ثابت‌شده:** The previous workflow did not explicitly grant the runner user access to `/dev/kvm` before invoking the emulator runner. The emulator-runner project's Linux guidance documents a udev rule to make KVM accessible. Source: https://github.com/ReactiveCircus/android-emulator-runner#running-hardware-accelerated-emulators-on-linux-runners.
+- **اصلاح اعمال‌شده:** A pre-emulator step now reports CPU virtualization flags and `/dev/kvm` permissions, applies the documented udev rule when the device exists, and selects the TCG compatibility environment only if KVM remains unavailable. This prevents silently running a slow software fallback when KVM could have been enabled.
+- **فرضیه:** KVM permission/acceleration is a plausible contributor to the earlier long emulator startup, but the prior run was cancelled before its emulator step produced accessible completed logs. Therefore it is not yet a proven root cause. Verify the new step's output and the emulator boot/test result in the new CI run.
 
 ## 5. Confirmed defects / hypotheses
 

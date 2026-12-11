@@ -39,6 +39,26 @@ jobs:
         id: build
         run: ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
 
+      - name: Enable KVM and diagnose emulator acceleration
+        run: |
+          echo "Runner user: $(id)"
+          echo "Virtualization CPU flags: $(grep -Eo 'vmx|svm' /proc/cpuinfo | sort -u | tr '\n' ' ')"
+          if [ -e /dev/kvm ]; then
+            echo "KVM device exists before permission setup:"
+            ls -l /dev/kvm
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          else
+            echo "::warning::/dev/kvm is absent on this runner."
+          fi
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "KVM is readable and writable; hardware acceleration is available."
+          else
+            echo "::warning::KVM is not accessible; emulator will use the supported TCG software fallback."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
       - name: Run database migration instrumentation tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -53,8 +73,6 @@ jobs:
           ram-size: 4096
           heap-size: 512
           script: bash .github/scripts/run-instrumentation-tests.sh
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
 
       - name: Upload instrumentation diagnostics
         if: always()
