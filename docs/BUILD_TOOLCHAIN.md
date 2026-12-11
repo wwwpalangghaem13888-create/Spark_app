@@ -8,7 +8,7 @@ This document records the build toolchain selected for `spark-5.0-v2`.
 - Android Gradle Plugin: 8.13.2
 - Kotlin Gradle Plugin: 2.3.21
 - Kotlin Compose compiler plugin: 2.3.21
-- KSP: 2.3.15
+- KSP: 2.3.14
 - JDK: 17
 
 ## Why the original combination changed
@@ -20,7 +20,7 @@ The official Kotlin compatibility table lists Kotlin 1.9.20–1.9.25 as fully su
 The current combination was selected to satisfy published compatibility ranges. Kotlin 2.3 requires R8 8.13.19; AGP 8.13.2 bundles that R8 version. This update addresses the metadata parsing warnings seen in the first Room-upgrade CI attempt.
 - AGP 8.13.x requires Gradle 8.13.
 - Kotlin 2.3.21 fully supports Gradle 7.6.3 through 9.3.0 and AGP 8.2.2 through 9.0.0.
-- KSP 2.3.15's current Kotlin compatibility guidance requires Kotlin Gradle Plugin 2.3.20–2.4.x; KSP 2.3.15 also requires Gradle 8.13+ and AGP 8.13.0+. The previous KGP 2.3.0 pin was below the documented KGP range for this KSP release and was upgraded to 2.3.21. The Compose compiler plugin remains aligned with KGP.
+- KSP 2.3.x uses standalone versioning decoupled from the exact Kotlin compiler version. KSP 2.3.14 is selected as a published stable release; the project keeps KGP/Compose aligned at 2.3.21 and Gradle/AGP at 8.13/8.13.2.
 - The Compose compiler plugin version matches the Kotlin Gradle Plugin version.
 
 AGP and Kotlin/KSP were upgraded in a dedicated toolchain commit. This does not change application runtime behavior by itself, but CI is the acceptance gate for the resulting build.
@@ -50,6 +50,6 @@ AGP and Kotlin/KSP were upgraded in a dedicated toolchain commit. This does not 
 
 ## KSP plugin resolution note
 
-- CI run `48668685786` and retry `48669262804` both failed before compilation while resolving the KSP plugin marker artifact, even though the plugin repositories were configured.
-- The build now maps the KSP plugin ID directly to its published implementation module, `com.google.devtools.ksp:symbol-processing-gradle-plugin`, using Gradle's `pluginManagement.resolutionStrategy`. This avoids reliance on the unresolved marker artifact; it does not replace KSP or change the processor used by Room.
-- Kotlin and Compose compiler plugins are aligned at stable `2.3.21`, within the documented KSP 2.3.15 KGP compatibility range.
+- CI runs using KSP 2.3.15 failed before compilation while resolving both its plugin marker and direct implementation-module coordinates from the configured repositories.
+- The attempted direct module mapping was removed. The build now uses the standard plugin marker resolution with KSP 2.3.14, a published stable release, to avoid the unresolved 2.3.15 coordinates observed in CI.
+- KSP 2.3.x versioning is decoupled from the exact Kotlin compiler version. The KGP and Compose compiler remain aligned at 2.3.21. The new pin is provisional until a green CI run confirms plugin resolution and compilation.
