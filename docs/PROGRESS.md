@@ -3,18 +3,18 @@
 Last updated: 2026-12-11  
 Working branch: `spark-5.0-v2`  
 Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
-Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist restored verbatim; Gym is Stage 4)
+Current stage: **Stage 0 — CI/toolchain/database safety** (CI green; manual APK installation/data-integrity confirmation pending; official checklist stages 0–7; Gym is Stage 4)
 
 ## Current checkpoint
-- Latest workflow commits: `f5ec124` separates build and emulator jobs and adds docs-only path exclusions; `6fbb7ef` corrects the KVM diagnostic newline handling. KSP repository-resolution follow-up: `9576857`.
+- Latest workflow commits: `f5ec124` separates build and emulator jobs and adds docs-only path exclusions; `6fbb7ef` corrects the KVM diagnostic newline handling. KSP mirror-resolution commit: `9576857`, validated by fully green CI run `48744277961`.
 - `docs/CHECKLIST.md` now uses only stages 0–7, with Gym at Stage 4. The bottom-navigation requirement is exactly three sections: عادت‌ها، باشگاه، تنظیمات و پروفایل.
 - `docs/PROGRESS.md` and `docs/DECISIONS.md` are present and tracked.
 - Room dependency upgrade commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changes only Room runtime/KTX/compiler coordinates from 2.6.1 to 2.8.5. DB version remains 8; no Entity, DAO, migration, schema, app logic, manifest, or test changed in that commit.
 - Separate earlier feature commit `99747a1acfe9` introduced database version 8 for weekly planning: `TaskPlanEntity`, `DayCapacityEntity`, their DAO operations, and `MIGRATION_7_8` creating `task_plans` and `day_capacities`. That same commit updated the v6→v8 migration test and migration-chain test, and added `WeeklyPlanningPersistenceTest` plus `WeeklyPlanningTest`.
 - Current source inventory remains 42 test annotations across 8 files (40 JVM + 2 instrumentation); no `@Ignore` or `@Disabled` found in the prior inventory.
 - CI run [48742879389](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48742879389) failed during Gradle plugin resolution: KSP marker `com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin:2.3.14` could not be resolved. Compilation, unit tests, APK assembly, and emulator tests did not run in that attempt; the emulator job was skipped.
-- After three failed KSP resolution approaches (2.3.15 marker, 2.3.15 implementation module, and 2.3.14 marker), the approach changed: add a Google-hosted Maven Central mirror ahead of the canonical repositories, retaining Maven Central and Plugin Portal as fallbacks. Commit `9576857`; validation is pending.
-- No APK is accepted for distribution until a fully green run and artifacts from that exact run are verified.
+- After three failed KSP resolution approaches, commit `9576857` added Google's Maven Central mirror ahead of canonical repositories. CI run `48744277961` resolved KSP 2.3.14 and completed successfully.
+- CI run `48744277961` completed successfully on commit `95768576ddd6e72ddca75b31e523d1ba145b1b55`. Both jobs passed; debug and unsigned release APK artifacts were uploaded from this exact run. Debug artifact ID `16500178541`; release artifact ID `16500337701`; instrumentation diagnostics artifact ID `16500234107`.
 - No architecture refactor or new schema change has started; implementation remains gated on a green Stage 0 baseline.
  
 ## Completed work
@@ -38,20 +38,21 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist 
 ## In progress / not yet proven
 - [x] Unit tests passed in CI run 48672811509 (40 JVM tests at the last inventory).
 - [x] Debug and unsigned release APK assembly passed in CI run 48672811509.
-- [ ] Verify KSP 2.3.14 resolves through the newly added Maven Central mirror and Gradle configures successfully.
-- [ ] Verify instrumentation tests pass using pinned Gradle 8.13.
-- [ ] Verify the real v6→v8 Room migration test and data preservation on emulator.
-- [ ] Obtain a fully green CI run and retrieve APK artifacts from that exact run.
+- [x] Verified KSP 2.3.14 resolves through the Google-hosted Maven Central mirror; build and Gradle configuration succeeded in run `48744277961`.
+- [x] Unit-test Gradle task and debug/release APK assembly succeeded in run `48744277961`.
+- [x] Both instrumentation tests passed using pinned Gradle 8.13: v6→v8 migration/data preservation and weekly-planning persistence (2/2).
+- [x] Fully green CI run `48744277961` verified; debug and unsigned release APK artifacts retrieved from that exact run.
 - [ ] Review compiler/Room/KSP warnings from the successful run.
 - [ ] User manual APK installation and data-integrity check remains a required gate before final audit documentation.
 
 ## Next actions (resume in this order)
-1. Check CI run triggered by the Maven Central mirror commit `9576857`; verify the KSP plugin marker and implementation resolve.
-2. If the instrumentation step fails, inspect the exact log and repair the actual cause on `spark-5.0-v2`; do not change protected branches.
-3. If green, confirm both instrumentation tests including v6→v8 migration, all JVM tests, debug/release builds, and exact-run artifacts.
-4. Only then distribute the verified debug APK and unsigned release APK, clearly labelled.
-5. Continue Stage 1 onward after Stage 0 evidence; Gym database implementation stays queued until baseline is reliable.
-6. Update this file after every significant CI/commit checkpoint.
+1. CI run `48744277961` is fully green: KSP resolution, JVM unit-test task, debug/release APK builds, and emulator instrumentation all succeeded.
+2. Emulator tests passed 2/2, including `migratesVersionSixWithoutLosingDataAndEnforcesRelations` and `assigningAndMovingExistingTaskPersistsAfterReopenWithoutChangingDeadline`.
+3. Debug artifact `16500178541` and unsigned release artifact `16500337701` belong to that exact successful run. Provide the debug APK for manual installation; keep production release unsigned.
+4. The runner's `/dev/kvm` existed but was not accessible to the runner user, so CI correctly used the TCG fallback; emulator boot and tests succeeded. Hardware KVM permission optimization is non-blocking follow-up, not a failed test.
+5. Wait for the user's manual debug-APK installation and data-integrity confirmation before closing Stage 0. Do not begin Stage 1 until that gate is confirmed.
+6. Track non-blocking deprecation/tooling warnings for cleanup in an isolated follow-up; do not mix warning cleanup with unrelated features.
+7. Update this file after every significant CI/commit checkpoint.
 
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
@@ -115,3 +116,16 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist 
 - Commit `6fbb7ef` corrected the shell newline expression in the KVM diagnostic.
 - Run `48742879389` failed before compilation because Gradle could not resolve the KSP 2.3.14 plugin marker. The emulator job was skipped; no APK artifact was produced by that run.
 - Following three unsuccessful KSP resolution variants, commit `9576857` adds the Google-hosted Maven Central mirror first in `pluginManagement.repositories`, with Google Maven, canonical Maven Central and Gradle Plugin Portal retained as fallbacks. This changes repository resolution strategy rather than cycling another KSP version. CI evidence is still required.
+
+
+## 2026-12-11 — Stage 0 CI baseline passed
+- Workflow run [48744277961](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48744277961) completed with conclusion `success` on commit `95768576ddd6e72ddca75b31e523d1ba145b1b55`.
+- Build job `149843904667`: unit-test task, debug APK assembly, unsigned release APK assembly, and both artifact uploads succeeded. Gradle reported `BUILD SUCCESSFUL`.
+- Emulator job `149846912386`: `connectedDebugAndroidTest` passed 2/2 tests on API 34 emulator:
+  - `SparkDatabaseMigrationTest.migratesVersionSixWithoutLosingDataAndEnforcesRelations`
+  - `WeeklyPlanningPersistenceTest.assigningAndMovingExistingTaskPersistsAfterReopenWithoutChangingDeadline`
+- Exact-run artifacts: `Spark-debug-apk` ID `16500178541`; `Spark-release-unsigned-apk` ID `16500337701`; `Spark-instrumentation-diagnostics` ID `16500234107`.
+- KSP 2.3.14 resolved after the mirror-first repository change. The pinned Gradle 8.13 wrapper successfully ran instrumentation tests.
+- Emulator diagnosis: CPU virtualization flag `vmx` and `/dev/kvm` were present, but `/dev/kvm` remained inaccessible to the runner account after the udev rule. The workflow selected TCG fallback; emulator boot and both tests succeeded. This is an acceleration/permissions optimization, not a migration-test failure.
+- Non-blocking warnings observed: deprecated Java `Locale(String)` constructor, deprecated Compose `LinearProgressIndicator(progress: Float)` overloads, deprecated `Icons.Filled.ArrowBack`, D8 toolchain warning, Gradle daemon Metaspace pressure, and GitHub Actions Node 20/setup-java v4 deprecation notices. Track cleanup separately.
+- Stage 0 remains open only for the user's manual debug-APK installation and data-integrity confirmation. Do not start Stage 1 before that confirmation.
