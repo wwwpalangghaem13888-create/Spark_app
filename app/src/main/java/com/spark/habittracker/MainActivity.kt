@@ -1,4 +1,13 @@
 package com.spark.habittracker
+
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import android.os.Bundle
 import android.os.Build
 import android.content.pm.PackageManager
@@ -35,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -77,16 +87,84 @@ class MainActivity : ComponentActivity() {
     private val sparkViewModel by lazy {
         ViewModelProvider(this, SparkViewModel.Factory(container))[SparkViewModel::class.java]
     }
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) requestExactAlarmAccessIfNeeded() else showNotificationSettingsDialog()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ReminderScheduler.ensureChannel(this)
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101)
-        }
         setContent {
             val settings by container.habitRepository.observeSettings().collectAsState(initial = null)
             SparkTheme(settings ?: UserSettingsEntity()) { SparkApp(container, sparkViewModel) }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching {
+                container.database.productivityDao().getEnabledReminders()
+                    .forEach { ReminderScheduler.schedule(this@MainActivity, it) }
+            }
+        }
+    }
+
+    fun requestReminderAccess() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            if (shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)) {
+                AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.notification_permission_title))
+                    .setMessage(getString(R.string.notification_permission_rationale))
+                    .setPositiveButton(getString(R.string.action_continue)) { _, _ ->
+                        notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    .setNegativeButton(getString(R.string.action_later), null)
+                    .show()
+            } else {
+                notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+            return
+        }
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            showNotificationSettingsDialog()
+            return
+        }
+        requestExactAlarmAccessIfNeeded()
+    }
+
+    private fun showNotificationSettingsDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.notification_permission_title))
+            .setMessage(getString(R.string.notification_permission_denied_message))
+            .setPositiveButton(getString(R.string.open_settings)) { _, _ ->
+                startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                )
+            }
+            .setNegativeButton(getString(R.string.action_later), null)
+            .show()
+    }
+
+    private fun requestExactAlarmAccessIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || ReminderScheduler.canScheduleExactAlarms(this)) return
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.exact_alarm_permission_title))
+            .setMessage(getString(R.string.exact_alarm_permission_message))
+            .setPositiveButton(getString(R.string.open_settings)) { _, _ ->
+                runCatching {
+                    startActivity(
+                        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))
+                    )
+                }
+            }
+            .setNegativeButton(getString(R.string.action_later), null)
+            .show()
     }
 }
 
@@ -162,6 +240,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
     var taskEditorOpen by remember { mutableStateOf(false) }
     var weeklyPlannerOpen by remember { mutableStateOf(false) }
     var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
+    var notificationDiagnosticsOpen by remember { mutableStateOf(false) }
     val taskState by viewModel.tasks.collectAsState()
     val tasks = (taskState as? SparkLoadState.Data)?.value.orEmpty()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -209,7 +288,13 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
             Image(painterResource(R.drawable.spark_logo), contentDescription = "لوگوی Spark", modifier = Modifier.size(42.dp))
             Column {
                 Text("SPARK", color = VioletLight, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text(if (tab == 1 && weeklyPlannerOpen) "برنامه هفتگی" else listOf("عادت‌های روزانه", "کارها", "مرور روزها", "گزارش عملکرد", "سطح و دستاوردها", "اهداف", "تمرکز", "پشتیبان‌گیری")[tab], color = Muted, fontSize = 12.sp)
+                Text(
+                    if (notificationDiagnosticsOpen) stringResource(R.string.notification_diagnostics_title)
+                    else if (tab == 1 && weeklyPlannerOpen) "برنامه هفتگی"
+                    else listOf("عادت‌های روزانه", "کارها", "مرور روزها", "گزارش عملکرد", "سطح و دستاوردها", "اهداف", "تمرکز", "پشتیبان‌گیری")[tab],
+                    color = Muted,
+                    fontSize = 12.sp
+                )
             }
         } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) },
         bottomBar = { NavigationBar(containerColor = Panel) {
@@ -218,7 +303,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = Violet, selectedTextColor = Violet, indicatorColor = PanelAlt, unselectedIconColor = Muted, unselectedTextColor = Muted))
             }
         } },
-        floatingActionButton = { if (tab == 0 || tab == 1 || tab == 2) FloatingActionButton(onClick = {
+        floatingActionButton = { if (!notificationDiagnosticsOpen && (tab == 0 || tab == 1 || tab == 2)) FloatingActionButton(onClick = {
             when (tab) {
                 1 -> { editingTask = null; taskEditorOpen = true }
                 2 -> { editingTask = TaskEntity(title = "", dueDate = date.toString()); taskEditorOpen = true }
@@ -227,7 +312,9 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
         }, containerColor = Violet, contentColor = Ink) { Icon(Icons.Default.Add, if (tab == 0) "افزودن عادت" else "افزودن کار") } }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            when (tab) {
+            if (notificationDiagnosticsOpen) {
+                NotificationTroubleshootingScreen(onBack = { notificationDiagnosticsOpen = false })
+            } else when (tab) {
                 0 -> Dashboard(scheduledHabits, done, progress, streaksByHabit, settings.reducedMotion, tasks, taskHistory, focusSessions,
                     onToggle = { h, wasDone -> scope.launch { habitRepository.record(HabitLogEntity(habitId = h.id, date = date.toString(), isCompleted = !wasDone)) } },
                     onEdit = { editing = it; editorOpen = true },
@@ -265,6 +352,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                             val reminder = ReminderEntity(ownerType = "TASK", ownerId = task.id, triggerAt = triggerAt)
                             val reminderId = db.productivityDao().insertReminder(reminder)
                             ReminderScheduler.schedule(context, reminder.copy(id = reminderId))
+                context.requestReminderAccessIfPossible()
                         }
                         SparkWidgetProvider.refreshAll(context)
                         }
@@ -291,7 +379,11 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                     }
                 )
                 3 -> Statistics(habits, allLogs, tasks + archivedTasks, taskHistory, focusSessions)
-                4 -> ProgressHub(todayHabits, allLogs, todayLogs, tasks, taskHistory, settings) { updated -> scope.launch { habitRepository.saveSettings(updated) } }
+                4 -> ProgressHub(
+                    todayHabits, allLogs, todayLogs, tasks, taskHistory, settings,
+                    onSettingsChange = { updated -> scope.launch { habitRepository.saveSettings(updated) } },
+                    onOpenNotificationDiagnostics = { notificationDiagnosticsOpen = true }
+                )
                 5 -> GoalsScreen(productivityRepository, tasks, habits)
                 6 -> FocusScreen(productivityRepository)
                 else -> BackupScreen(db)
@@ -314,6 +406,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                 val reminder = ReminderEntity(ownerType = "HABIT", ownerId = habitId, triggerAt = triggerAt)
                 val reminderId = db.productivityDao().insertReminder(reminder)
                 ReminderScheduler.schedule(context, reminder.copy(id = reminderId))
+                context.requestReminderAccessIfPossible()
             }
         }
         editorOpen = false
@@ -330,6 +423,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                         val reminder = ReminderEntity(ownerType = "TASK", ownerId = taskId, triggerAt = triggerAt)
                         val reminderId = db.productivityDao().insertReminder(reminder)
                         ReminderScheduler.schedule(context, reminder.copy(id = reminderId))
+                context.requestReminderAccessIfPossible()
                     }
                     SparkWidgetProvider.refreshAll(context)
                     taskEditorOpen = false
@@ -357,6 +451,7 @@ private suspend fun recordTaskCompletionAndSyncReminder(
             val reminder = ReminderEntity(ownerType = "TASK", ownerId = taskId, triggerAt = triggerAt)
             val reminderId = productivityRepository.insertReminder(reminder)
             ReminderScheduler.schedule(context, reminder.copy(id = reminderId))
+                context.requestReminderAccessIfPossible()
         }
     }
     SparkWidgetProvider.refreshAll(context)
@@ -585,7 +680,16 @@ private fun MetricCard(title: String, value: String, modifier: Modifier = Modifi
 
 
 @Composable
-private fun ProgressHub(habits: List<HabitEntity>, allLogs: List<HabitLogEntity>, todayLogs: List<HabitLogEntity>, tasks: List<TaskEntity>, taskHistory: List<TaskCompletionEntity>, settings: UserSettingsEntity, onSettingsChange: (UserSettingsEntity) -> Unit) {
+private fun ProgressHub(
+    habits: List<HabitEntity>,
+    allLogs: List<HabitLogEntity>,
+    todayLogs: List<HabitLogEntity>,
+    tasks: List<TaskEntity>,
+    taskHistory: List<TaskCompletionEntity>,
+    settings: UserSettingsEntity,
+    onSettingsChange: (UserSettingsEntity) -> Unit,
+    onOpenNotificationDiagnostics: () -> Unit
+) {
     val today = LocalDate.now()
     val completedLogs = completedHabitLogsThroughDate(allLogs, today)
     val taskRewards = countUniqueTaskRewards(taskHistory, today)
@@ -685,6 +789,18 @@ private fun ProgressHub(habits: List<HabitEntity>, allLogs: List<HabitLogEntity>
                 Spacer(Modifier.height(7.dp))
                 Text(insight, color = Muted, fontSize = 13.sp)
                 Text("مبنای تحلیل: $weekDone ثبت این هفته، $previousWeek ثبت در هفته‌ی قبل", color = Cyan, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        item {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(stringResource(R.string.notification_diagnostics_title), color = White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(stringResource(R.string.notification_diagnostics_intro), color = Muted, fontSize = 12.sp)
+                Button(onClick = onOpenNotificationDiagnostics, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.open_notification_diagnostics))
+                }
             }
         }
         item {

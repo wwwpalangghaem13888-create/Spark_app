@@ -66,6 +66,7 @@ fun BackupScreen(db: SparkDatabase, modifier: Modifier = Modifier) {
                 val count = SparkBackupManager.import(context, db, uri)
                 db.productivityDao().getEnabledReminders()
                     .forEach { ReminderScheduler.schedule(context, it) }
+                context.requestReminderAccessIfPossible()
                 SparkWidgetProvider.refreshAll(context)
                 "بازیابی انجام شد. $count رکورد وارد یا به‌روزرسانی شد."
             } catch (error: Exception) {

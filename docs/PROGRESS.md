@@ -3,7 +3,7 @@
 Last updated: 2026-12-11  
 Working branch: `spark-5.0-v2`  
 Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
-Current stage: **Stage 0 — automated baseline green; stable Debug signing and CI action refresh in progress** (manual installation/data-integrity confirmation remains pending; official checklist stages 0–7; Gym is Stage 4)
+Current stage: **Stage 1 — notification reliability** (automated Stage 0 CI and stable-signing/action refresh are green; manual APK installation/data-integrity confirmation remains pending; official checklist stages 0–7; Gym is Stage 4)
 
 ## Current checkpoint
 - Latest workflow commits: `f5ec124` separates build and emulator jobs and adds docs-only path exclusions; `6fbb7ef` corrects the KVM diagnostic newline handling. KSP mirror-resolution commit: `9576857`, validated by fully green CI run `48744277961`.
@@ -15,7 +15,7 @@ Current stage: **Stage 0 — automated baseline green; stable Debug signing and 
 - CI run [48742879389](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48742879389) failed during Gradle plugin resolution: KSP marker `com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin:2.3.14` could not be resolved. Compilation, unit tests, APK assembly, and emulator tests did not run in that attempt; the emulator job was skipped.
 - After three failed KSP resolution approaches, commit `9576857` added Google's Maven Central mirror ahead of canonical repositories. CI run `48744277961` resolved KSP 2.3.14 and completed successfully.
 - CI run `48744277961` completed successfully on commit `95768576ddd6e72ddca75b31e523d1ba145b1b55`. Both jobs passed; debug and unsigned release APK artifacts were uploaded from this exact run. Debug artifact ID `16500178541`; release artifact ID `16500337701`; instrumentation diagnostics artifact ID `16500234107`.
-- No architecture refactor or new schema change has started. Automated Stage 0 baseline is green in run `48744277961`. The user has authorized moving to Stage 1 after the stable-signing/action-refresh commit receives a fully green CI run; the first install/upgrade compatibility and data-integrity check remains explicitly unverified.
+- No architecture refactor or new schema change has started. Automated Stage 0 baseline run `48744277961` and stable-signing/action-refresh run `48748797376` are fully green. Stage 1 notification diagnosis is active. The first install/upgrade compatibility and data-integrity check remains explicitly unverified.
  
 ## Completed work
 - [x] Created/used isolated branch `spark-5.0-v2`; no edits to protected branches.
@@ -46,19 +46,18 @@ Current stage: **Stage 0 — automated baseline green; stable Debug signing and 
 - [ ] User manual installation/data-integrity check for the stable-signed debug APK remains unverified. A prior Debug APK signed with a different ephemeral key may reject an in-place update; do not uninstall or clear app data. Verify signing compatibility before attempting an update.
 
 ## Next actions (resume in this order)
-1. Keep the fully green automated baseline run `48744277961` as the accepted Stage 0 evidence.
-2. Commit stable Debug signing, Node 24-compatible GitHub Actions updates, and the associated documentation together on `spark-5.0-v2`.
-3. Wait for the new commit's complete CI run to finish green; verify Unit Test, debug/release APK builds, and emulator instrumentation before sharing the new Debug APK.
-4. After that green run, begin Stage 1 notification diagnosis as explicitly requested. Do not add unrelated features.
-5. The stable signing key cannot retroactively match an APK signed by an earlier ephemeral CI/local debug key. If Android reports a signature mismatch, stop: do not uninstall or clear data. First establish a safe backup/export path and report the exact installation state.
-6. During Stage 1, inspect the current notification implementation and tests, identify the root cause(s), then implement permission-aware exact scheduling, rescheduling receivers, troubleshooting UI, and regression tests in small complete commits.
-7. Update this file after every significant CI/commit checkpoint.
+1. Stage 0 automated baseline and stable-signing/action-refresh CI are green: runs `48744277961` and `48748797376`.
+2. Complete Stage 1 notification fixes, verify all reminder creation paths, and run Unit Test + Emulator CI before calling the stage complete.
+3. Preserve existing habit/focus recurrence and one-shot task reminder behavior. No database schema change is required for this stage.
+4. Keep the manual install/data-integrity check separate. If the stable-signed APK reports a signature mismatch, do not uninstall or clear app data; first establish a safe backup/export path.
+5. After Stage 1 is fully green, proceed to Stage 2 exactly as listed in `docs/CHECKLIST.md`.
+6. Update this file after every significant CI/commit checkpoint.
 
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
 |---|---|---|
-| 0 — Preparation and baseline | ⚠️ Automated baseline green; signing refresh in progress | Run 48744277961 passed all automated jobs. Stable Debug signing/action refresh is awaiting its own green CI; manual install/data integrity remains unverified. |
-| 1 — Notifications | ⏳ Queued | Begin diagnosis after the stable-signing/action-refresh commit has a fully green CI run, per the user's latest instruction. |
+| 0 — Preparation and baseline | ⚠️ Automated checks passed; manual install pending | Runs 48744277961 and 48748797376 passed all automated jobs. Manual installation/data integrity remains unverified. Stage 1 started after the user-authorized green CI gate. |
+| 1 — Notifications | 🔄 In progress | Source audit confirmed inexact alarms, immediate permission prompting, missing exact-alarm permission and package-replaced rescheduling, and absent troubleshooting UI. Implement fixes and regression tests; await CI. |
 | 2 — Structure and appearance | ⏳ Not started | Three-tab navigation, design system, themes and motion. |
 | 3 — Spark 5.0 core | ⏳ Not started | Dashboard, tasks, habits, calendar, goals, focus, XP and analytics. |
 | 4 — Gym | ⏳ Not started | Preserve the existing GYM habit; additive training tracker. |
@@ -131,9 +130,12 @@ Current stage: **Stage 0 — automated baseline green; stable Debug signing and 
 - Stage 0 remains open only for the user's manual debug-APK installation and data-integrity confirmation. Do not start Stage 1 before that confirmation.
 
 
-## 2026-12-11 — Stable Debug signing and CI action refresh (in progress)
+## 2026-12-11 — Stable Debug signing and CI action refresh (completed)
 - User requested the successful run `48744277961` be recorded as the accepted automated Stage 0 baseline.
 - A project-owned Debug-only keystore is being added at `config/debug.keystore`; the Debug build type will explicitly use it. Release signing remains unchanged and unsigned.
 - GitHub Actions actions with Node 20 runtimes are being moved to Node 24-compatible releases: checkout v6, setup-java v6, setup-gradle v6, upload-artifact v6. The wrapper-validation action v6.4.1 and android-emulator-runner v2 were verified to declare `runs.using: node24`.
 - Important migration caveat: an APK signed with an earlier, different debug key cannot be updated in-place using the new key. This change guarantees consistent signatures for future CI Debug APKs, not retroactive compatibility with older APKs. If install reports a signature mismatch, do not uninstall or clear app data.
-- Stage 1 is authorized to begin after the new commit's complete CI run is green. Manual installation/data integrity remains a separate unverified user check.
+- CI run [48748797376](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48748797376) completed successfully: build/unit-test job and emulator job both passed; emulator instrumentation passed 2/2. Artifacts: Debug `16503270009`, unsigned Release `16503081008`, diagnostics `16504040199`.
+- Stage 1 started after that green run. Confirmed source findings: `setAndAllowWhileIdle` was used instead of exact scheduling; POST_NOTIFICATIONS was requested at app launch; `SCHEDULE_EXACT_ALARM` and `MY_PACKAGE_REPLACED` handling were absent; no diagnostic UI or test-notification action existed.
+- Stage 1 implementation is prepared with exact scheduling plus inexact fallback, contextual permission flow, package-replacement rescheduling, bilingual diagnostics, OEM battery guidance, and a test-notification action. The implementation commit is awaiting CI validation.
+- Manual installation/data integrity remains a separate unverified user check. Do not uninstall or clear app data if the old and new Debug signing certificates differ.

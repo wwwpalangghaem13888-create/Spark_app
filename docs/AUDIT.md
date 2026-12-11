@@ -96,3 +96,15 @@ Audit method: source-file and manifest inspection through the GitHub repository.
 - **اصلاح در commit جاری:** workflow actions are upgraded to Node 24-compatible versions: checkout v6, setup-java v6, setup-gradle v6, upload-artifact v6. Metadata for wrapper-validation v6.4.1 and android-emulator-runner v2 also declares Node 24.
 - **محدودیت مهم:** this key stabilizes signatures only for APKs built after the change. It cannot match an older APK signed with a different local or ephemeral CI debug key. A signature mismatch must not be handled by uninstalling or clearing app data.
 - **نیازمند تأیید:** the new commit's CI must be fully green before its APK is treated as current. User-side installation and data-integrity validation are not established by CI.
+
+
+## 10. Stage 1 notification source audit (2026-12-11)
+
+- **ثابت‌شده:** Before the Stage 1 change, `ReminderScheduler.schedule` used `AlarmManager.setAndAllowWhileIdle`, which does not request exact delivery.
+- **ثابت‌شده:** `MainActivity.onCreate` requested `POST_NOTIFICATIONS` immediately at launch without a contextual explanation or denial guidance.
+- **ثابت‌شده:** The manifest declared `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED`, but did not declare `SCHEDULE_EXACT_ALARM`; the boot/time receiver did not listen for `MY_PACKAGE_REPLACED`.
+- **ثابت‌شده:** Existing receiver logic already calculated the next selected habit occurrence after delivery and re-scheduled active focus sessions. One-shot task reminders were disabled after delivery. These paths are preserved.
+- **ثابت‌شده:** No dedicated notification troubleshooting screen or test-notification action was present in the inspected UI.
+- **اصلاح در پیاده‌سازی Stage 1:** Add exact alarm permission detection and `setExactAndAllowWhileIdle`, retain an inexact fallback if access is absent/revoked, request POST_NOTIFICATIONS contextually, handle denied permission, add package-replacement rescheduling, and provide bilingual diagnostics/test notification plus Xiaomi/Redmi/POCO, Samsung, and Huawei/Honor battery guidance.
+- **نیازمند تأیید:** Unit tests and the full CI run must pass before these changes are treated as fixed. OEM-specific battery controls vary by OS version and cannot be guaranteed from Android APIs alone.
+- **CI baseline:** Run [48748797376](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48748797376) passed build/unit-test and emulator jobs; both instrumentation tests passed (2/2). Debug artifact `16503270009` and unsigned Release artifact `16503081008` belong to this exact run.

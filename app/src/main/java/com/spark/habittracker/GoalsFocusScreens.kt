@@ -211,6 +211,7 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                     val reminder = ReminderEntity(ownerType = "FOCUS", ownerId = id, triggerAt = start + planned * 1000)
                     val reminderId = repository.insertReminder(reminder)
                     ReminderScheduler.schedule(context, reminder.copy(id = reminderId))
+                    context.requestReminderAccessIfPossible()
                 }
             } }) { Text(if (selectedMode == "STOPWATCH") "شروع کرنومتر" else "شروع جلسه") }
         } else {
@@ -242,6 +243,7 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                         val reminder = ReminderEntity(ownerType = "FOCUS", ownerId = activeSession.id, triggerAt = now + left * 1000)
                         val reminderId = repository.insertReminder(reminder)
                         ReminderScheduler.schedule(context, reminder.copy(id = reminderId))
+                    context.requestReminderAccessIfPossible()
                     }
                 } }) { Text("ادامه") }
                 TextButton(onClick = { scope.launch {

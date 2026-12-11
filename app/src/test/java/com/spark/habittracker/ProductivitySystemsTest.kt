@@ -2,6 +2,7 @@ package com.spark.habittracker
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -47,6 +48,29 @@ class ProductivitySystemsTest {
             java.time.LocalDate.parse("2026-11-09").atTime(8, 0).atZone(java.time.ZoneId.of("UTC")).toInstant().toEpochMilli(),
             nextHabitReminder(habit, saturdayMorning, java.time.ZoneId.of("UTC"))
         )
+    }
+
+    @Test
+    fun exactAlarmRequiresSpecialAccessOnAndroidTwelveAndNewer() {
+        assertTrue(shouldUseExactAlarm(apiLevel = 30, canScheduleExactAlarms = false))
+        assertFalse(shouldUseExactAlarm(apiLevel = 31, canScheduleExactAlarms = false))
+        assertTrue(shouldUseExactAlarm(apiLevel = 31, canScheduleExactAlarms = true))
+    }
+
+    @Test
+    fun disabledOrInvalidHabitReminderIsNotScheduled() {
+        val habit = HabitEntity(
+            id = 12,
+            title = "Read",
+            note = "",
+            category = "Learning",
+            scheduledDays = "MONDAY",
+            reminderTime = "08:00"
+        )
+        val after = LocalDate.parse("2026-11-06").atStartOfDay(java.time.ZoneId.of("UTC"))
+            .toInstant().toEpochMilli()
+        assertNull(nextHabitReminder(habit.copy(isEnabled = false), after, java.time.ZoneId.of("UTC")))
+        assertNull(nextHabitReminder(habit.copy(reminderTime = "25:61"), after, java.time.ZoneId.of("UTC")))
     }
 
     @Test

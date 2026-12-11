@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_channel_name">یادآورهای Spark</string>
+    <string name="reminder_channel_description">اعلان‌های زمان‌بندی‌شده برای عادت‌ها، کارها و تمرکز</string>
+    <string name="reminder_notification_title">یادآوری Spark</string>
+    <string name="reminder_task_text">زمان انجام این کار رسیده است.</string>
+    <string name="reminder_habit_text">زمان انجام عادت برنامه‌ریزی‌شده رسیده است.</string>
+    <string name="reminder_snooze_action">تعویق ۱۰ دقیقه</string>
+    <string name="notification_test_title">اعلان آزمایشی Spark</string>
+    <string name="notification_test_text">اعلان‌های Spark به‌درستی نمایش داده می‌شوند.</string>
+    <string name="notification_diagnostics_title">عیب‌یابی اعلان</string>
+    <string name="notification_diagnostics_intro">وضعیت مجوزها و محدودیت‌های پس‌زمینه را بررسی کن. محدودیت‌های سازندهٔ گوشی ممکن است روی زمان تحویل اعلان اثر بگذارند.</string>
+    <string name="open_notification_diagnostics">بررسی وضعیت اعلان‌ها</string>
+    <string name="notification_status_label">مجوز و نمایش اعلان</string>
+    <string name="exact_alarm_status_label">زمان‌بندی دقیق</string>
+    <string name="status_enabled">فعال</string>
+    <string name="status_disabled">غیرفعال</string>
+    <string name="exact_alarm_not_required">در این نسخهٔ اندروید لازم نیست</string>
+    <string name="battery_status_label">محدودیت باتری</string>
+    <string name="battery_status_unrestricted">محدودیت بهینه‌سازی خاموش است</string>
+    <string name="battery_status_optimized">ممکن است اجرای پس‌زمینه محدود شود</string>
+    <string name="request_reminder_access">درخواست دسترسی‌های لازم</string>
+    <string name="open_notification_settings">تنظیمات اعلان برنامه</string>
+    <string name="open_exact_alarm_settings">تنظیم دسترسی زمان‌بندی دقیق</string>
+    <string name="open_battery_settings">تنظیمات بهینه‌سازی باتری</string>
+    <string name="send_test_notification">ارسال اعلان آزمایشی</string>
+    <string name="test_notification_sent">اعلان آزمایشی ارسال شد.</string>
+    <string name="test_notification_blocked">اعلان ارسال نشد. مجوز اعلان و فعال بودن اعلان‌های برنامه را بررسی کن.</string>
+    <string name="refresh_status">تازه‌سازی وضعیت</string>
+    <string name="status_refresh_hint">وضعیت نمایش‌داده‌شده دوباره محاسبه شد.</string>
+    <string name="battery_guide_title">راهنمای محدودیت باتری</string>
+    <string name="battery_guide_xiaomi">در گوشی‌های Xiaomi، Redmi و POCO: تنظیمات ← برنامه‌ها ← مدیریت برنامه‌ها ← Spark ← صرفه‌جویی باتری ← بدون محدودیت. اگر گزینهٔ شروع خودکار وجود دارد، آن را هم فعال کن. نام گزینه‌ها با نسخهٔ MIUI یا HyperOS ممکن است فرق کند.</string>
+    <string name="battery_guide_samsung">در Samsung: تنظیمات ← برنامه‌ها ← Spark ← باتری ← بدون محدودیت. همچنین Spark را به فهرست برنامه‌های هرگز در خواب (Never sleeping apps) اضافه کن.</string>
+    <string name="battery_guide_huawei">در Huawei و Honor: تنظیمات ← برنامه‌ها ← اجرای برنامه (App launch) ← Spark ← مدیریت دستی. اجرای خودکار، اجرای ثانویه و اجرا در پس‌زمینه را فعال کن.</string>
+    <string name="battery_guide_generic">در تنظیمات گوشی، صفحهٔ اطلاعات برنامهٔ Spark را باز کن و در بخش باتری، محدودیت پس‌زمینه را روی حالت بدون محدودیت قرار بده. نام گزینه‌ها در سازنده‌های مختلف فرق می‌کند.</string>
+    <string name="diagnostics_back">بازگشت</string>
+    <string name="notification_permission_title">اجازهٔ اعلان‌ها</string>
+    <string name="notification_permission_rationale">برای نمایش یادآورهایی که خودت تنظیم می‌کنی، Spark به اجازهٔ اعلان نیاز دارد.</string>
+    <string name="notification_permission_denied_message">اجازهٔ اعلان داده نشده یا اعلان‌های برنامه خاموش هستند. از تنظیمات برنامه، اعلان‌ها را فعال کن.</string>
+    <string name="exact_alarm_permission_title">اجازهٔ زمان‌بندی دقیق</string>
+    <string name="exact_alarm_permission_message">برای نزدیک‌تر شدن زمان یادآورها به ساعت انتخاب‌شده، دسترسی «هشدارها و یادآورهای زمان‌بندی‌شده» را در تنظیمات فعال کن. بدون آن، Spark از زمان‌بندی غیردقیق استفاده می‌کند.</string>
+    <string name="action_continue">ادامه</string>
+    <string name="action_later">بعداً</string>
+    <string name="open_settings">باز کردن تنظیمات</string>
+</resources>

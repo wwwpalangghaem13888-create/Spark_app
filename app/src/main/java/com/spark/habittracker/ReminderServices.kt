@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -17,14 +18,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-
 internal fun nextHabitReminder(habit: HabitEntity, afterMillis: Long, zoneId: ZoneId = ZoneId.systemDefault()): Long? {
-    if (!habit.isEnabled) return null
-    if (habit.reminderTime.isBlank()) return null
+    if (!habit.isEnabled || habit.reminderTime.isBlank()) return null
     val time = runCatching { LocalTime.parse(habit.reminderTime) }.getOrNull() ?: return null
     val after = Instant.ofEpochMilli(afterMillis).atZone(zoneId)
     val scheduled = habit.scheduledDays.split(",").map { it.trim() }.toSet()
@@ -37,12 +35,27 @@ internal fun nextHabitReminder(habit: HabitEntity, afterMillis: Long, zoneId: Zo
     return null
 }
 
+internal fun shouldUseExactAlarm(apiLevel: Int, canScheduleExactAlarms: Boolean): Boolean =
+    apiLevel < 31 || canScheduleExactAlarms
+
+enum class ReminderSchedulePrecision {
+    EXACT,
+    INEXACT_FALLBACK
+}
+
 object ReminderScheduler {
     const val ACTION_FIRE = "com.spark.habittracker.REMINDER_FIRE"
     const val ACTION_SNOOZE = "com.spark.habittracker.REMINDER_SNOOZE"
     private const val CHANNEL_ID = "spark_reminders"
+    private const val TEST_NOTIFICATION_ID = 0x53504B
 
-    fun schedule(context: Context, reminder: ReminderEntity) {
+    fun canScheduleExactAlarms(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return alarm.canScheduleExactAlarms()
+    }
+
+    fun schedule(context: Context, reminder: ReminderEntity): ReminderSchedulePrecision {
         val intent = Intent(context, ReminderReceiver::class.java)
             .setAction(ACTION_FIRE)
             .putExtra("reminder_id", reminder.id)
@@ -53,7 +66,17 @@ object ReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, reminder.snoozedUntil ?: reminder.triggerAt, pending)
+        val triggerAt = reminder.snoozedUntil ?: reminder.triggerAt
+        if (shouldUseExactAlarm(Build.VERSION.SDK_INT, canScheduleExactAlarms(context))) {
+            try {
+                alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+                return ReminderSchedulePrecision.EXACT
+            } catch (_: SecurityException) {
+                // Permission can be revoked between checking and scheduling.
+            }
+        }
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        return ReminderSchedulePrecision.INEXACT_FALLBACK
     }
 
     fun cancel(context: Context, reminderId: Long) {
@@ -69,15 +92,21 @@ object ReminderScheduler {
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "یادآورهای Spark", NotificationManager.IMPORTANCE_DEFAULT))
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID,
+                    context.getString(R.string.reminder_channel_name),
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply {
+                    description = context.getString(R.string.reminder_channel_description)
+                }
+            )
         }
     }
 
     internal fun show(context: Context, reminderId: Long, ownerType: String) {
         ensureChannel(context)
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return
+        if (!notificationsAllowed(context)) return
         val openIntent = PendingIntent.getActivity(
             context, 900000 + reminderId.toInt(), Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -89,18 +118,49 @@ object ReminderScheduler {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.spark_logo)
-            .setContentTitle("یادآوری Spark")
-            .setContentText(if (ownerType == "TASK") "زمان انجام این کار رسیده است." else "یادآوری برنامه‌ریزی‌شده")
+            .setContentTitle(context.getString(R.string.reminder_notification_title))
+            .setContentText(
+                if (ownerType == "TASK") context.getString(R.string.reminder_task_text)
+                else context.getString(R.string.reminder_habit_text)
+            )
             .setContentIntent(openIntent)
             .setAutoCancel(true)
-            .addAction(0, "تعویق ۱۰ دقیقه", snoozeIntent)
+            .addAction(0, context.getString(R.string.reminder_snooze_action), snoozeIntent)
             .build()
-        NotificationManagerCompat.from(context).notify(reminderId.toInt(), notification)
+        runCatching { NotificationManagerCompat.from(context).notify(reminderId.toInt(), notification) }
+    }
+
+    fun showTestNotification(context: Context): Boolean {
+        ensureChannel(context)
+        if (!notificationsAllowed(context)) return false
+        val openIntent = PendingIntent.getActivity(
+            context, TEST_NOTIFICATION_ID, Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.spark_logo)
+            .setContentTitle(context.getString(R.string.notification_test_title))
+            .setContentText(context.getString(R.string.notification_test_text))
+            .setContentIntent(openIntent)
+            .setAutoCancel(true)
+            .build()
+        return runCatching {
+            NotificationManagerCompat.from(context).notify(TEST_NOTIFICATION_ID, notification)
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun notificationsAllowed(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return false
+        return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 }
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != ReminderScheduler.ACTION_FIRE && intent.action != ReminderScheduler.ACTION_SNOOZE) return
         val reminderId = intent.getLongExtra("reminder_id", -1L)
         if (reminderId <= 0L) return
         val pending = goAsync()
@@ -126,35 +186,25 @@ class ReminderReceiver : BroadcastReceiver() {
                                 } else {
                                     dao.setReminderEnabled(reminder.id, false)
                                 }
-                            } else {
-                                if (reminder.ownerType == "FOCUS") {
-                                    val session = dao.findActiveFocusSessionById(reminder.ownerId)
-                                    if (session != null && session.mode != "STOPWATCH" && session.pausedAt == null) {
-                                        val now = System.currentTimeMillis()
-                                        val elapsed = focusElapsedSeconds(session, now)
-                                        val remaining = (session.plannedDurationSeconds - elapsed).coerceAtLeast(0)
-                                        if (remaining == 0L) {
-                                            dao.finishFocusSession(
-                                                session.id,
-                                                elapsed.coerceAtMost(session.plannedDurationSeconds),
-                                                true,
-                                                now
-                                            )
-                                            dao.setReminderEnabled(reminder.id, false)
-                                        } else {
-                                            val nextTrigger = now + remaining * 1000L
-                                            dao.updateReminderTrigger(reminder.id, nextTrigger)
-                                            ReminderScheduler.schedule(
-                                                context,
-                                                reminder.copy(triggerAt = nextTrigger, snoozedUntil = null)
-                                            )
-                                        }
-                                    } else {
+                            } else if (reminder.ownerType == "FOCUS") {
+                                val session = dao.findActiveFocusSessionById(reminder.ownerId)
+                                if (session != null && session.mode != "STOPWATCH" && session.pausedAt == null) {
+                                    val now = System.currentTimeMillis()
+                                    val elapsed = focusElapsedSeconds(session, now)
+                                    val remaining = (session.plannedDurationSeconds - elapsed).coerceAtLeast(0)
+                                    if (remaining == 0L) {
+                                        dao.finishFocusSession(session.id, elapsed.coerceAtMost(session.plannedDurationSeconds), true, now)
                                         dao.setReminderEnabled(reminder.id, false)
+                                    } else {
+                                        val nextTrigger = now + remaining * 1000L
+                                        dao.updateReminderTrigger(reminder.id, nextTrigger)
+                                        ReminderScheduler.schedule(context, reminder.copy(triggerAt = nextTrigger, snoozedUntil = null))
                                     }
                                 } else {
                                     dao.setReminderEnabled(reminder.id, false)
                                 }
+                            } else {
+                                dao.setReminderEnabled(reminder.id, false)
                             }
                         }
                     }
@@ -172,12 +222,12 @@ class SparkBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val supportedActions = setOf(
             Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_DATE_CHANGED
         )
         if (intent.action !in supportedActions) return
-
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
@@ -191,10 +241,7 @@ class SparkBootReceiver : BroadcastReceiver() {
                             val nextTrigger = habit?.let { nextHabitReminder(it, now) }
                             if (nextTrigger != null) {
                                 db.productivityDao().updateReminderTrigger(reminder.id, nextTrigger)
-                                ReminderScheduler.schedule(
-                                    context,
-                                    reminder.copy(triggerAt = nextTrigger, snoozedUntil = null)
-                                )
+                                ReminderScheduler.schedule(context, reminder.copy(triggerAt = nextTrigger, snoozedUntil = null))
                             } else {
                                 db.productivityDao().setReminderEnabled(reminder.id, false)
                                 ReminderScheduler.cancel(context, reminder.id)
@@ -211,4 +258,16 @@ class SparkBootReceiver : BroadcastReceiver() {
             }
         }
     }
+}
+
+internal fun Context.requestReminderAccessIfPossible() {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is MainActivity) {
+            current.requestReminderAccess()
+            return
+        }
+        current = current.baseContext
+    }
+    (current as? MainActivity)?.requestReminderAccess()
 }
