@@ -32,7 +32,7 @@
     <string name="battery_guide_xiaomi">On Xiaomi, Redmi, and POCO: Settings → Apps → Manage apps → Spark → Battery saver → No restrictions. If available, also enable Autostart. Option names can vary across MIUI and HyperOS versions.</string>
     <string name="battery_guide_samsung">On Samsung: Settings → Apps → Spark → Battery → Unrestricted. Also add Spark to Never sleeping apps.</string>
     <string name="battery_guide_huawei">On Huawei and Honor: Settings → Apps → App launch → Spark → Manage manually. Enable Auto-launch, Secondary launch, and Run in background.</string>
-    <string name="battery_guide_generic">Open Spark's app info in system settings and set its battery/background usage to unrestricted. Option names vary by manufacturer.</string>
+    <string name="battery_guide_generic">Open the Spark app info page in system settings and set battery/background usage to unrestricted. Option names vary by manufacturer.</string>
     <string name="diagnostics_back">Back</string>
     <string name="notification_permission_title">Notification permission</string>
     <string name="notification_permission_rationale">Spark needs notification permission to display reminders that you choose to configure.</string>
