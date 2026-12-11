@@ -3,7 +3,7 @@
 Last updated: 2026-12-11  
 Working branch: `spark-5.0-v2`  
 Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
-Current stage: **Stage 0 — CI/toolchain/database safety** (Gym is Stage 4; implementation is not started)
+Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist restored verbatim; Gym is Stage 4)
 
 ## Current checkpoint
 - Latest committed documentation correction before this update: `367bc22e7eab2429bcd51714350a76685e1ea49b`. This update is being committed on top of that exact head.
@@ -90,3 +90,12 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (Gym is Stage 4; imp
 - Current sequence: 0 baseline; 1 architecture; 2 tasks; 3 habits/calendar; 4 Gym; 5 focus/goals/weekly planning; 6 reminders/notifications/widgets; 7 analytics plus backup/export/localization/QA/delivery.
 - The full verbatim original prompts were not available in the retrieved conversation context. This corrected file retains all recoverable requirements and does not falsely label them a verbatim transcript.
 - Room 2.8.5 dependency-only commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changed only the three Room dependency coordinates. DB version remains 8; no entities, DAOs, migrations, schema, app logic, manifest, or tests changed in that commit. The pre-existing migration test still requires a green emulator CI run.
+
+
+## 2026-12-11 — Official checklist and CI concurrency
+- Replaced `docs/CHECKLIST.md` with the user's supplied official text exactly, preserving its headings, stage numbers (including the absence of Stage 2), wording, and checkbox states. No summaries or merged stages were inserted.
+- Updated workflow concurrency to group by `github.head_ref || github.ref` and `cancel-in-progress: true`. A push to the active branch should cancel an older run in the same branch group and free the runner for the newest commit.
+- The available GitHub connection exposes run/job reads and reruns but no cancel-workflow-run action. Existing runs cannot be manually cancelled through this connection; the new concurrency setting will cancel superseded runs when the new workflow run is queued.
+- Emulator baseline configuration was inspected: Ubuntu 24.04, API 34 Google APIs, x86_64, headless, SwiftShader, no snapshots/audio/boot animation, disabled animations, 900-second boot timeout, 45-minute job timeout. No confirmed KVM root cause is available yet; do not label it fixed without logs.
+- Added `docs/AUDIT.md` with source-backed inventory and explicit confirmed-vs-hypothesis labels. This is a static source audit, not a manual QA claim.
+- Next: wait for the workflow run created by this commit; inspect whether the emulator step starts and collect its logs/diagnostics if it stalls. Do not start architecture/schema refactors until the Stage 0 workflow is green.

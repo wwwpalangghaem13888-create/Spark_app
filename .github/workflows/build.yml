@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: spark-android-ci-${{ github.ref }}
-  cancel-in-progress: false
+  group: spark-android-ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

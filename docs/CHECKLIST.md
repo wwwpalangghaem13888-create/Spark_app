@@ -1,203 +1,165 @@
-# Spark 5.0 — Golden Checklist (Stages 0–7)
+# چک‌لیست Spark 5.0
 
-> **Status and provenance:** This is the operational source of truth for work on `spark-5.0-v2`. It consolidates every requirement recoverable from the current project state, the user's explicit instructions in this conversation, the repository's existing feature inventory, and the known amendments. The original verbatim stage-by-stage prompt text was not fully recoverable from the accessible conversation archive during this audit. This file therefore preserves all recoverable requirements without claiming to be a verbatim transcript. The user has explicitly confirmed the canonical numbering: stages 0–7 only, with Gym at Stage 4. No Stage 8 exists. If the original prompt text is recovered later, reconcile every clause verbatim without weakening any requirement.
+## قانون‌های طلایی
+- همه‌ی کارها روی شاخه‌ی spark-5.0-v2 (ساخته‌شده از main در کامیت 314d956). شاخه‌های main، spark-5.0 و spark-5.0-backup هرگز تغییر نمی‌کنن.
+- هیچ قابلیت فعلی حذف یا خراب نمی‌شه. هیچ داده‌ی کاربری پاک نمی‌شه. fallbackToDestructiveMigration ممنوع.
+- Kotlin، Jetpack Compose، Material 3 و Room حفظ می‌شن و فقط اصولی گسترش پیدا می‌کنن.
+- تنها مدرک قبول‌شده: لینک اجرای سبز GitHub Actions. تا CI سبز نشده، هیچ موردی ✅ نیست.
+- حذف، غیرفعال یا @Ignore کردن هر تستی ممنوع. شکست تست Emulator یعنی ❌، حتی اگه APK ساخته بشه.
+- هر مشکل با برچسب «ثابت‌شده» (با مدرک) یا «فرضیه» ثبت می‌شه.
+- TODO، تابع خالی، دکمه‌ی بی‌کار و داده‌ی ساختگی در نسخه‌ی نهایی ممنوع.
+- کار مرحله‌به‌مرحله، با commitهای کوچک و پیام روشن. Pull Request هرگز merge نمی‌شه.
 
-## Global rules (apply to every stage)
+## روش کار
+- خودت تصمیم بگیر و برای هر قدم اجازه نگیر.
+- مجاز بدون پرسیدن: ارتقای ابزارها و کتابخانه‌ها (فقط نسخه‌ی پایدار، هر ارتقا در commit جدا)، بالا بردن minSdk فقط در صورت نیاز و حداکثر تا ۲۶، انتخاب‌های طراحی، رفع خطاهای CI، و تغییر دیتابیس با رعایت بخش دیتابیس.
+- هر جا چیزی مبهم بود: ساده‌ترین راهی که هیچ قابلیت و داده‌ی فعلی رو خراب نکنه.
+- اگه خواسته‌ای به‌خاطر محدودیت اندروید کاملاً شدنی نیست: نزدیک‌ترین راه ممکن + دلیل.
+- هر تصمیم مهم یک خط با دلیل در docs/DECISIONS.md. بعد از هر مرحله docs/PROGRESS.md به‌روز بشه.
+- فقط برای کلید API، رمز، حساب پولی یا از دست رفتن اجتناب‌ناپذیر داده سؤال بپرس. حتی اون موقع هم توقف نکن: اون بخش رو ⚠️ بزن، ادامه بده، و سؤال‌ها رو یکجا آخر مرحله بپرس.
+- آخر هر مرحله: جدول موارد همون مرحله (✅/⚠️/❌ + مدرک)، لینک CI سبز، لینک APK، خلاصه‌ی تصمیم‌ها. بعد منتظر نمون و برو مرحله‌ی بعد.
+- اگه کاربر مشکلی از APK گزارش داد، اول اون رو درست کن.
 
-### Branch and Git safety
-- [ ] All work happens only on `spark-5.0-v2`.
-- [ ] Never modify `main`, `spark-5.0`, or `spark-5.0-backup`.
-- [ ] Keep the original branches and backup branch intact.
-- [ ] Never merge a Pull Request. The final PR target is `main`; create/update it only after the work is ready, and leave it open/unmerged.
-- [ ] Use separate commits for logically independent upgrades and changes. Important decisions must be recorded in `docs/DECISIONS.md`.
-- [ ] Before any Git tree/commit operation, fetch the current branch head and tree. Never use a stale base tree.
-- [ ] Do not overwrite or discard unrelated work.
+## دیتابیس (در همه‌ی مراحل)
+- [ ] اولین تغییر دیتابیس: فقط exportSchema = true در نسخه‌ی ۸، بدون هیچ تغییر دیگه، تا schema نسخه‌ی ۸ ساخته و commit بشه.
+- [ ] تغییرات جدید از نسخه‌ی ۹ شروع بشن.
+- [ ] هر commit که نسخه‌ی دیتابیس رو بالا می‌بره، Migration و تست همون نسخه رو در همون commit داشته باشه.
+- [ ] تست فعلی مهاجرت ۶ به ۸ حفظ بشه. برای هر نسخه‌ی جدید تست با MigrationTestHelper.
+- [ ] پشتیبان‌گیری و بازیابی همه‌ی داده‌های جدید رو هم شامل بشه.
 
-### Data and feature safety
-- [ ] Never delete, disable, skip, or annotate any existing test with `@Ignore` to obtain a green build.
-- [ ] Never use `fallbackToDestructiveMigration`, destructive database fallback, database clearing, or any mechanism that can erase user data during upgrades/restores.
-- [ ] Never remove an existing app capability as a shortcut.
-- [ ] Preserve backward compatibility and user data. Database changes require a safe migration and migration test in the same commit.
-- [ ] Backup restore must remain validated and merge-only; validate format/version/dates/references before writes and use a transaction. Never clear existing records.
-- [ ] Do not embed API keys, passwords, signing secrets, or service credentials in source control.
-- [ ] Keep core functionality offline-capable and local-first unless a feature explicitly and safely requires otherwise.
+## مرحله‌ی ۰: آماده‌سازی و شناخت
+- [ ] Gradle Wrapper با اعتبارسنجی رسمی، distributionSha256Sum و networkTimeout کافی.
+- [ ] timeout-minutes برای job‌ها و concurrency با cancel-in-progress.
+- [ ] ارتقای ابزارها (Gradle، AGP، Kotlin، KSP، Room) با مستند کامل در docs/BUILD_TOOLCHAIN.md.
+- [ ] CI کامل سبز: Unit Test، ساخت APK و تست Emulator شامل مهاجرت ۶ به ۸.
+- [ ] docs/AUDIT.md: فهرست کامل قابلیت‌های فعلی، ساختار دیتابیس، باگ‌ها با برچسب ثابت‌شده/فرضیه.
+- [ ] لینک APK برای تست کاربر روی گوشی، نصب روی نسخه‌ی فعلی بدون پاک کردن.
 
-### Build, tests, and evidence
-- [ ] Use stable releases only; no alpha, beta, or release-candidate dependencies.
-- [ ] Upgrade Gradle, Android Gradle Plugin, Kotlin, KSP, Room, Compose, or other libraries when required for a working build or a checklist feature. Make each upgrade its own commit and document compatibility rationale.
-- [ ] Raise `minSdk` only when genuinely required and never above API 26 (Android 8).
-- [ ] GitHub Actions is the authoritative test/build evidence. Local Gradle output is not accepted as proof of completion.
-- [ ] Every stage is complete only after the relevant GitHub Actions run is green, including unit tests, debug/release APK builds, and emulator instrumentation tests as configured.
-- [ ] On CI failure, inspect the actual failing logs, fix the root cause on `spark-5.0-v2`, and rerun. Do not guess or claim success without a completed green run.
-- [ ] If an emulator test appears flaky, rerun it no more than twice before diagnosing and fixing the underlying cause.
-- [ ] Report test counts before/after. Do not reduce coverage or alter tests merely to pass.
-- [ ] Report compiler warnings, deprecations, and Room warnings. Do not make unrelated behavior changes just to silence warnings.
-- [ ] Provide the debug APK artifact from the exact fully green CI run. The unsigned release APK must be labelled unsigned and not presented as production-installable.
-- [ ] If the user reports a problem found during manual APK testing, fix that issue before continuing to the next stage.
-- [ ] At the end of every stage, provide a concise report with a checklist table (✅ / ⚠️ / ❌ and evidence), green CI run link, APK artifact link from that run, and a short decision summary. If any user-only dependency exists, mark it ⚠️, ask all such questions together in the stage report, and continue all independent work.
+## مرحله‌ی ۱: اعلان‌ها (قبل از هر قابلیت جدید)
+مشکل: اعلان‌ها گاهی نمیان و گاهی دیر میان.
+- [ ] POST_NOTIFICATIONS در زمان مناسب درخواست بشه + پیام راهنما در صورت رد.
+- [ ] یادآورهای ساعت‌دار با AlarmManager و setExactAndAllowWhileIdle (نه WorkManager).
+- [ ] SCHEDULE_EXACT_ALARM با canScheduleExactAlarms + راهنمایی کاربر به صفحه‌ی مجوز.
+- [ ] Receiver برای BOOT_COMPLETED، MY_PACKAGE_REPLACED، TIME_SET و TIMEZONE_CHANGED که همه‌ی یادآورها رو دوباره زمان‌بندی کنه.
+- [ ] بعد از هر اعلان، نوبت بعدی زمان‌بندی بشه.
+- [ ] Notification Channel با اهمیت مناسب.
+- [ ] راهنمای خاموش کردن بهینه‌سازی باتری، با توضیح مخصوص شیائومی، سامسونگ و هواوی.
+- [ ] صفحه‌ی «عیب‌یابی اعلان» در تنظیمات: وضعیت هر مجوز + دکمه‌ی اعلان آزمایشی.
+- [ ] علت دقیق مشکل (ثابت‌شده) + تستی که نشون بده حل شده.
 
-### Autonomous execution
-- [ ] Continue stage-by-stage without asking for permission at each step.
-- [ ] Ask only for information that only the user can supply (for example API key/password, paid-account access, or an unavoidable choice that would otherwise destroy data/remove a capability).
-- [ ] Do not stop unrelated work while waiting for such information. Record blockers in `docs/PROGRESS.md`.
-- [ ] For ambiguous implementation details, choose the simplest option that preserves existing capabilities and data.
-- [ ] Choose colors, layouts, animations, and icons consistently with Spark's existing design system and usability; document significant decisions.
-- [ ] When Android platform restrictions prevent an exact behavior, implement the closest safe supported behavior and document the limitation.
+## مرحله‌ی ۲: ساختار و ظاهر
+- [ ] نوار پایین فقط ۳ گزینه‌ی هم‌عرض: «عادت‌ها»، «باشگاه»، «تنظیمات و پروفایل».
+- [ ] نوار کوتاه‌تر از الان، با آیکون و عنوان کامل و خوانا.
+- [ ] همه‌ی امکانات Spark (داشبورد، عادت‌ها، وظایف، تقویم، اهداف، تمرکز، آمار) داخل تب «عادت‌ها» با ناوبری داخلی مرتب.
+- [ ] Design System در ui/theme: رنگ، فونت، فاصله، گوشه‌ی گرد، سایه. هیچ رنگ یا اندازه‌ی مستقیم در صفحه‌ها.
+- [ ] کارت‌های گرد با گرادیان ملایم، هدرهای رنگی، آیکون‌های Material Symbols.
+- [ ] حلقه‌ها و نوارهای پیشرفت رنگی.
+- [ ] تصاویر Vector ساخت خودت برای حالت‌های خالی.
+- [ ] تم روشن و تاریک، هر دو کامل.
+- [ ] ترنزیشن نرم (fade + slide) بین تب‌ها و صفحه‌ها.
+- [ ] انیمیشن اضافه و حذف آیتم‌های لیست.
+- [ ] انیمیشن تیک زدن (bounce یا تیک متحرک) + لرزش کوتاه.
+- [ ] پر شدن متحرک حلقه‌های پیشرفت و نوار XP.
+- [ ] شمارش متحرک اعداد آمار.
+- [ ] animateContentSize برای باز و بسته شدن کارت‌ها.
+- [ ] کوچک شدن دکمه‌ها هنگام لمس.
+- [ ] انیمیشن جشن (کانفتی سبک) برای دستاورد جدید و رکورد جدید.
+- [ ] مدت انیمیشن‌ها بین ۱۵۰ تا ۴۰۰ میلی‌ثانیه، روان و بدون لگ.
+- [ ] احترام سراسری به خاموش بودن انیمیشن‌ها در تنظیمات اندروید.
 
-## Stage 0 — Baseline, branch isolation, toolchain, database safety, and CI
+## مرحله‌ی ۳: Spark 5.0 (داخل تب عادت‌ها)
+- [ ] داشبورد: کارهای امروز، عادت‌های امروز، پیشرفت روز، XP، پیشنهاد کار بعدی.
+- [ ] وظایف: ساخت، ویرایش، حذف، زیرکار، اولویت، سررسید، تکرار روزانه/هفتگی/روزهای خاص.
+- [ ] عادت‌ها: همه‌ی امکانات فعلی + اتصال به تقویم.
+- [ ] تقویم: نمای ماهانه و هفتگی عادت‌ها و وظایف.
+- [ ] اهداف با زیرمرحله و درصد پیشرفت.
+- [ ] Pomodoro قابل تنظیم، کارکرد در پس‌زمینه و صفحه‌ی قفل با Foreground Service درست برای اندروید ۱۴+، و اعلان پایان.
+- [ ] XP، سطح و دستاوردها با قوانین مستند در docs/XP.md.
+- [ ] نمودارهای روزانه، هفتگی و ماهانه.
+- [ ] هوشمندی محلی بدون اینترنت: پیشنهاد بهترین ساعت بر اساس سابقه، هشدار streak در خطر.
+- [ ] ویجت Glance برای عادت‌های امروز و ویجت Glance برای وظایف، با داده‌ی واقعی و به‌روزرسانی خودکار.
 
-- [x] Establish isolated work branch `spark-5.0-v2` from the approved baseline; do not modify protected branches.
-- [x] Preserve `main`, `spark-5.0`, and `spark-5.0-backup`.
-- [x] Add/validate Gradle wrapper and pin its distribution checksum.
-- [ ] Align Gradle, AGP, Kotlin, Compose compiler plugin, KSP, and JDK to compatible stable versions and prove the combination with a green CI run.
-- [x] Replace deprecated Kotlin JVM target configuration with `compilerOptions`.
-- [x] Upgrade Room runtime, KTX, and compiler together to Room 2.8.5 in a dedicated commit.
-- [x] Verify Room 2.8.5 minimum API compatibility: Room requires API 23; project minSdk 26 is compatible.
-- [x] Keep minSdk at 26 and target/compile SDK at the existing intended API 36 unless evidence requires a safe adjustment.
-- [x] Keep database version at 8 for the Room-only compatibility upgrade.
-- [x] Do not change Entities, DAOs, migrations, database schema, app logic, manifest, or tests as part of the Room-only upgrade.
-- [x] Preserve all existing migration steps, including 6→7 and 7→8.
-- [ ] Run and pass the real on-device/emulator v6→v8 migration instrumentation test. Report this test separately as proof of data preservation.
-- [ ] Run and pass all unit tests, all instrumentation tests, debug APK build, and unsigned release APK build in GitHub Actions.
-- [ ] Record the exact test counts before/after and confirm no tests were removed, disabled, or ignored.
-- [ ] Record Room/KSP/compiler warnings and deprecations after the build completes.
-- [ ] Deliver debug APK from the green CI run for manual installation/data-integrity verification.
-- [ ] Do not proceed to the audit completion gate until the APK has been manually checked by the user; meanwhile continue independent work only where it cannot invalidate that gate.
-- [ ] Verify CI artifacts belong to the exact head commit and same successful run.
+## مرحله‌ی ۴: باشگاه
+- [ ] برنامه‌ی ۴ روزه با نام روزها و حرکات قابل ویرایش.
+- [ ] ثبت هر ست: وزنه (kg)، تکرار، RPE، RIR.
+- [ ] تاریخچه‌ی کامل جلسه‌ها.
+- [ ] مقایسه با جلسه‌ی قبلی همون حرکت با رنگ و فلش.
+- [ ] نمودار هر حرکت: بیشترین وزنه، حجم کل، 1RM تخمینی.
+- [ ] تایمر استراحت قابل تنظیم، کارکرد در پس‌زمینه، لرزش و صدا در پایان.
+- [ ] رکورد شخصی جدید با انیمیشن جشن.
 
-## Stage 1 — Architecture and engineering foundations
+## مرحله‌ی ۵: تنظیمات و پروفایل
+- [ ] پروفایل کاربر.
+- [ ] چند تم رنگی + روشن/تاریک/خودکار.
+- [ ] فارسی و انگلیسی با RTL و LTR کامل؛ همه‌جا start/end؛ آیکون‌های جهت‌دار برعکس در RTL.
+- [ ] پشتیبان‌گیری کامل (شامل باشگاه) در JSON و بازیابی با بررسی سالم بودن فایل.
+- [ ] صفحه‌ی عیب‌یابی اعلان.
 
-- [ ] Analyze the complete project structure and all source/configuration files before changing architecture.
-- [x] Document current architecture, module boundaries, data flow, dependencies, and known technical debt in `docs/ARCHITECTURE.md` (initial source inventory and debt map recorded; deeper extraction remains pending).
-- [ ] Gradually separate presentation, domain, and data responsibilities without breaking current screens or stored data.
-- [ ] Complete ViewModel-based state ownership where appropriate; avoid moving business logic into composables.
-- [ ] Establish clear repository/use-case boundaries where they materially improve testability and maintainability.
-- [ ] Use dependency injection or the existing app-container approach consistently; do not add a heavy framework without a demonstrated need.
-- [ ] Complete a dedicated Navigation Compose graph if compatible with the current app structure, preserving back-stack and deep navigation behavior.
-- [ ] Keep UI state lifecycle-aware and handle process recreation/backgrounding correctly.
-- [ ] Preserve Persian-first RTL behavior and existing accessibility semantics.
-- [ ] Add/maintain architecture tests and unit tests for business rules; retain all existing tests.
-- [ ] Avoid broad rewrites: make small, reviewable, independently green commits.
+## مرحله‌ی ۶: تست و تحویل
+- [ ] Unit test برای XP، تکرار وظایف، محاسبات باشگاه، زمان‌بندی اعلان‌ها، پشتیبان و بازیابی.
+- [ ] تست‌های Migration.
+- [ ] CI کامل سبز: build، test و Emulator.
+- [ ] APK قابل نصب از CI.
+- [ ] Pull Request از spark-5.0-v2 به main، بدون merge.
+- [ ] بررسی همه‌ی صفحه‌ها در دو زبان و دو تم.
 
-## Stage 2 — Task management
+## مرحله‌ی ۷: قابلیت‌های اضافه (فقط بعد از ✅ شدن ۰ تا ۶)
+قوانین: هر صفحه‌ی جدید در دو زبان، RTL/LTR و دو تم درست کار کنه؛ همه‌ی متن‌ها در strings.xml به هر دو زبان؛ قابلیت‌های نیازمند مجوز اختیاری باشن؛ تصویر و صدا ساخت خودت یا با لایسنس آزاد و ثبت در docs/LICENSES.md؛ ظاهر و انیمیشن هم‌سطح بقیه‌ی برنامه.
+ابزارها: Vico، Glance، Hilt، DataStore، kotlinx.serialization، androidx.biometric، انیمیشن‌های Compose، Canvas برای کانفتی.
 
-- [ ] Preserve task create, edit, duplicate, complete, archive, restore, and permanent-delete flows.
-- [ ] Preserve task descriptions, categories, tags, four priority levels, due dates, start/end times, search, and filters.
-- [ ] Preserve daily, weekly, weekdays-only, and monthly recurrence based on local calendar dates.
-- [ ] Improve recurrence correctness, occurrence de-duplication, and edge cases around date/time changes.
-- [ ] Implement/complete recurrence exception editing and recurring reminder policies without breaking existing recurrence records.
-- [ ] Preserve subtasks/checklists and persisted completion state.
-- [ ] Preserve task completion history and transactional state changes.
-- [ ] Provide a dedicated, detailed task-history experience, including useful filtering/detail views.
-- [ ] Preserve one-off task reminders and ensure reminders are disabled when tasks are completed or archived.
-- [ ] Validate task operations against persistence, duplicate actions, date boundaries, and process recreation.
-- [ ] Keep all task operations responsive and usable on small screens and with Persian RTL text.
+### ۷-الف: پایه و کیفیت
+- [ ] تقویم شمسی/میلادی قابل انتخاب و اعداد فارسی؛ تست تبدیل تاریخ روی ۲۰ تاریخ شامل کبیسه.
+- [ ] فونت Vazirmatn.
+- [ ] دکمه‌های «انجام شد» و «۱۰ دقیقه بعد» داخل اعلان.
+- [ ] Undo با Snackbar بعد از هر حذف.
+- [ ] بایگانی عادت‌ها به جای حذف، با امکان برگردوندن.
+- [ ] جستجوی سراسری.
+- [ ] آموزش اولیه‌ی متحرک و قابل رد کردن.
+- [ ] قفل اختیاری با اثر انگشت یا رمز گوشی.
+- [ ] میانبرهای آیکون برنامه.
+- [ ] کاشی Quick Settings برای Pomodoro.
+- [ ] دسترس‌پذیری: contentDescription کامل و درست بودن صفحه‌ها با فونت ۲۰۰٪.
 
-## Stage 3 — Habits and calendar
+### ۷-ب: عادت‌ها و برنامه‌ریزی
+- [ ] عادت مقداری با هدف، واحد و دکمه‌ی افزایش سریع.
+- [ ] Streak Freeze با تعداد محدود در ماه.
+- [ ] یادداشت روزانه + انتخاب حال.
+- [ ] روتین‌ها: چند عادت پشت سر هم با تایمر هر قدم.
+- [ ] ماتریس آیزنهاور با کشیدن و رها کردن.
+- [ ] Time Blocking: خط زمانی روز با بلوک‌های قابل جابه‌جایی.
+- [ ] دریافت متن با Share و تبدیل به وظیفه.
+- [ ] ورودی متنی طبیعی فارسی و انگلیسی بدون اینترنت؛ تست با ۳۰ مثال.
+- [ ] صفحه‌ی مرور هفتگی.
+- [ ] حالت تمرکز: «مزاحم نشوید» با اجازه‌ی کاربر + صداهای محیطی با لایسنس آزاد.
 
-- [ ] Preserve habit creation, selected weekdays, local reminder time, and recurring reminders.
-- [ ] Preserve schedule-aware streak calculations and saved completion history.
-- [ ] Add explicit skip states where appropriate, distinct from completed and missed days.
-- [ ] Add longest-streak records and reliable streak history.
-- [ ] Preserve monthly, weekly, and daily calendar views; Saturday-first weeks and Persian-calendar labels.
-- [ ] Preserve calendar agenda aggregation of scheduled habits, stored habit logs, and tasks due on the selected date.
-- [ ] Preserve quick task creation prefilled with the selected calendar date.
-- [ ] Keep future habit check-offs disabled.
-- [ ] Add full weekly/monthly habit heatmaps and useful habit-performance comparisons.
-- [ ] Handle timezone, daylight-saving, local-date, selected-weekday, and month-boundary cases consistently.
-- [ ] Ensure habit reminders reschedule for the next selected local weekday and do not duplicate.
-- [ ] Test persistence and migration compatibility for every new habit state/field; any DB change must include its migration and migration test in the same commit.
+### ۷-ج: گرافیک و انگیزه
+- [ ] گیاه مجازی که با streak و XP رشد و با رها کردن عادت‌ها کم‌کم پژمرده می‌شه؛ تصاویر ساخت خودت و رشد متحرک.
+- [ ] نقشه‌ی حرارتی سالانه.
+- [ ] خلاصه‌ی ماهانه و سالانه با اسلایدهای متحرک.
+- [ ] کارت تصویری پیشرفت قابل اشتراک (FileProvider).
+- [ ] تم‌ها و آیکون‌های جایگزین که با سطح باز می‌شن.
+- [ ] چالش‌های روزانه و هفتگی با XP.
 
+### ۷-د: هوشمندی محلی
+- [ ] کشف رابطه بین داده‌ها، فقط با حداقل ۱۴ روز داده و به‌صورت مشاهده نه علت قطعی؛ با Unit test.
 
+### ۷-هـ: باشگاه پیشرفته
+- [ ] حالت جلسه‌ی تمرین تمام‌صفحه، دکمه‌های بزرگ، صفحه‌ی روشن، مقادیر جلسه‌ی قبل از پیش پر شده.
+- [ ] پیشنهاد افزایش وزنه با قانون مستند در docs/GYM.md، قابل نادیده گرفتن.
+- [ ] پیشنهاد Deload با بالا رفتن RPE.
+- [ ] کتابخانه‌ی حرکات با گروه عضلانی + حرکت دلخواه.
+- [ ] تصویر بدن با عضلات رنگی بر اساس حجم تمرین هفته.
+- [ ] تابلوی رکوردهای شخصی.
+- [ ] ست گرم‌کردن خودکار و ماشین‌حساب صفحه‌های هالتر.
+- [ ] سوپرست، دراپ‌ست و ثبت کاردیو.
+- [ ] ثبت وزن بدن و اندازه‌ها با نمودار.
 
-## Stage 4 — Gym training tracker
+### ۷-و: اتصال و داده
+- [ ] Health Connect اختیاری (گام، خواب، وزن) با تیک خودکار عادت‌های وصل‌شده؛ کارکرد کامل بدون اون.
+- [ ] نمایش رویدادهای تقویم گوشی در داشبورد (اختیاری).
+- [ ] پشتیبان رمزدار با AES-GCM؛ رمز اشتباه = پیام خطا، نه کرش.
+- [ ] پشتیبان‌گیری خودکار زمان‌بندی‌شده در پوشه‌ی انتخابی کاربر.
+- [ ] خروجی CSV و گزارش PDF.
 
-> This is a new, user-confirmed feature scope. It supplements the existing habit named GYM; it does not replace or delete that habit. The initial exercise plan and training data previously supplied by the user should be used as seed content only where the exact values are available and verified. Never invent missing reps, sets, or loads.
-
-- [ ] Set the bottom navigation to exactly three sections: «عادت‌ها»، «باشگاه»، and «تنظیمات و پروفایل». Keep the existing habit features in «عادت‌ها» and add the independent Gym module in «باشگاه».
-- [ ] Keep tasks, calendar, focus, goals, analytics, backup, and other existing capabilities accessible within the appropriate sections; changing the bottom navigation must not remove or disable them.
-- [ ] Provide editable training plans with training days, exercise ordering, exercise name, target sets/reps, optional notes, and muscle-group grouping.
-- [ ] Seed the initial four-day split from the user's previously supplied plan when recoverable; preserve confirmed exercise/load information and leave unknown values unset rather than guessing.
-- [ ] Provide an in-session workout flow that records each set independently: load, repetitions, completion state, and optional RIR (reps in reserve); support bodyweight/external-load notation where appropriate.
-- [ ] Persist workout sessions and set records locally in Room; preserve history across app restarts and upgrades.
-- [ ] Add rest timer with start/pause/resume/skip and configurable duration; timer state must not corrupt or duplicate workout records.
-- [ ] Provide exercise history, per-exercise load/repetition trends, personal records, and session summaries derived from persisted sets.
-- [ ] Support editing exercise catalog entries and training plans without rewriting or deleting historical workout records.
-- [ ] Add safe forward-only Room migration(s) and migration tests in the same commit as any schema change. Preserve all existing habit/task/goal/focus/planning data; no destructive fallback.
-- [ ] Add unit tests for set validation, volume/record calculations, progression logic, and date/session boundaries; add Room DAO and migration instrumentation tests.
-- [ ] Ensure Persian RTL, current theme/accent system, accessible controls, large touch targets, and usable small-screen layouts.
-- [ ] Keep Gym data local-first and include it in versioned backup/restore only with validated backward-compatible format changes and merge-only transactional restore.
-- [ ] Verify on emulator and the user's Android device; report Android background timer limitations honestly.
-- [ ] Do not mark this stage complete until CI is green and the Gym workflows are manually verified.
-
-## Stage 4 completion definition
-The Gym stage is complete only when all Stage 4 code, Room migration, tests, backup compatibility, CI evidence, and manual verification requirements above are satisfied. Existing GYM habit remains intact.
-## Stage 5 — Focus, goals, and weekly planning
-
-- [ ] Preserve countdown focus sessions with 25/50/90-minute presets, custom durations, and 5/15-minute breaks.
-- [ ] Preserve stopwatch mode, pause/resume, timestamp-based recovery after backgrounding, and process recreation.
-- [ ] Preserve focus completion reminders and session history.
-- [ ] Add configurable long-break cycles, session targets, and useful advanced focus reports where they fit the existing model.
-- [ ] Preserve measurable goals, target dates, linked tasks, linked habits, and date-bounded progress derived from saved completions.
-- [ ] Complete goal editing, milestone workflows, and goal-history UI.
-- [ ] Preserve weekly planning for existing tasks, independent planned dates, optional time estimates, daily capacity, and explicit task moves.
-- [ ] Preserve persistence of planned dates/capacities and their optional inclusion in version-1 backups.
-- [ ] Add daily execution/timer recovery, missed-work rescheduling, goal milestone integration, and review-to-next-week workflow.
-- [ ] Prevent double-counting, invalid links, and progress inflation; calculate progress from authoritative persisted records.
-- [ ] Test background/foreground transitions, process death, date rollover, and transactional consistency.
-
-## Stage 6 — Reminders, notifications, and widgets
-
-- [ ] Diagnose and fix delayed/missing notifications using reproducible evidence and Android platform behavior.
-- [ ] Preserve Android notifications and the 10-minute snooze action.
-- [ ] Preserve reboot recovery for enabled future reminders.
-- [ ] Preserve one-off task and focus reminder disablement after firing.
-- [ ] Preserve habit reminder rescheduling to the next selected local weekday.
-- [ ] Preserve inexact alarm scheduling using supported Android APIs; do not promise exact delivery when Android does not guarantee it.
-- [ ] Implement reminder preferences and quiet hours.
-- [ ] Add notification history and clear user-facing status/diagnostics where useful.
-- [ ] Add exact-alarm opt-in only if legally/platform-appropriate and genuinely needed; otherwise document why alarms remain inexact.
-- [ ] Preserve the home-screen widget showing up to three open tasks and quick task completion.
-- [ ] Add separate habit-completion, daily-progress, and focus-timer widgets if platform and UX constraints allow.
-- [ ] Verify notification permission handling on modern Android versions, exact/inexact alarm behavior, battery optimization restrictions, reboot, timezone changes, and app update behavior.
-- [ ] Never misrepresent Android background execution guarantees; document the closest supported behavior when restrictions apply.
-
-## Stage 7 — Analytics, XP, challenges, insights, backup, and delivery
-
-- [ ] Preserve interactive report periods of 7, 30, 90, and 365 days.
-- [ ] Preserve habit opportunities, task completions, focus duration, daily activity, and task-category summaries based on local records.
-- [ ] Add full habit heatmap and year-over-year comparisons where data volume supports them.
-- [ ] Preserve XP for completed habit-days and unique task completions per task/day.
-- [ ] Prevent reward inflation from repeated task completion toggles or duplicate events.
-- [ ] Preserve levels, milestone achievements, and daily/weekly activity challenges.
-- [ ] Add personal records and achievement-history experience.
-- [ ] Preserve deterministic local weekly insights; do not claim remote AI analysis or send personal data to an external service without explicit user-dependent authorization.
-- [ ] Ensure analytics are reproducible from stored records and correctly handle date ranges, timezone, empty data, and deleted/archived records.
-- [ ] Test calculation logic independently from UI.
-
-### Backup, export, localization, quality, and delivery
-
-- [ ] Preserve versioned JSON backup of habits, habit logs, tasks, subtasks, task history, goals, goal links, focus sessions, reminders, appearance settings, and weekly-planning optional collections.
-- [ ] Preserve validated merge-only restore, preflight validation, transactional writes, and non-destructive conflict behavior.
-- [ ] Add conflict-resolution UI only if it can preserve all current data and IDs safely.
-- [ ] Add CSV import with robust quoting, validation, and spreadsheet-formula injection protection; preserve existing CSV task export protections.
-- [ ] Do not add cloud sync unless it can be implemented without compromising local-first behavior, privacy, or user data; any account/API dependency must be marked ⚠️ and reported without blocking independent work.
-- [ ] Complete English localization and LTR layout while preserving Persian RTL and Persian-calendar behavior.
-- [ ] Audit accessibility, touch targets, text scaling, contrast, keyboard behavior, screen-reader labels, and reduced-motion preference.
-- [ ] Preserve existing themes (neon/dark, minimal, light), accents (violet, cyan, lime, pink), and reduced-motion preference; improve consistency rather than removing choices.
-- [ ] Complete Room migration tests using archived/realistic database fixtures, including v6→v8 preservation; add tests for each new migration in the same commit.
-- [ ] Complete Android UI/navigation tests, emulator tests, and physical-device QA.
-- [ ] Profile performance, startup, recomposition, memory, database queries, and large local datasets; fix measured bottlenecks.
-- [ ] Verify R8/release optimization and produce a signed production release only if signing credentials are provided through a secure user-controlled route. Never commit signing secrets.
-- [ ] Clearly label unsigned release artifacts; do not call them production-ready.
-- [ ] Create `docs/AUDIT.md` only after the required CI gates and the user's manual APK verification are complete.
-- [ ] Create/update a comprehensive final Pull Request from `spark-5.0-v2` to `main`, with scope, decisions, test counts, migration evidence, CI links, artifact links, limitations, and known warnings.
-- [ ] Leave the PR unmerged.
-
-## Known Android/platform limitations to respect
-- Android may defer inexact alarms and notifications because of Doze, battery optimization, permission state, and OEM policies. Implement the closest supported behavior and explain it; never claim guaranteed exact timing without the relevant permission and platform guarantee.
-- Widgets and background work are subject to Android scheduling and update limits. Use supported APIs and document refresh constraints.
-- Release signing requires user-owned signing credentials. Do not invent, request in source control, or expose secrets.
-
-## Completion definition
-A stage is **complete** only when its code/docs are committed to `spark-5.0-v2`, required tests pass in GitHub Actions, the run is green, evidence is linked, and `docs/PROGRESS.md` is updated. A stage with a user-dependent blocker is ⚠️, not complete. A PR is never merged by this workflow.
+## گزارش نهایی
+برای تک‌تک موارد این فایل: وضعیت (✅/⚠️/❌) + مدرک. تا وقتی یک مورد ⚠️ یا ❌ هست، کار تموم نشده.

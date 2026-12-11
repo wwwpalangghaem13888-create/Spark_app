@@ -1,0 +1,77 @@
+# Spark 5.0 — Baseline audit
+
+Audit target: `spark-5.0-v2` at commit `b831c623cd9f82c9df494d5309a0d442006ef993` (before the documentation/concurrency update in this commit).
+Audit method: source-file and manifest inspection through the GitHub repository. This is a source inventory, not a claim that the app has passed runtime QA. Items are classified as **ثابت‌شده** only where directly visible in source or test code; otherwise they remain **فرضیه** or **نیازمند اجرای تست**.
+
+## 1. Application structure
+
+- **ثابت‌شده:** Single Android application module `:app`, package `com.spark.habittracker`; Kotlin, Jetpack Compose, Room, coroutines/Flow.
+- **ثابت‌شده:** Application composition is in `MainActivity.kt` and `SparkAppContainer.kt`; Room database factory is in `SparkDatabaseFactory.kt`.
+- **ثابت‌شده:** Typed destination identifiers exist in `SparkNavigation.kt`, but the file itself describes incremental migration and is not a full Navigation Compose back stack.
+- **ثابت‌شده:** Task list has a ViewModel slice in `SparkViewModel.kt`; the rest of the feature state is not uniformly ViewModel-owned.
+- **ثابت‌شده:** Main feature files are large, vertical-slice boundaries are incomplete, and several screens still coordinate persistence directly.
+- **ثابت‌شده:** Existing modules/files include tasks (`TaskManagement.kt`, `TaskScreens.kt`), habits and app root (`MainActivity.kt`), calendar (`CalendarScreen.kt`), productivity systems (`ProductivitySystems.kt`, `GoalsFocusScreens.kt`), weekly planning (`WeeklyPlanning.kt`, `WeeklyPlanningScreen.kt`), reminders (`ReminderServices.kt`), backup (`SparkBackupManager.kt`, `BackupScreen.kt`), widgets (`SparkWidget.kt`), and repositories (`SparkRepositories.kt`).
+
+## 2. Current feature inventory
+
+| Area | Source-backed current state | Gaps / evidence still required |
+|---|---|---|
+| Habits | Habit and completion-log entities/DAO; scheduled days, reminder time, enabled state; habit repository and reminder calculation exist. | Verify all schedule, archive/restore, calendar, streak, heatmap, and accessibility behaviors in UI/tests. |
+| Tasks | Task entity/DAO, task management logic and screens; completion history and subtasks are represented in Room. | Verify complete CRUD, recurrence, filters/search, archive/restore, due-time behavior, and UI navigation. |
+| Calendar | Calendar screen source exists. | Verify all requested month/week/day views, Persian calendar, Saturday-first layout, and combined agenda. |
+| Goals | Goal and task/habit link entities exist in productivity systems. | Verify editing, milestones, persistence-derived progress, and screen behavior. |
+| Focus | Focus session entity and focus screen/system code exist. | Verify lifecycle/process recovery, foreground service, lock-screen behavior, and notification completion. |
+| Weekly planning | `TaskPlanEntity`, `DayCapacityEntity`, DAO and screen exist. | Verify UI edge cases and migration instrumentation on emulator. |
+| Reminders | AlarmManager scheduling, NotificationChannel creation, reminder receiver, and reboot/time/timezone receiver exist. | Current source uses `setAndAllowWhileIdle`, not `setExactAndAllowWhileIdle`; exact-alarm permission flow and diagnostic screen are not evidenced. Receiver filter currently lists BOOT_COMPLETED, TIME_SET, TIMEZONE_CHANGED, DATE_CHANGED; MY_PACKAGE_REPLACED is not listed. Verify next-occurrence behavior and OEM delivery. |
+| Widgets | AppWidgetProvider and quick-action receiver exist; legacy RemoteViews widget is present. | Requested Glance widgets are not yet evidenced; verify refresh cadence and quick completion. |
+| Backup | Versioned JSON format (format version 1), import validation, Room transaction and merge-only strategy are documented in source. | Verify complete coverage of every newer feature, corrupted-file handling, and round-trip tests. |
+| Localization / themes | RTL support is enabled in manifest; settings entity stores theme/accent/reduced-motion fields. | Full English LTR, design-system centralization, both themes, reduced motion and accessibility require UI audit. |
+| Gym | No dedicated Gym module/session/set entities found in current source inventory. | Stage 4 implementation not started. Existing habit named GYM must be preserved. |
+
+## 3. Database inventory
+
+- **ثابت‌شده:** `SparkDatabase` declares database version **8** and `VERSION = 8`.
+- **ثابت‌شده:** `exportSchema = false` at this audit baseline. The official checklist requires the first database-related change to be only `exportSchema = true` while keeping version 8, then committing the generated v8 schema.
+- **ثابت‌شده:** Registered forward migration chain includes 1→2, 2→3, 3→4, 4→5, 5→6, 6→7, and 7→8.
+- **ثابت‌شده:** Current entities include habits, habit logs, user settings, tasks, subtasks, task completion history, goals, goal-task links, goal-habit links, focus sessions, reminders, task plans, and day capacities.
+- **ثابت‌شده:** Weekly planning introduced `TaskPlanEntity`, `DayCapacityEntity`, their DAO operations and `MIGRATION_7_8` in commit `99747a1acfe9`; that commit also updated the v6→v8 migration test and added weekly-planning tests.
+- **ثابت‌شده:** Room 2.8.5 dependency upgrade commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changed only the runtime/KTX/compiler dependency versions. It did not change database version, entities, DAOs, migrations, schema, app logic, manifest or tests.
+- **ثابت‌شده:** `SparkDatabaseMigrationTest` builds an on-disk v6 database and exercises the production migration path to v8, checking preserved data/relations. A green emulator CI run is still required as execution evidence.
+- **ثابت‌شده:** No destructive migration fallback was found in the prior source scan. Continue checking every database-related diff.
+
+## 4. Tests and CI inventory
+
+- Source inventory previously recorded **42 `@Test` annotations across 8 test files**: 40 JVM tests and 2 instrumentation tests. This is a source count, not a pass result.
+- No `@Ignore` or `@Disabled` annotations were found in that inventory.
+- Unit-test and debug/release APK assembly passed in an earlier CI attempt, but that attempt failed before migration instrumentation could complete. It is not a green run.
+- The instrumentation script now invokes `./gradlew`, ensuring the repository-pinned wrapper is used rather than the runner's system Gradle.
+- Current emulator workflow uses Ubuntu 24.04, API 34 Google APIs, x86_64, Pixel 6 profile, headless mode, SwiftShader, no snapshots/audio/boot animation, and `disable-animations: true`. The emulator job has a 900-second boot timeout and the overall job has a 45-minute timeout.
+- **فرضیه:** If the emulator stalls again, likely failure domains include KVM/device acceleration availability, emulator boot readiness, adb connectivity, or instrumentation test deadlock. No single root cause is confirmed by the available completed logs. Collect the failing step log, emulator logcat, and diagnostics artifact before changing emulator image or acceleration settings.
+
+## 5. Confirmed defects / hypotheses
+
+| Classification | Finding | Evidence / next verification |
+|---|---|---|
+| ثابت‌شده | Reminder scheduling does not currently request exact delivery in the inspected scheduling method. | `ReminderScheduler.schedule` calls `AlarmManager.setAndAllowWhileIdle`; checklist requires `setExactAndAllowWhileIdle` plus exact-alarm permission handling. |
+| ثابت‌شده | Manifest lacks `SCHEDULE_EXACT_ALARM` permission declaration and `MY_PACKAGE_REPLACED` receiver action. | Inspected `AndroidManifest.xml`; add only with tested behavior in Stage 1. |
+| ثابت‌شده | Reminder troubleshooting UI is not evidenced in current inspected source inventory. | Search all settings/screens during Stage 1 before implementation. |
+| ثابت‌شده | Gym-specific training session/set persistence and screen are not evidenced. | Stage 4 scope; add without replacing the existing GYM habit. |
+| ثابت‌شده | Database schema export is disabled at the audit baseline. | `@Database(... version = 8, exportSchema = false)`; next DB change must only enable schema export at v8. |
+| فرضیه | Delayed/missing notifications may be caused by inexact alarms, Android 13+ notification permission, exact-alarm access, Doze, or OEM battery management. | No single cause should be called fixed until permission/AlarmManager state is logged and a repeatable test demonstrates delivery. |
+| فرضیه | Emulator stall may be KVM, boot/adb readiness, or test-process related. | Capture current CI step output and artifacts; do not randomly change API images or flags. |
+
+## 6. Safe implementation order
+
+1. Obtain a green baseline CI run with unit tests, APK builds, and v6→v8 migration instrumentation.
+2. Enable `exportSchema = true` as the only database change at version 8 and commit the generated schema. Do not change any Entity, DAO, migration, or version during this step.
+3. Complete Stage 1 notification diagnosis and repair with permission-aware tests.
+4. Implement the three-section bottom navigation and central UI theme system without removing existing destinations.
+5. Implement Stage 3 existing Spark functionality and verify each area.
+6. Implement Stage 4 Gym additively, with any new schema beginning at version 9 and migration/tests in the same commit.
+7. Complete Stage 5 settings/profile/backup, Stage 6 QA/delivery, and only then Stage 7 optional additions.
+
+## 7. Audit limitations
+
+- This document records source-backed findings from the files inspected and prior test inventory. It is not a complete manual UI audit and does not claim that every existing screen or interaction has been exercised.
+- All suspected causes remain hypotheses until reproduced with logs/tests.
+- No release APK is approved until a fully green GitHub Actions run and artifacts from that exact run are verified, followed by user installation and data-integrity confirmation.
