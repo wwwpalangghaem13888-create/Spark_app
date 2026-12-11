@@ -6,18 +6,17 @@ Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)
 Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved; queued as Stage 8)
 
 ## Current checkpoint
-- Latest branch HEAD before this update: `99d7022777568e664349ba37c5af05d50f1b52ba` (CI instrumentation now invokes the repository-pinned Gradle wrapper).
-- CI run [48672811509](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48672811509) completed with **failure**.
-- Unit tests and debug/release APK assembly both succeeded in that run.
-- Emulator instrumentation failed because `.github/scripts/run-instrumentation-tests.sh` invoked system `gradle`, which resolved to Gradle 9.9.3 rather than the pinned wrapper Gradle 8.13. AGP 8.13.2 then failed against a Gradle internal API removed in Gradle 9.6.
-- Root cause fix committed as `99d7022777568e664349ba37c5af05d50f1b52ba`: instrumentation script now calls `./gradlew connectedDebugAndroidTest`.
-- Artifacts exist from the failed run (debug APK, unsigned release APK, diagnostics), but they are **not accepted for distribution** because the overall CI run is red and instrumentation did not pass.
-- Current Stage 0 status: unit tests/build pass; emulator migration test remains unverified until a new green run.
+- CI run [48739721643](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48739721643) completed with **failure** on commit `99d7022777568e664349ba37c5af05d50f1b52ba`.
+- The instrumentation script fix worked: CI downloaded and used the repository-pinned Gradle 8.13 wrapper, so the prior Gradle 9.9.3 / AGP internal-API failure is resolved.
+- The run then failed during root build configuration because Gradle could not resolve KSP 2.3.15's direct implementation module. Unit tests, APK builds, and emulator instrumentation were skipped in this run.
+- Corrective change: removed the custom KSP `useModule` mapping and pinned KSP to published stable 2.3.14 using standard plugin marker resolution. Code commits: `dc91c3cf5c326d441931f5add61c41d4fbf5547c` and `d6403cb524df6019864aed1d4f06d093924878fc`; toolchain documentation commit: `aa7e44035f6a510a49c56bc162921d97601d0dba`.
+- New KSP pin is provisional until CI confirms plugin resolution and compilation.
+- No artifact from run 48739721643 exists. No APK is currently accepted for distribution.
 
 ## Completed work
 - [x] Created/used isolated branch `spark-5.0-v2`; no edits to protected branches.
 - [x] Added official Gradle 8.13 wrapper and checksum validation.
-- [x] Aligned stable toolchain: AGP 8.13.2, Kotlin 2.3.21, Kotlin Compose plugin 2.3.21, KSP 2.3.15, JDK 17.
+- [x] Aligned stable toolchain: AGP 8.13.2, Kotlin 2.3.21, Kotlin Compose plugin 2.3.21, KSP 2.3.14, JDK 17.
 - [x] Replaced deprecated `kotlinOptions.jvmTarget` configuration with `compilerOptions` / JVM 17.
 - [x] Added `docs/BUILD_TOOLCHAIN.md`.
 - [x] Upgraded `room-runtime`, `room-ktx`, and `room-compiler` together to stable Room 2.8.5 in commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2`.
@@ -28,13 +27,14 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved;
 - [x] No tests deleted, disabled, or newly ignored in the Room-only commit.
 - [x] Added `docs/CHECKLIST.md`, `docs/PROGRESS.md`, and `docs/DECISIONS.md` in commits `9b63733ffaa3c440424b7973139d01b046348823`, `20843da987d3625c2db4a51e4fd5520ef74c963e`, and `b34f5d008f2ee4d6f4abf484c4ffce9b26e29afb`.
 - [x] Aligned KGP and Compose compiler plugin to stable 2.3.21 in commit `00e266054f612cfa960afb1339b2cbeb62588c94`.
-- [x] Added direct KSP implementation-module resolution in `settings.gradle.kts` in commit `450a2f13750e08ee7f98dc8ede17e29a780a7a94` after two CI runs showed the KSP marker artifact could not be resolved.
+- [x] Tested direct KSP implementation-module resolution in `settings.gradle.kts`; CI run 48739721643 showed that coordinate also could not be resolved, so the override was removed and KSP was pinned to 2.3.14 with standard marker resolution.
 - [x] Updated toolchain and decision documentation in commits `e4cc850a56a0d21d5f122f539b84eb711918be59`, `5748774c57b1f3f1937cad9d1ce5ffcf0ad4c551`, and this progress update.
 - [x] Added this checklist/progress/decision tracking process.
 
 ## In progress / not yet proven
 - [x] Unit tests passed in CI run 48672811509 (40 JVM tests at the last inventory).
 - [x] Debug and unsigned release APK assembly passed in CI run 48672811509.
+- [ ] Verify standard KSP 2.3.14 plugin marker resolves and the project configures successfully.
 - [ ] Verify instrumentation tests pass using pinned Gradle 8.13.
 - [ ] Verify the real v6→v8 Room migration test and data preservation on emulator.
 - [ ] Obtain a fully green CI run and retrieve APK artifacts from that exact run.
@@ -42,7 +42,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved;
 - [ ] User manual APK installation and data-integrity check remains a required gate before final audit documentation.
 
 ## Next actions (resume in this order)
-1. Check CI run triggered by commit `99d7022777568e664349ba37c5af05d50f1b52ba`.
+1. Check CI run triggered by the KSP 2.3.14 / standard plugin-resolution commits.
 2. If the instrumentation step fails, inspect the exact log and repair the actual cause on `spark-5.0-v2`; do not change protected branches.
 3. If green, confirm both instrumentation tests including v6→v8 migration, all JVM tests, debug/release builds, and exact-run artifacts.
 4. Only then distribute the verified debug APK and unsigned release APK, clearly labelled.
