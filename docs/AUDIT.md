@@ -87,3 +87,12 @@ Audit method: source-file and manifest inspection through the GitHub repository.
 - **ثابت‌شده:** Run `48742879389` قبل از کامپایل به‌علت resolve نشدن marker پلاگین KSP نسخه 2.3.14 شکست خورد؛ job ساخت، Unit Test، APK و Emulator در آن اجرا نشدند.
 - **تغییر روش در انتظار اعتبارسنجی:** پس از سه تلاش ناموفق برای resolve کردن KSP، مخزن mirror میزبانی‌شده‌ی Maven Central در ابتدای `pluginManagement.repositories` اضافه شد و Maven Central اصلی و Gradle Plugin Portal به‌عنوان fallback حفظ شدند. تغییر در commit `9576857` است.
 - **وضعیت زمان ثبت این یادداشت:** CI run `48744277961` در حال اجرای job ساخت بود. تا تکمیل همان run، موفقیت resolve شدن KSP، کامپایل، تست‌ها یا تولید APK تأییدشده محسوب نمی‌شود.
+
+
+## 9. CI baseline and action-runtime refresh (2026-12-11)
+
+- **ثابت‌شده:** Run [48744277961](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48744277961) completed successfully. The build job passed the Gradle unit-test task and assembled Debug plus unsigned Release APKs. The API 34 emulator job passed both instrumentation tests, including the v6→v8 migration/data-preservation test.
+- **اصلاح در commit جاری:** Debug build signing is pinned to the repository-owned `config/debug.keystore`; Release signing is not changed.
+- **اصلاح در commit جاری:** workflow actions are upgraded to Node 24-compatible versions: checkout v6, setup-java v6, setup-gradle v6, upload-artifact v6. Metadata for wrapper-validation v6.4.1 and android-emulator-runner v2 also declares Node 24.
+- **محدودیت مهم:** this key stabilizes signatures only for APKs built after the change. It cannot match an older APK signed with a different local or ephemeral CI debug key. A signature mismatch must not be handled by uninstalling or clearing app data.
+- **نیازمند تأیید:** the new commit's CI must be fully green before its APK is treated as current. User-side installation and data-integrity validation are not established by CI.

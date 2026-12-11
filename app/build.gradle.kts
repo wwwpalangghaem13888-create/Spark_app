@@ -32,7 +32,20 @@ android {
         }
     }
 
+    signingConfigs {
+        create("stableDebug") {
+            storeFile = rootProject.file("config/debug.keystore")
+            storePassword = "spark-debug-store-2026"
+            keyAlias = "spark-debug"
+            keyPassword = "spark-debug-key-2026"
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("stableDebug")
+        }
+
         getByName("release") {
             isMinifyEnabled = true
             proguardFiles(

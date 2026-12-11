@@ -3,7 +3,7 @@
 Last updated: 2026-12-11  
 Working branch: `spark-5.0-v2`  
 Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
-Current stage: **Stage 0 — CI/toolchain/database safety** (CI green; manual APK installation/data-integrity confirmation pending; official checklist stages 0–7; Gym is Stage 4)
+Current stage: **Stage 0 — automated baseline green; stable Debug signing and CI action refresh in progress** (manual installation/data-integrity confirmation remains pending; official checklist stages 0–7; Gym is Stage 4)
 
 ## Current checkpoint
 - Latest workflow commits: `f5ec124` separates build and emulator jobs and adds docs-only path exclusions; `6fbb7ef` corrects the KVM diagnostic newline handling. KSP mirror-resolution commit: `9576857`, validated by fully green CI run `48744277961`.
@@ -15,7 +15,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (CI green; manual AP
 - CI run [48742879389](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48742879389) failed during Gradle plugin resolution: KSP marker `com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin:2.3.14` could not be resolved. Compilation, unit tests, APK assembly, and emulator tests did not run in that attempt; the emulator job was skipped.
 - After three failed KSP resolution approaches, commit `9576857` added Google's Maven Central mirror ahead of canonical repositories. CI run `48744277961` resolved KSP 2.3.14 and completed successfully.
 - CI run `48744277961` completed successfully on commit `95768576ddd6e72ddca75b31e523d1ba145b1b55`. Both jobs passed; debug and unsigned release APK artifacts were uploaded from this exact run. Debug artifact ID `16500178541`; release artifact ID `16500337701`; instrumentation diagnostics artifact ID `16500234107`.
-- No architecture refactor or new schema change has started. Automated Stage 0 CI is green; implementation remains gated on manual debug-APK installation and data-integrity confirmation.
+- No architecture refactor or new schema change has started. Automated Stage 0 baseline is green in run `48744277961`. The user has authorized moving to Stage 1 after the stable-signing/action-refresh commit receives a fully green CI run; the first install/upgrade compatibility and data-integrity check remains explicitly unverified.
  
 ## Completed work
 - [x] Created/used isolated branch `spark-5.0-v2`; no edits to protected branches.
@@ -43,22 +43,22 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (CI green; manual AP
 - [x] Both instrumentation tests passed using pinned Gradle 8.13: v6→v8 migration/data preservation and weekly-planning persistence (2/2).
 - [x] Fully green CI run `48744277961` verified; debug and unsigned release APK artifacts retrieved from that exact run.
 - [x] Reviewed CI logs and recorded non-blocking compiler/tooling deprecation warnings and Gradle Metaspace pressure below.
-- [ ] User manual debug-APK installation and data-integrity check remains the only user-dependent Stage 0 gate before final audit documentation.
+- [ ] User manual installation/data-integrity check for the stable-signed debug APK remains unverified. A prior Debug APK signed with a different ephemeral key may reject an in-place update; do not uninstall or clear app data. Verify signing compatibility before attempting an update.
 
 ## Next actions (resume in this order)
-1. CI run `48744277961` is fully green: KSP resolution, JVM unit-test task, debug/release APK builds, and emulator instrumentation all succeeded.
-2. Emulator tests passed 2/2, including `migratesVersionSixWithoutLosingDataAndEnforcesRelations` and `assigningAndMovingExistingTaskPersistsAfterReopenWithoutChangingDeadline`.
-3. Debug artifact `16500178541` and unsigned release artifact `16500337701` belong to that exact successful run. Provide the debug APK for manual installation; keep production release unsigned.
-4. The runner's `/dev/kvm` existed but was not accessible to the runner user, so CI correctly used the TCG fallback; emulator boot and tests succeeded. Hardware KVM permission optimization is non-blocking follow-up, not a failed test.
-5. Wait for the user's manual debug-APK installation and data-integrity confirmation before closing Stage 0. Do not begin Stage 1 until that gate is confirmed.
-6. Track non-blocking deprecation/tooling warnings for cleanup in an isolated follow-up; do not mix warning cleanup with unrelated features.
+1. Keep the fully green automated baseline run `48744277961` as the accepted Stage 0 evidence.
+2. Commit stable Debug signing, Node 24-compatible GitHub Actions updates, and the associated documentation together on `spark-5.0-v2`.
+3. Wait for the new commit's complete CI run to finish green; verify Unit Test, debug/release APK builds, and emulator instrumentation before sharing the new Debug APK.
+4. After that green run, begin Stage 1 notification diagnosis as explicitly requested. Do not add unrelated features.
+5. The stable signing key cannot retroactively match an APK signed by an earlier ephemeral CI/local debug key. If Android reports a signature mismatch, stop: do not uninstall or clear data. First establish a safe backup/export path and report the exact installation state.
+6. During Stage 1, inspect the current notification implementation and tests, identify the root cause(s), then implement permission-aware exact scheduling, rescheduling receivers, troubleshooting UI, and regression tests in small complete commits.
 7. Update this file after every significant CI/commit checkpoint.
 
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
 |---|---|---|
-| 0 — Preparation and baseline | ⚠️ In progress | Automated CI is green; waiting only for manual debug-APK installation and data-integrity confirmation. |
-| 1 — Notifications | ⏳ Not started | Diagnose missing/delayed notifications before adding features. |
+| 0 — Preparation and baseline | ⚠️ Automated baseline green; signing refresh in progress | Run 48744277961 passed all automated jobs. Stable Debug signing/action refresh is awaiting its own green CI; manual install/data integrity remains unverified. |
+| 1 — Notifications | ⏳ Queued | Begin diagnosis after the stable-signing/action-refresh commit has a fully green CI run, per the user's latest instruction. |
 | 2 — Structure and appearance | ⏳ Not started | Three-tab navigation, design system, themes and motion. |
 | 3 — Spark 5.0 core | ⏳ Not started | Dashboard, tasks, habits, calendar, goals, focus, XP and analytics. |
 | 4 — Gym | ⏳ Not started | Preserve the existing GYM habit; additive training tracker. |
@@ -129,3 +129,11 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (CI green; manual AP
 - Emulator diagnosis: CPU virtualization flag `vmx` and `/dev/kvm` were present, but `/dev/kvm` remained inaccessible to the runner account after the udev rule. The workflow selected TCG fallback; emulator boot and both tests succeeded. This is an acceleration/permissions optimization, not a migration-test failure.
 - Non-blocking warnings observed: deprecated Java `Locale(String)` constructor, deprecated Compose `LinearProgressIndicator(progress: Float)` overloads, deprecated `Icons.Filled.ArrowBack`, D8 toolchain warning, Gradle daemon Metaspace pressure, and GitHub Actions Node 20/setup-java v4 deprecation notices. Track cleanup separately.
 - Stage 0 remains open only for the user's manual debug-APK installation and data-integrity confirmation. Do not start Stage 1 before that confirmation.
+
+
+## 2026-12-11 — Stable Debug signing and CI action refresh (in progress)
+- User requested the successful run `48744277961` be recorded as the accepted automated Stage 0 baseline.
+- A project-owned Debug-only keystore is being added at `config/debug.keystore`; the Debug build type will explicitly use it. Release signing remains unchanged and unsigned.
+- GitHub Actions actions with Node 20 runtimes are being moved to Node 24-compatible releases: checkout v6, setup-java v6, setup-gradle v6, upload-artifact v6. The wrapper-validation action v6.4.1 and android-emulator-runner v2 were verified to declare `runs.using: node24`.
+- Important migration caveat: an APK signed with an earlier, different debug key cannot be updated in-place using the new key. This change guarantees consistent signatures for future CI Debug APKs, not retroactive compatibility with older APKs. If install reports a signature mismatch, do not uninstall or clear app data.
+- Stage 1 is authorized to begin after the new commit's complete CI run is green. Manual installation/data integrity remains a separate unverified user check.
