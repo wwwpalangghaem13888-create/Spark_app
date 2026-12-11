@@ -43,6 +43,23 @@ enum class ReminderSchedulePrecision {
     INEXACT_FALLBACK
 }
 
+internal fun scheduleAlarmWithFallback(
+    useExactAlarm: Boolean,
+    scheduleExact: () -> Unit,
+    scheduleInexact: () -> Unit
+): ReminderSchedulePrecision {
+    if (useExactAlarm) {
+        try {
+            scheduleExact()
+            return ReminderSchedulePrecision.EXACT
+        } catch (_: SecurityException) {
+            // Exact-alarm access can be revoked after the permission check.
+        }
+    }
+    scheduleInexact()
+    return ReminderSchedulePrecision.INEXACT_FALLBACK
+}
+
 object ReminderScheduler {
     const val ACTION_FIRE = "com.spark.habittracker.REMINDER_FIRE"
     const val ACTION_SNOOZE = "com.spark.habittracker.REMINDER_SNOOZE"
@@ -67,16 +84,15 @@ object ReminderScheduler {
         )
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val triggerAt = reminder.snoozedUntil ?: reminder.triggerAt
-        if (shouldUseExactAlarm(Build.VERSION.SDK_INT, canScheduleExactAlarms(context))) {
-            try {
+        return scheduleAlarmWithFallback(
+            useExactAlarm = shouldUseExactAlarm(Build.VERSION.SDK_INT, canScheduleExactAlarms(context)),
+            scheduleExact = {
                 alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
-                return ReminderSchedulePrecision.EXACT
-            } catch (_: SecurityException) {
-                // Permission can be revoked between checking and scheduling.
+            },
+            scheduleInexact = {
+                alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
             }
-        }
-        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
-        return ReminderSchedulePrecision.INEXACT_FALLBACK
+        )
     }
 
     fun cancel(context: Context, reminderId: Long) {

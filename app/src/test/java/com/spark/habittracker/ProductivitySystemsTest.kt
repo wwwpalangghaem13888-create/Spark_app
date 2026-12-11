@@ -58,6 +58,52 @@ class ProductivitySystemsTest {
     }
 
     @Test
+    fun exactAlarmSchedulerUsesExactPathWhenAccessIsGranted() {
+        var exactCalls = 0
+        var inexactCalls = 0
+
+        val precision = scheduleAlarmWithFallback(
+            useExactAlarm = true,
+            scheduleExact = { exactCalls++ },
+            scheduleInexact = { inexactCalls++ }
+        )
+
+        assertEquals(ReminderSchedulePrecision.EXACT, precision)
+        assertEquals(1, exactCalls)
+        assertEquals(0, inexactCalls)
+    }
+
+    @Test
+    fun exactAlarmSchedulerUsesInexactPathWhenAccessIsUnavailable() {
+        var exactCalls = 0
+        var inexactCalls = 0
+
+        val precision = scheduleAlarmWithFallback(
+            useExactAlarm = false,
+            scheduleExact = { exactCalls++ },
+            scheduleInexact = { inexactCalls++ }
+        )
+
+        assertEquals(ReminderSchedulePrecision.INEXACT_FALLBACK, precision)
+        assertEquals(0, exactCalls)
+        assertEquals(1, inexactCalls)
+    }
+
+    @Test
+    fun exactAlarmSchedulerFallsBackIfAccessIsRevokedAfterPermissionCheck() {
+        var inexactCalls = 0
+
+        val precision = scheduleAlarmWithFallback(
+            useExactAlarm = true,
+            scheduleExact = { throw SecurityException("Exact alarm access was revoked") },
+            scheduleInexact = { inexactCalls++ }
+        )
+
+        assertEquals(ReminderSchedulePrecision.INEXACT_FALLBACK, precision)
+        assertEquals(1, inexactCalls)
+    }
+
+    @Test
     fun disabledOrInvalidHabitReminderIsNotScheduled() {
         val habit = HabitEntity(
             id = 12,
@@ -237,7 +283,7 @@ class ProductivitySystemsTest {
         val next = nextHabitReminder(habit, afterTransitionStart, zone)
 
         org.junit.Assert.assertNotNull(next)
-        val localReminder = java.time.Instant.ofEpochMilli(next!!)
+        val localReminder = java.time.Instant.ofEpochMilli(requireNotNull(next))
             .atZone(zone)
         assertEquals(java.time.LocalDate.of(2026, 3, 29), localReminder.toLocalDate())
         assertEquals(java.time.LocalTime.of(3, 30), localReminder.toLocalTime())
