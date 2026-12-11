@@ -108,3 +108,11 @@ Audit method: source-file and manifest inspection through the GitHub repository.
 - **اصلاح در پیاده‌سازی Stage 1:** Add exact alarm permission detection and `setExactAndAllowWhileIdle`, retain an inexact fallback if access is absent/revoked, request POST_NOTIFICATIONS contextually, handle denied permission, add package-replacement rescheduling, and provide bilingual diagnostics/test notification plus Xiaomi/Redmi/POCO, Samsung, and Huawei/Honor battery guidance.
 - **نیازمند تأیید:** Unit tests and the full CI run must pass before these changes are treated as fixed. OEM-specific battery controls vary by OS version and cannot be guaranteed from Android APIs alone.
 - **CI baseline:** Run [48748797376](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48748797376) passed build/unit-test and emulator jobs; both instrumentation tests passed (2/2). Debug artifact `16503270009` and unsigned Release artifact `16503081008` belong to this exact run.
+
+## 11. Stage 1 CI evidence update — dependency resolution failure (2026-12-11)
+
+- **ثابت‌شده:** On commit `41c13ce334894f232af6e8b44ef635e648b0fd24`, the build/unit-test job passed and both Debug and unsigned Release APK artifacts were uploaded.
+- **ثابت‌شده:** The API 34 emulator job reached the instrumentation Gradle task after the emulator/KVM setup. Gradle then failed during dependency resolution before test execution.
+- **ثابت‌شده:** The job log contains HTTP `429 Too Many Requests` responses from canonical Maven Central (`repo.maven.apache.org`) for multiple transitive artifacts, including Kotlin coroutines, JSpecify, and Kotlin stdlib. This is an external repository rate-limit failure; it is not evidence of an application test failure.
+- **اصلاح اعمال‌شده در تنظیمات Gradle:** Add the same Google-hosted Maven Central mirror already used successfully for plugin resolution as the first dependency repository, retaining Google Maven and canonical Maven Central as fallbacks. No dependency versions or application code are changed by this correction.
+- **نیازمند اجرای مجدد:** A later fully green CI run must demonstrate successful dependency resolution and passing emulator migration instrumentation. Run `48757945290` is failed overall and its APK artifacts are not approved delivery artifacts.
