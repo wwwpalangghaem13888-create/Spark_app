@@ -6,14 +6,14 @@ Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)
 Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist restored verbatim; Gym is Stage 4)
 
 ## Current checkpoint
-- Latest committed documentation correction before this update: `367bc22e7eab2429bcd51714350a76685e1ea49b`. This update is being committed on top of that exact head.
+- Latest workflow commits: `f5ec124` separates build and emulator jobs and adds docs-only path exclusions; `6fbb7ef` corrects the KVM diagnostic newline handling. KSP repository-resolution follow-up: `9576857`.
 - `docs/CHECKLIST.md` now uses only stages 0–7, with Gym at Stage 4. The bottom-navigation requirement is exactly three sections: عادت‌ها، باشگاه، تنظیمات و پروفایل.
 - `docs/PROGRESS.md` and `docs/DECISIONS.md` are present and tracked.
 - Room dependency upgrade commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changes only Room runtime/KTX/compiler coordinates from 2.6.1 to 2.8.5. DB version remains 8; no Entity, DAO, migration, schema, app logic, manifest, or test changed in that commit.
 - Separate earlier feature commit `99747a1acfe9` introduced database version 8 for weekly planning: `TaskPlanEntity`, `DayCapacityEntity`, their DAO operations, and `MIGRATION_7_8` creating `task_plans` and `day_capacities`. That same commit updated the v6→v8 migration test and migration-chain test, and added `WeeklyPlanningPersistenceTest` plus `WeeklyPlanningTest`.
 - Current source inventory remains 42 test annotations across 8 files (40 JVM + 2 instrumentation); no `@Ignore` or `@Disabled` found in the prior inventory.
-- CI run [48739770331](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48739770331) is still running against the obsolete KSP 2.3.15 direct-module override. Unit tests and debug/release assembly passed; emulator migration instrumentation remains in progress. This run cannot validate the current KSP 2.3.14 standard marker setup.
-- CI run [48741241796](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48741241796) was queued against commit `367bc22`. This documentation update will trigger the latest run for the new head; fetch the exact run after the push and use only that run for current toolchain evidence.
+- CI run [48742879389](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48742879389) failed during Gradle plugin resolution: KSP marker `com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin:2.3.14` could not be resolved. Compilation, unit tests, APK assembly, and emulator tests did not run in that attempt; the emulator job was skipped.
+- After three failed KSP resolution approaches (2.3.15 marker, 2.3.15 implementation module, and 2.3.14 marker), the approach changed: add a Google-hosted Maven Central mirror ahead of the canonical repositories, retaining Maven Central and Plugin Portal as fallbacks. Commit `9576857`; validation is pending.
 - No APK is accepted for distribution until a fully green run and artifacts from that exact run are verified.
 - No architecture refactor or new schema change has started; implementation remains gated on a green Stage 0 baseline.
  
@@ -31,14 +31,14 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist 
 - [x] No tests deleted, disabled, or newly ignored in the Room-only commit.
 - [x] Added `docs/CHECKLIST.md`, `docs/PROGRESS.md`, and `docs/DECISIONS.md` in commits `9b63733ffaa3c440424b7973139d01b046348823`, `20843da987d3625c2db4a51e4fd5520ef74c963e`, and `b34f5d008f2ee4d6f4abf484c4ffce9b26e29afb`.
 - [x] Aligned KGP and Compose compiler plugin to stable 2.3.21 in commit `00e266054f612cfa960afb1339b2cbeb62588c94`.
-- [x] Tested direct KSP implementation-module resolution in `settings.gradle.kts`; CI run 48739721643 showed that coordinate also could not be resolved, so the override was removed and KSP was pinned to 2.3.14 with standard marker resolution.
+- [x] Investigated KSP resolution failures across marker and implementation-module approaches. The 2.3.14 marker also failed in run 48742879389; the new mirror-first repository strategy is pending CI validation.
 - [x] Updated toolchain and decision documentation in commits `e4cc850a56a0d21d5f122f539b84eb711918be59`, `5748774c57b1f3f1937cad9d1ce5ffcf0ad4c551`, and this progress update.
 - [x] Added this checklist/progress/decision tracking process.
 
 ## In progress / not yet proven
 - [x] Unit tests passed in CI run 48672811509 (40 JVM tests at the last inventory).
 - [x] Debug and unsigned release APK assembly passed in CI run 48672811509.
-- [ ] Verify standard KSP 2.3.14 plugin marker resolves and the project configures successfully.
+- [ ] Verify KSP 2.3.14 resolves through the newly added Maven Central mirror and Gradle configures successfully.
 - [ ] Verify instrumentation tests pass using pinned Gradle 8.13.
 - [ ] Verify the real v6→v8 Room migration test and data preservation on emulator.
 - [ ] Obtain a fully green CI run and retrieve APK artifacts from that exact run.
@@ -46,7 +46,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist 
 - [ ] User manual APK installation and data-integrity check remains a required gate before final audit documentation.
 
 ## Next actions (resume in this order)
-1. Check CI run triggered by the KSP 2.3.14 / standard plugin-resolution commits.
+1. Check CI run triggered by the Maven Central mirror commit `9576857`; verify the KSP plugin marker and implementation resolve.
 2. If the instrumentation step fails, inspect the exact log and repair the actual cause on `spark-5.0-v2`; do not change protected branches.
 3. If green, confirm both instrumentation tests including v6→v8 migration, all JVM tests, debug/release builds, and exact-run artifacts.
 4. Only then distribute the verified debug APK and unsigned release APK, clearly labelled.
@@ -66,7 +66,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist 
 | 7 — Analytics, backup, localization, QA, delivery | ⏳ Not started | Deterministic calculations, no reward inflation. |
  Non-destructive restore, device QA, final unmerged PR. |
 
-## Stage 1 architecture audit findings
+## Architecture audit findings (baseline inventory)
 - [x] Source tree and current tests inventoried.
 - [x] One-module architecture, current dependency boundaries, Activity/composable DAO leaks, navigation state, and feature-file responsibilities documented in `docs/ARCHITECTURE.md`.
 - [ ] Move subtasks, backup/export, reminder operations, and remaining feature state behind repositories/ViewModels.
@@ -82,18 +82,20 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist 
 - No API key, paid account, or user secret is required for current Stage 0.
 - Manual APK installation/data-integrity confirmation is user-performed; keep it marked pending until the user reports the result.
 - Signing a production release would require user-owned signing credentials. Do not block unsigned CI builds or other work on this.
-- Historical original wording for the previously supplied Stage 0–7 checklist was not available in the retrieved conversation context when this file was authored. This checklist consolidates all recoverable project requirements and must be reconciled with the original text if it becomes available; do not misrepresent this as a verbatim transcript.
+- The user re-supplied and confirmed the complete canonical checklist on 2026-12-11. `docs/CHECKLIST.md` is the authoritative text; its stages 0–7, including Stage 2, were checked against the file.
 
 
 ## Checklist numbering correction (2026-12-11)
-- The user explicitly confirmed the canonical checklist contains stages 0–7 and Gym is Stage 4. The prior appended Stage 8 was an incorrect renumbering and has been removed.
-- Current sequence: 0 baseline; 1 architecture; 2 tasks; 3 habits/calendar; 4 Gym; 5 focus/goals/weekly planning; 6 reminders/notifications/widgets; 7 analytics plus backup/export/localization/QA/delivery.
-- The full verbatim original prompts were not available in the retrieved conversation context. This corrected file retains all recoverable requirements and does not falsely label them a verbatim transcript.
+- Re-read the complete `docs/CHECKLIST.md` after the user's correction. All official stages 0–7 are present, sequential, and correctly numbered.
+- Canonical sequence: 0 preparation and baseline; 1 notifications; 2 structure and appearance; 3 Spark 5.0 core; 4 Gym; 5 settings and profile; 6 testing and delivery; 7 additional features.
+- Stage 2 exists in the exact position between Stage 1 and Stage 3 and contains the complete 18-item UI/design/animation list. No duplicate Stage 2 was added.
+- Gym is Stage 4, not Stage 8. The previous architecture/tasks/habits stage map was incorrect and is superseded.
+- Room 2.8.5 dependency-only commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changed only the three Room dependency coordinates. DB version remains 8; no entities, DAOs, migrations, schema, app logic, manifest, or tests changed in that commit. The pre-existing migration test still requires a green emulator CI run.
 - Room 2.8.5 dependency-only commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changed only the three Room dependency coordinates. DB version remains 8; no entities, DAOs, migrations, schema, app logic, manifest, or tests changed in that commit. The pre-existing migration test still requires a green emulator CI run.
 
 
 ## 2026-12-11 — Official checklist and CI concurrency
-- Replaced `docs/CHECKLIST.md` with the user's supplied official text exactly, preserving its headings, stage numbers (including the absence of Stage 2), wording, and checkbox states. No summaries or merged stages were inserted.
+- Replaced `docs/CHECKLIST.md` with the complete user-supplied official text, preserving all headings and checkbox states. Stage 2 is present and must not be described as absent.
 - Updated workflow concurrency to group by `github.head_ref || github.ref` and `cancel-in-progress: true`. A push to the active branch should cancel an older run in the same branch group and free the runner for the newest commit.
 - The available GitHub connection exposes run/job reads and reruns but no cancel-workflow-run action. Existing runs cannot be manually cancelled through this connection; the new concurrency setting will cancel superseded runs when the new workflow run is queued.
 - Emulator baseline configuration was inspected: Ubuntu 24.04, API 34 Google APIs, x86_64, headless, SwiftShader, no snapshots/audio/boot animation, disabled animations, 900-second boot timeout, 45-minute job timeout. No confirmed KVM root cause is available yet; do not label it fixed without logs.
@@ -106,3 +108,11 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist 
 - Source review of the workflow found no explicit KVM device permission setup. Added a pre-emulator step that prints CPU virtualization flags, checks `/dev/kvm`, applies the emulator-runner documented udev permission rule, and enables TCG fallback only if KVM is still unavailable.
 - The previous workflow set `ANDROID_I_WANT_MY_TCG=yes` unconditionally. This is now applied conditionally only when KVM cannot be used, avoiding accidental preference for software emulation.
 - This is a targeted configuration correction based on the emulator-runner's documented Linux setup. It is not marked fixed until the new run demonstrates KVM access or a successful fallback, emulator boot, and passing migration instrumentation.
+
+
+## 2026-12-11 — CI workflow separation and KSP resolution
+- Workflow commit `f5ec124` adds `paths-ignore` for `docs/**` and `**/*.md` on push and pull requests, keeps branch concurrency with `cancel-in-progress: true`, and splits build/unit tests/APK assembly from the emulator job.
+- The emulator job now has `needs: build`; it will not start if unit tests or APK builds fail. APK artifacts are uploaded by the build job; emulator diagnostics are uploaded by the emulator job.
+- Commit `6fbb7ef` corrected the shell newline expression in the KVM diagnostic.
+- Run `48742879389` failed before compilation because Gradle could not resolve the KSP 2.3.14 plugin marker. The emulator job was skipped; no APK artifact was produced by that run.
+- Following three unsuccessful KSP resolution variants, commit `9576857` adds the Google-hosted Maven Central mirror first in `pluginManagement.repositories`, with Google Maven, canonical Maven Central and Gradle Plugin Portal retained as fallbacks. This changes repository resolution strategy rather than cycling another KSP version. CI evidence is still required.
