@@ -116,3 +116,14 @@ Audit method: source-file and manifest inspection through the GitHub repository.
 - **ثابت‌شده:** The job log contains HTTP `429 Too Many Requests` responses from canonical Maven Central (`repo.maven.apache.org`) for multiple transitive artifacts, including Kotlin coroutines, JSpecify, and Kotlin stdlib. This is an external repository rate-limit failure; it is not evidence of an application test failure.
 - **اصلاح اعمال‌شده در تنظیمات Gradle:** Add the same Google-hosted Maven Central mirror already used successfully for plugin resolution as the first dependency repository, retaining Google Maven and canonical Maven Central as fallbacks. No dependency versions or application code are changed by this correction.
 - **نیازمند اجرای مجدد:** A later fully green CI run must demonstrate successful dependency resolution and passing emulator migration instrumentation. Run `48757945290` is failed overall and its APK artifacts are not approved delivery artifacts.
+
+
+## 12. Stage 1 automated CI validation — green (2026-12-11)
+
+- **ثابت‌شده:** Run [48759477449](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48759477449) completed successfully on commit `0a1bc2dc8205bbbc74999faa48d45605e2cc1eff`. The build job ran `testDebugUnitTest assembleDebug assembleRelease` and reported `BUILD SUCCESSFUL`.
+- **ثابت‌شده:** The emulator job ran `connectedDebugAndroidTest`; both existing instrumentation tests passed (2/2): v6→v8 migration/data preservation and weekly-planning persistence. These tests do not exercise physical-device notification delivery.
+- **ثابت‌شده:** Exact-alarm unit coverage now includes granted access, unavailable access, and SecurityException after the permission check, verifying fallback to inexact scheduling.
+- **ثابت‌شده:** The dependency-resolution mirror-first correction passed in this run; the earlier HTTP 429 failure was not repeated.
+- **محدودیت محیط CI:** `/dev/kvm` remained inaccessible to the runner account after the udev rule. The workflow explicitly selected TCG software emulation. Emulator boot and instrumentation completed; hardware acceleration is not claimed.
+- **Artifacts from this exact green run:** Debug APK `16510947002`; unsigned Release APK `16510906305`; instrumentation diagnostics `16511176799`.
+- **نیازمند تأیید کاربر:** in-place Debug APK installation and existing-data integrity, followed by physical-device notification tests. No CI result proves OEM background delivery behavior.

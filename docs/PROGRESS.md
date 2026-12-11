@@ -6,7 +6,7 @@ Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)
 Current stage: **Stage 1 — notification reliability** (automated Stage 0 CI and stable-signing/action refresh are green; manual APK installation/data-integrity confirmation remains pending; official checklist stages 0–7; Gym is Stage 4)
 
 ## Current checkpoint
-- Latest workflow commits: `f5ec124` separates build and emulator jobs and adds docs-only path exclusions; `6fbb7ef` corrects the KVM diagnostic newline handling. KSP mirror-resolution commit: `9576857`, validated by fully green CI run `48744277961`.
+- Latest source commit: `0a1bc2dc8205bbbc74999faa48d45605e2cc1eff` (`Use Maven Central mirror for dependency resolution`) on `spark-5.0-v2`. Fully green CI run `48759477449` validates this exact commit, including unit tests, Debug/unsigned Release APK builds, and 2/2 emulator instrumentation tests.
 - `docs/CHECKLIST.md` now uses only stages 0–7, with Gym at Stage 4. The bottom-navigation requirement is exactly three sections: عادت‌ها، باشگاه، تنظیمات و پروفایل.
 - `docs/PROGRESS.md` and `docs/DECISIONS.md` are present and tracked.
 - Room dependency upgrade commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changes only Room runtime/KTX/compiler coordinates from 2.6.1 to 2.8.5. DB version remains 8; no Entity, DAO, migration, schema, app logic, manifest, or test changed in that commit.
@@ -47,17 +47,17 @@ Current stage: **Stage 1 — notification reliability** (automated Stage 0 CI an
 
 ## Next actions (resume in this order)
 1. Stage 0 automated baseline and stable-signing/action-refresh CI are green: runs `48744277961` and `48748797376`.
-2. Complete Stage 1 notification fixes, verify all reminder creation paths, and run Unit Test + Emulator CI before calling the stage complete.
-3. Preserve existing habit/focus recurrence and one-shot task reminder behavior. No database schema change is required for this stage.
-4. Keep the manual install/data-integrity check separate. If the stable-signed APK reports a signature mismatch, do not uninstall or clear app data; first establish a safe backup/export path.
-5. After Stage 1 is fully green, proceed to Stage 2 exactly as listed in `docs/CHECKLIST.md`.
+2. Automated Stage 1 validation is green on commit `0a1bc2d`: unit-test task, Debug/unsigned Release APK assembly, and emulator instrumentation all passed. Exact-alarm scheduling tests cover granted access, unavailable access, and access revoked between check and schedule.
+3. Keep the manual install/data-integrity check separate. Install only the Debug APK artifact from green run `48759477449`; if Android reports a signature mismatch, do not uninstall or clear app data. Stop and establish a safe backup/export path first.
+4. After the user confirms the update installed and existing data remains intact, manually test notification permission, test notification, exact-alarm access, habit recurrence, task one-shot behavior, focus reminders, snooze, and reboot/time-change rescheduling. CI migration tests do not prove real-device notification delivery.
+5. Keep Stage 1 open until real-device notification delivery and the manual install/data-integrity gate are confirmed. Only then proceed to Stage 2 exactly as listed in `docs/CHECKLIST.md`.
 6. Update this file after every significant CI/commit checkpoint.
 
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
 |---|---|---|
 | 0 — Preparation and baseline | ⚠️ Automated checks passed; manual install pending | Runs 48744277961 and 48748797376 passed all automated jobs. Manual installation/data integrity remains unverified. Stage 1 started after the user-authorized green CI gate. |
-| 1 — Notifications | 🔄 In progress | Source audit confirmed inexact alarms, immediate permission prompting, missing exact-alarm permission and package-replaced rescheduling, and absent troubleshooting UI. Implement fixes and regression tests; await CI. |
+| 1 — Notifications | 🔄 Automated CI green; device verification pending | Exact/inexact scheduling, contextual permission flow, rescheduling, diagnostics and regression tests implemented. Run `48759477449` passed unit tests/build and 2/2 emulator instrumentation tests. Real-device delivery and manual install/data-integrity checks remain open. |
 | 2 — Structure and appearance | ⏳ Not started | Three-tab navigation, design system, themes and motion. |
 | 3 — Spark 5.0 core | ⏳ Not started | Dashboard, tasks, habits, calendar, goals, focus, XP and analytics. |
 | 4 — Gym | ⏳ Not started | Preserve the existing GYM habit; additive training tracker. |
@@ -148,3 +148,14 @@ Current stage: **Stage 1 — notification reliability** (automated Stage 0 CI an
 - The instrumentation diagnostics artifact from this failed run is `16509390411`. Do not treat either APK from this failed overall run as approved delivery.
 - Corrective action: apply the already validated Google-hosted Maven Central mirror to `dependencyResolutionManagement.repositories`, before `google()` and canonical `mavenCentral()`, matching the mirror-first plugin repository strategy. Keep the official repositories as fallbacks and do not change dependency versions or app behavior.
 - Stage 1 remains active. Unit tests and APK assembly passed on this commit, but emulator migration instrumentation must pass in a later full CI run. Manual APK installation/data-integrity confirmation also remains pending.
+
+
+## 2026-12-11 — Stage 1 automated validation passed
+- Commit: `0a1bc2dc8205bbbc74999faa48d45605e2cc1eff` on `spark-5.0-v2`.
+- CI run [48759477449](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48759477449) completed with overall conclusion `success`; both jobs passed.
+- Build job ran `testDebugUnitTest assembleDebug assembleRelease`; Gradle reported `BUILD SUCCESSFUL`. Debug APK artifact: `16510947002`; unsigned Release APK artifact: `16510906305`.
+- Emulator job ran `connectedDebugAndroidTest`; both tests passed (2/2): `SparkDatabaseMigrationTest.migratesVersionSixWithoutLosingDataAndEnforcesRelations` and `WeeklyPlanningPersistenceTest.assigningAndMovingExistingTaskPersistsAfterReopenWithoutChangingDeadline`. Instrumentation diagnostics artifact: `16511176799`.
+- KVM remained inaccessible to the runner account after the udev permission step, so the workflow used the TCG software fallback. Emulator boot and both instrumentation tests nevertheless completed successfully. Do not claim hardware acceleration was enabled.
+- The Google-hosted Maven Central mirror-first dependency resolution avoided the earlier HTTP 429 failure in this run.
+- Stage 1's automated checks are green. This run's instrumentation tests cover database migration and weekly planning, not actual notification delivery on a physical device.
+- Manual installation of the stable-signed Debug APK, preservation of existing app data, and real-device notification delivery remain pending. Do not uninstall or clear data if Android reports a signature mismatch.
