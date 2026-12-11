@@ -114,7 +114,8 @@
 
 > This is a new, user-confirmed feature scope. It supplements the existing habit named GYM; it does not replace or delete that habit. The initial exercise plan and training data previously supplied by the user should be used as seed content only where the exact values are available and verified. Never invent missing reps, sets, or loads.
 
-- [ ] Add a dedicated Gym destination/section while preserving the existing Home, habit, task, calendar, focus, and settings flows.
+- [ ] Set the bottom navigation to exactly three sections: «عادت‌ها»، «باشگاه»، and «تنظیمات و پروفایل». Keep the existing habit features in «عادت‌ها» and add the independent Gym module in «باشگاه».
+- [ ] Keep tasks, calendar, focus, goals, analytics, backup, and other existing capabilities accessible within the appropriate sections; changing the bottom navigation must not remove or disable them.
 - [ ] Provide editable training plans with training days, exercise ordering, exercise name, target sets/reps, optional notes, and muscle-group grouping.
 - [ ] Seed the initial four-day split from the user's previously supplied plan when recoverable; preserve confirmed exercise/load information and leave unknown values unset rather than guessing.
 - [ ] Provide an in-session workout flow that records each set independently: load, repetitions, completion state, and optional RIR (reps in reserve); support bodyweight/external-load notation where appropriate.

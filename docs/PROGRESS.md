@@ -6,18 +6,17 @@ Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)
 Current stage: **Stage 0 — CI/toolchain/database safety** (Gym is Stage 4; implementation is not started)
 
 ## Current checkpoint
-- Current branch head before this architecture audit commit: `18b2fb96d8114a1a730d92e7b0ca4a5fdb6c4bbc`.
-- CI run [48739770331](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48739770331) is still running against the older `4e730e54` head, which still contains the KSP 2.3.15 direct-module override; its result cannot validate the new 2.3.14 configuration.
-- CI run [48740061316](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48740061316) is queued for the newer `18b2fb96` head using standard KSP 2.3.14 marker resolution. This is the first run relevant to the latest KSP change.
-- Architecture audit completed at source-map level. `docs/ARCHITECTURE.md` now records the one-module structure, current data/presentation boundaries, direct DAO leaks, test inventory, and safe refactor order. Stage 1 remains in progress; no architecture code refactor has been started before Stage 0 is green.
-- Current source test inventory rechecked: 42 `@Test` annotations across 8 files (40 JVM + 2 instrumentation); no `@Ignore` or `@Disabled` found.
-- CI run [48739721643](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48739721643) completed with **failure** on commit `99d7022777568e664349ba37c5af05d50f1b52ba`.
-- The instrumentation script fix worked: CI downloaded and used the repository-pinned Gradle 8.13 wrapper, so the prior Gradle 9.9.3 / AGP internal-API failure is resolved.
-- The run then failed during root build configuration because Gradle could not resolve KSP 2.3.15's direct implementation module. Unit tests, APK builds, and emulator instrumentation were skipped in this run.
-- Corrective change: removed the custom KSP `useModule` mapping and pinned KSP to published stable 2.3.14 using standard plugin marker resolution. Code commits: `dc91c3cf5c326d441931f5add61c41d4fbf5547c` and `d6403cb524df6019864aed1d4f06d093924878fc`; toolchain documentation commit: `aa7e44035f6a510a49c56bc162921d97601d0dba`.
-- New KSP pin is provisional until CI confirms plugin resolution and compilation.
-- No artifact from run 48739721643 exists. No APK is currently accepted for distribution.
-
+- Latest committed documentation correction before this update: `367bc22e7eab2429bcd51714350a76685e1ea49b`. This update is being committed on top of that exact head.
+- `docs/CHECKLIST.md` now uses only stages 0–7, with Gym at Stage 4. The bottom-navigation requirement is exactly three sections: عادت‌ها، باشگاه، تنظیمات و پروفایل.
+- `docs/PROGRESS.md` and `docs/DECISIONS.md` are present and tracked.
+- Room dependency upgrade commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changes only Room runtime/KTX/compiler coordinates from 2.6.1 to 2.8.5. DB version remains 8; no Entity, DAO, migration, schema, app logic, manifest, or test changed in that commit.
+- Separate earlier feature commit `99747a1acfe9` introduced database version 8 for weekly planning: `TaskPlanEntity`, `DayCapacityEntity`, their DAO operations, and `MIGRATION_7_8` creating `task_plans` and `day_capacities`. That same commit updated the v6→v8 migration test and migration-chain test, and added `WeeklyPlanningPersistenceTest` plus `WeeklyPlanningTest`.
+- Current source inventory remains 42 test annotations across 8 files (40 JVM + 2 instrumentation); no `@Ignore` or `@Disabled` found in the prior inventory.
+- CI run [48739770331](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48739770331) is still running against the obsolete KSP 2.3.15 direct-module override. Unit tests and debug/release assembly passed; emulator migration instrumentation remains in progress. This run cannot validate the current KSP 2.3.14 standard marker setup.
+- CI run [48741241796](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48741241796) was queued against commit `367bc22`. This documentation update will trigger the latest run for the new head; fetch the exact run after the push and use only that run for current toolchain evidence.
+- No APK is accepted for distribution until a fully green run and artifacts from that exact run are verified.
+- No architecture refactor or new schema change has started; implementation remains gated on a green Stage 0 baseline.
+ 
 ## Completed work
 - [x] Created/used isolated branch `spark-5.0-v2`; no edits to protected branches.
 - [x] Added official Gradle 8.13 wrapper and checksum validation.
