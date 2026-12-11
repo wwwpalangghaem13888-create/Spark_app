@@ -15,7 +15,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (CI green; manual AP
 - CI run [48742879389](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48742879389) failed during Gradle plugin resolution: KSP marker `com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin:2.3.14` could not be resolved. Compilation, unit tests, APK assembly, and emulator tests did not run in that attempt; the emulator job was skipped.
 - After three failed KSP resolution approaches, commit `9576857` added Google's Maven Central mirror ahead of canonical repositories. CI run `48744277961` resolved KSP 2.3.14 and completed successfully.
 - CI run `48744277961` completed successfully on commit `95768576ddd6e72ddca75b31e523d1ba145b1b55`. Both jobs passed; debug and unsigned release APK artifacts were uploaded from this exact run. Debug artifact ID `16500178541`; release artifact ID `16500337701`; instrumentation diagnostics artifact ID `16500234107`.
-- No architecture refactor or new schema change has started; implementation remains gated on a green Stage 0 baseline.
+- No architecture refactor or new schema change has started. Automated Stage 0 CI is green; implementation remains gated on manual debug-APK installation and data-integrity confirmation.
  
 ## Completed work
 - [x] Created/used isolated branch `spark-5.0-v2`; no edits to protected branches.
@@ -31,7 +31,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (CI green; manual AP
 - [x] No tests deleted, disabled, or newly ignored in the Room-only commit.
 - [x] Added `docs/CHECKLIST.md`, `docs/PROGRESS.md`, and `docs/DECISIONS.md` in commits `9b63733ffaa3c440424b7973139d01b046348823`, `20843da987d3625c2db4a51e4fd5520ef74c963e`, and `b34f5d008f2ee4d6f4abf484c4ffce9b26e29afb`.
 - [x] Aligned KGP and Compose compiler plugin to stable 2.3.21 in commit `00e266054f612cfa960afb1339b2cbeb62588c94`.
-- [x] Investigated KSP resolution failures across marker and implementation-module approaches. The 2.3.14 marker also failed in run 48742879389; the new mirror-first repository strategy is pending CI validation.
+- [x] Investigated KSP resolution failures across marker and implementation-module approaches. The mirror-first strategy was validated by green run `48744277961`.
 - [x] Updated toolchain and decision documentation in commits `e4cc850a56a0d21d5f122f539b84eb711918be59`, `5748774c57b1f3f1937cad9d1ce5ffcf0ad4c551`, and this progress update.
 - [x] Added this checklist/progress/decision tracking process.
 
@@ -42,8 +42,8 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (CI green; manual AP
 - [x] Unit-test Gradle task and debug/release APK assembly succeeded in run `48744277961`.
 - [x] Both instrumentation tests passed using pinned Gradle 8.13: v6→v8 migration/data preservation and weekly-planning persistence (2/2).
 - [x] Fully green CI run `48744277961` verified; debug and unsigned release APK artifacts retrieved from that exact run.
-- [ ] Review compiler/Room/KSP warnings from the successful run.
-- [ ] User manual APK installation and data-integrity check remains a required gate before final audit documentation.
+- [x] Reviewed CI logs and recorded non-blocking compiler/tooling deprecation warnings and Gradle Metaspace pressure below.
+- [ ] User manual debug-APK installation and data-integrity check remains the only user-dependent Stage 0 gate before final audit documentation.
 
 ## Next actions (resume in this order)
 1. CI run `48744277961` is fully green: KSP resolution, JVM unit-test task, debug/release APK builds, and emulator instrumentation all succeeded.
@@ -57,7 +57,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (CI green; manual AP
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
 |---|---|---|
-| 0 — Preparation and baseline | ⚠️ In progress | Toolchain, audit, wrapper, CI and database safety; latest blocker is KSP plugin resolution. |
+| 0 — Preparation and baseline | ⚠️ In progress | Automated CI is green; waiting only for manual debug-APK installation and data-integrity confirmation. |
 | 1 — Notifications | ⏳ Not started | Diagnose missing/delayed notifications before adding features. |
 | 2 — Structure and appearance | ⏳ Not started | Three-tab navigation, design system, themes and motion. |
 | 3 — Spark 5.0 core | ⏳ Not started | Dashboard, tasks, habits, calendar, goals, focus, XP and analytics. |
@@ -90,7 +90,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (CI green; manual AP
 - Canonical sequence: 0 preparation and baseline; 1 notifications; 2 structure and appearance; 3 Spark 5.0 core; 4 Gym; 5 settings and profile; 6 testing and delivery; 7 additional features.
 - Stage 2 exists in the exact position between Stage 1 and Stage 3 and contains the complete 18-item UI/design/animation list. No duplicate Stage 2 was added.
 - Gym is Stage 4, not Stage 8. The previous architecture/tasks/habits stage map was incorrect and is superseded.
-- Room 2.8.5 dependency-only commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changed only the three Room dependency coordinates. DB version remains 8; no entities, DAOs, migrations, schema, app logic, manifest, or tests changed in that commit. The pre-existing migration test still requires a green emulator CI run.
+- Room 2.8.5 dependency-only commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changed only the three Room dependency coordinates. DB version remains 8; no entities, DAOs, migrations, schema, app logic, manifest, or tests changed in that commit. The pre-existing migration test subsequently passed in green emulator CI run `48744277961`.
 - Room 2.8.5 dependency-only commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changed only the three Room dependency coordinates. DB version remains 8; no entities, DAOs, migrations, schema, app logic, manifest, or tests changed in that commit. The pre-existing migration test still requires a green emulator CI run.
 
 
@@ -115,7 +115,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (CI green; manual AP
 - The emulator job now has `needs: build`; it will not start if unit tests or APK builds fail. APK artifacts are uploaded by the build job; emulator diagnostics are uploaded by the emulator job.
 - Commit `6fbb7ef` corrected the shell newline expression in the KVM diagnostic.
 - Run `48742879389` failed before compilation because Gradle could not resolve the KSP 2.3.14 plugin marker. The emulator job was skipped; no APK artifact was produced by that run.
-- Following three unsuccessful KSP resolution variants, commit `9576857` adds the Google-hosted Maven Central mirror first in `pluginManagement.repositories`, with Google Maven, canonical Maven Central and Gradle Plugin Portal retained as fallbacks. This changes repository resolution strategy rather than cycling another KSP version. CI evidence is still required.
+- Following three unsuccessful KSP resolution variants, commit `9576857` adds the Google-hosted Maven Central mirror first in `pluginManagement.repositories`, with Google Maven, canonical Maven Central and Gradle Plugin Portal retained as fallbacks. This changed repository resolution strategy rather than cycling another KSP version; it was validated by green CI run `48744277961`.
 
 
 ## 2026-12-11 — Stage 0 CI baseline passed
