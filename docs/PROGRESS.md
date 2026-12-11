@@ -56,15 +56,14 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (official checklist 
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
 |---|---|---|
-| 0 — Baseline/toolchain/DB/CI | ⚠️ In progress | Room 2.8.5 commit `abec89f...`; KGP/KSP alignment commit `00e2660...`; latest CI run pending verification. Emulator migration and APK artifacts pending. |
-| 1 — Architecture foundations | ⚠️ In progress | Source map and architecture/debt document updated; ViewModel/repository/navigation refactors remain gated on a green Stage 0 baseline. |
-| 2 — Task management | ⏳ Not started | Preserve all existing task capabilities and data. |
-| 3 — Habits and calendar | ⏳ Not started | Preserve local date semantics and streak history. |
-| 4 — Gym training tracker | ⏳ Not started | Preserve the existing GYM habit; additive training module. |
-| 5 — Focus, goals, weekly planning | ⏳ Not started | Preserve process recovery and planning data. |
-| 6 — Reminders, notifications, widgets | ⏳ Not started | Prioritize delayed/missing notification diagnosis. |
-| 7 — Analytics, backup, localization, QA, delivery | ⏳ Not started | Deterministic calculations, no reward inflation. |
- Non-destructive restore, device QA, final unmerged PR. |
+| 0 — Preparation and baseline | ⚠️ In progress | Toolchain, audit, wrapper, CI and database safety; latest blocker is KSP plugin resolution. |
+| 1 — Notifications | ⏳ Not started | Diagnose missing/delayed notifications before adding features. |
+| 2 — Structure and appearance | ⏳ Not started | Three-tab navigation, design system, themes and motion. |
+| 3 — Spark 5.0 core | ⏳ Not started | Dashboard, tasks, habits, calendar, goals, focus, XP and analytics. |
+| 4 — Gym | ⏳ Not started | Preserve the existing GYM habit; additive training tracker. |
+| 5 — Settings and profile | ⏳ Not started | Profile, themes, localization, backup and restore. |
+| 6 — Testing and delivery | ⏳ Not started | Unit/instrumentation tests, green CI, APK and unmerged PR. |
+| 7 — Additional features | ⏳ Not started | Only after stages 0–6 are complete. |
 
 ## Architecture audit findings (baseline inventory)
 - [x] Source tree and current tests inventoried.
