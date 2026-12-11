@@ -2,10 +2,11 @@
 # Run as one executable file inside android-emulator-runner.
 # Keeping shell state in this file avoids the runner executing YAML lines
 # in separate shells (which loses variables such as the Gradle exit status).
+# Always use the repository-pinned Gradle wrapper, never the runner's system Gradle.
 set +e
 mkdir -p app/build/outputs
 adb logcat -c
-gradle connectedDebugAndroidTest --stacktrace --info
+./gradlew connectedDebugAndroidTest --stacktrace --info
 test_status=$?
 adb logcat -d -v threadtime > app/build/outputs/androidTest-logcat.txt 2>&1
 log_status=$?
