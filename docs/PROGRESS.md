@@ -3,7 +3,7 @@
 Last updated: 2026-12-11  
 Working branch: `spark-5.0-v2`  
 Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
-Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved; queued as Stage 8)
+Current stage: **Stage 0 — CI/toolchain/database safety** (Gym is Stage 4; implementation is not started)
 
 ## Current checkpoint
 - Current branch head before this architecture audit commit: `18b2fb96d8114a1a730d92e7b0ca4a5fdb6c4bbc`.
@@ -61,10 +61,11 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved;
 | 1 — Architecture foundations | ⚠️ In progress | Source map and architecture/debt document updated; ViewModel/repository/navigation refactors remain gated on a green Stage 0 baseline. |
 | 2 — Task management | ⏳ Not started | Preserve all existing task capabilities and data. |
 | 3 — Habits and calendar | ⏳ Not started | Preserve local date semantics and streak history. |
-| 4 — Focus, goals, weekly planning | ⏳ Not started | Preserve process recovery and planning data. |
-| 5 — Reminders, notifications, widgets | ⏳ Not started | Prioritize delayed/missing notification diagnosis. |
-| 6 — Analytics and gamification | ⏳ Not started | Deterministic calculations, no reward inflation. |
-| 7 — Backup, export, localization, QA, delivery | ⏳ Not started | Non-destructive restore, device QA, final unmerged PR. |
+| 4 — Gym training tracker | ⏳ Not started | Preserve the existing GYM habit; additive training module. |
+| 5 — Focus, goals, weekly planning | ⏳ Not started | Preserve process recovery and planning data. |
+| 6 — Reminders, notifications, widgets | ⏳ Not started | Prioritize delayed/missing notification diagnosis. |
+| 7 — Analytics, backup, localization, QA, delivery | ⏳ Not started | Deterministic calculations, no reward inflation. |
+ Non-destructive restore, device QA, final unmerged PR. |
 
 ## Stage 1 architecture audit findings
 - [x] Source tree and current tests inventoried.
@@ -75,7 +76,7 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved;
 
 ## Newly approved scope — Gym
 - [x] User confirmed adding a dedicated Gym training tracker as a new independent module; existing GYM habit must remain unchanged.
-- [ ] Implement Stage 8 only after Stage 0 evidence and required foundations permit safe schema changes; do not claim implementation has begun merely because scope is documented.
+- [ ] Implement Stage 4 only after Stages 0–3 and required foundations permit safe schema changes; do not claim implementation has begun merely because scope is documented.
 - [ ] Recover exact initial training plan/load details from accessible prior context before seeding; unknown repetitions/sets remain blank until confirmed.
 
 ## Blockers / user-dependent items
@@ -83,3 +84,10 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved;
 - Manual APK installation/data-integrity confirmation is user-performed; keep it marked pending until the user reports the result.
 - Signing a production release would require user-owned signing credentials. Do not block unsigned CI builds or other work on this.
 - Historical original wording for the previously supplied Stage 0–7 checklist was not available in the retrieved conversation context when this file was authored. This checklist consolidates all recoverable project requirements and must be reconciled with the original text if it becomes available; do not misrepresent this as a verbatim transcript.
+
+
+## Checklist numbering correction (2026-12-11)
+- The user explicitly confirmed the canonical checklist contains stages 0–7 and Gym is Stage 4. The prior appended Stage 8 was an incorrect renumbering and has been removed.
+- Current sequence: 0 baseline; 1 architecture; 2 tasks; 3 habits/calendar; 4 Gym; 5 focus/goals/weekly planning; 6 reminders/notifications/widgets; 7 analytics plus backup/export/localization/QA/delivery.
+- The full verbatim original prompts were not available in the retrieved conversation context. This corrected file retains all recoverable requirements and does not falsely label them a verbatim transcript.
+- Room 2.8.5 dependency-only commit `abec89f40d2cc2fb2995b4855dfb0b9bdc1ad4f2` changed only the three Room dependency coordinates. DB version remains 8; no entities, DAOs, migrations, schema, app logic, manifest, or tests changed in that commit. The pre-existing migration test still requires a green emulator CI run.

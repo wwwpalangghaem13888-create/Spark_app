@@ -1,6 +1,6 @@
 # Spark 5.0 — Golden Checklist (Stages 0–7)
 
-> **Status and provenance:** This is the operational source of truth for work on `spark-5.0-v2`. It consolidates every requirement recoverable from the current project state, the user's explicit instructions in this conversation, the repository's existing feature inventory, and the known amendments. The original verbatim text of the earlier stage-by-stage checklist is not present in the accessible conversation context; therefore this file does not pretend to quote unavailable wording. No requirement below may be silently dropped. If the original checklist text is recovered later, append/merge its exact clauses without weakening any rule.
+> **Status and provenance:** This is the operational source of truth for work on `spark-5.0-v2`. It consolidates every requirement recoverable from the current project state, the user's explicit instructions in this conversation, the repository's existing feature inventory, and the known amendments. The original verbatim stage-by-stage prompt text was not fully recoverable from the accessible conversation archive during this audit. This file therefore preserves all recoverable requirements without claiming to be a verbatim transcript. The user has explicitly confirmed the canonical numbering: stages 0–7 only, with Gym at Stage 4. No Stage 8 exists. If the original prompt text is recovered later, reconcile every clause verbatim without weakening any requirement.
 
 ## Global rules (apply to every stage)
 
@@ -108,7 +108,30 @@
 - [ ] Ensure habit reminders reschedule for the next selected local weekday and do not duplicate.
 - [ ] Test persistence and migration compatibility for every new habit state/field; any DB change must include its migration and migration test in the same commit.
 
-## Stage 4 — Focus, goals, and weekly planning
+
+
+## Stage 4 — Gym training tracker
+
+> This is a new, user-confirmed feature scope. It supplements the existing habit named GYM; it does not replace or delete that habit. The initial exercise plan and training data previously supplied by the user should be used as seed content only where the exact values are available and verified. Never invent missing reps, sets, or loads.
+
+- [ ] Add a dedicated Gym destination/section while preserving the existing Home, habit, task, calendar, focus, and settings flows.
+- [ ] Provide editable training plans with training days, exercise ordering, exercise name, target sets/reps, optional notes, and muscle-group grouping.
+- [ ] Seed the initial four-day split from the user's previously supplied plan when recoverable; preserve confirmed exercise/load information and leave unknown values unset rather than guessing.
+- [ ] Provide an in-session workout flow that records each set independently: load, repetitions, completion state, and optional RIR (reps in reserve); support bodyweight/external-load notation where appropriate.
+- [ ] Persist workout sessions and set records locally in Room; preserve history across app restarts and upgrades.
+- [ ] Add rest timer with start/pause/resume/skip and configurable duration; timer state must not corrupt or duplicate workout records.
+- [ ] Provide exercise history, per-exercise load/repetition trends, personal records, and session summaries derived from persisted sets.
+- [ ] Support editing exercise catalog entries and training plans without rewriting or deleting historical workout records.
+- [ ] Add safe forward-only Room migration(s) and migration tests in the same commit as any schema change. Preserve all existing habit/task/goal/focus/planning data; no destructive fallback.
+- [ ] Add unit tests for set validation, volume/record calculations, progression logic, and date/session boundaries; add Room DAO and migration instrumentation tests.
+- [ ] Ensure Persian RTL, current theme/accent system, accessible controls, large touch targets, and usable small-screen layouts.
+- [ ] Keep Gym data local-first and include it in versioned backup/restore only with validated backward-compatible format changes and merge-only transactional restore.
+- [ ] Verify on emulator and the user's Android device; report Android background timer limitations honestly.
+- [ ] Do not mark this stage complete until CI is green and the Gym workflows are manually verified.
+
+## Stage 4 completion definition
+The Gym stage is complete only when all Stage 4 code, Room migration, tests, backup compatibility, CI evidence, and manual verification requirements above are satisfied. Existing GYM habit remains intact.
+## Stage 5 — Focus, goals, and weekly planning
 
 - [ ] Preserve countdown focus sessions with 25/50/90-minute presets, custom durations, and 5/15-minute breaks.
 - [ ] Preserve stopwatch mode, pause/resume, timestamp-based recovery after backgrounding, and process recreation.
@@ -122,7 +145,7 @@
 - [ ] Prevent double-counting, invalid links, and progress inflation; calculate progress from authoritative persisted records.
 - [ ] Test background/foreground transitions, process death, date rollover, and transactional consistency.
 
-## Stage 5 — Reminders, notifications, and widgets
+## Stage 6 — Reminders, notifications, and widgets
 
 - [ ] Diagnose and fix delayed/missing notifications using reproducible evidence and Android platform behavior.
 - [ ] Preserve Android notifications and the 10-minute snooze action.
@@ -138,7 +161,7 @@
 - [ ] Verify notification permission handling on modern Android versions, exact/inexact alarm behavior, battery optimization restrictions, reboot, timezone changes, and app update behavior.
 - [ ] Never misrepresent Android background execution guarantees; document the closest supported behavior when restrictions apply.
 
-## Stage 6 — Analytics, XP, challenges, and insights
+## Stage 7 — Analytics, XP, challenges, insights, backup, and delivery
 
 - [ ] Preserve interactive report periods of 7, 30, 90, and 365 days.
 - [ ] Preserve habit opportunities, task completions, focus duration, daily activity, and task-category summaries based on local records.
@@ -151,7 +174,7 @@
 - [ ] Ensure analytics are reproducible from stored records and correctly handle date ranges, timezone, empty data, and deleted/archived records.
 - [ ] Test calculation logic independently from UI.
 
-## Stage 7 — Backup, export, localization, quality, and delivery
+### Backup, export, localization, quality, and delivery
 
 - [ ] Preserve versioned JSON backup of habits, habit logs, tasks, subtasks, task history, goals, goal links, focus sessions, reminders, appearance settings, and weekly-planning optional collections.
 - [ ] Preserve validated merge-only restore, preflight validation, transactional writes, and non-destructive conflict behavior.
@@ -177,26 +200,3 @@
 
 ## Completion definition
 A stage is **complete** only when its code/docs are committed to `spark-5.0-v2`, required tests pass in GitHub Actions, the run is green, evidence is linked, and `docs/PROGRESS.md` is updated. A stage with a user-dependent blocker is ⚠️, not complete. A PR is never merged by this workflow.
-
-
-## Stage 8 — Gym training tracker (new approved scope)
-
-> This is a new, user-confirmed feature scope. It supplements the existing habit named GYM; it does not replace or delete that habit. The initial exercise plan and training data previously supplied by the user should be used as seed content only where the exact values are available and verified. Never invent missing reps, sets, or loads.
-
-- [ ] Add a dedicated Gym destination/section while preserving the existing Home, habit, task, calendar, focus, and settings flows.
-- [ ] Provide editable training plans with training days, exercise ordering, exercise name, target sets/reps, optional notes, and muscle-group grouping.
-- [ ] Seed the initial four-day split from the user's previously supplied plan when recoverable; preserve confirmed exercise/load information and leave unknown values unset rather than guessing.
-- [ ] Provide an in-session workout flow that records each set independently: load, repetitions, completion state, and optional RIR (reps in reserve); support bodyweight/external-load notation where appropriate.
-- [ ] Persist workout sessions and set records locally in Room; preserve history across app restarts and upgrades.
-- [ ] Add rest timer with start/pause/resume/skip and configurable duration; timer state must not corrupt or duplicate workout records.
-- [ ] Provide exercise history, per-exercise load/repetition trends, personal records, and session summaries derived from persisted sets.
-- [ ] Support editing exercise catalog entries and training plans without rewriting or deleting historical workout records.
-- [ ] Add safe forward-only Room migration(s) and migration tests in the same commit as any schema change. Preserve all existing habit/task/goal/focus/planning data; no destructive fallback.
-- [ ] Add unit tests for set validation, volume/record calculations, progression logic, and date/session boundaries; add Room DAO and migration instrumentation tests.
-- [ ] Ensure Persian RTL, current theme/accent system, accessible controls, large touch targets, and usable small-screen layouts.
-- [ ] Keep Gym data local-first and include it in versioned backup/restore only with validated backward-compatible format changes and merge-only transactional restore.
-- [ ] Verify on emulator and the user's Android device; report Android background timer limitations honestly.
-- [ ] Do not mark this stage complete until CI is green and the Gym workflows are manually verified.
-
-## Stage 8 completion definition
-The Gym stage is complete only when all Stage 8 code, Room migration, tests, backup compatibility, CI evidence, and manual verification requirements above are satisfied. Existing GYM habit remains intact.
