@@ -77,3 +77,13 @@ Audit method: source-file and manifest inspection through the GitHub repository.
 - This document records source-backed findings from the files inspected and prior test inventory. It is not a complete manual UI audit and does not claim that every existing screen or interaction has been exercised.
 - All suspected causes remain hypotheses until reproduced with logs/tests.
 - No release APK is approved until a fully green GitHub Actions run and artifacts from that exact run are verified, followed by user installation and data-integrity confirmation.
+
+
+## 8. CI workflow updates (2026-12-11)
+
+- **اصلاح اعمال‌شده:** Push و Pull Requestهایی که فقط `docs/**` یا فایل‌های Markdown را تغییر می‌دهند، با `paths-ignore` از اجرای CI مستثنا شده‌اند.
+- **اصلاح اعمال‌شده:** تست‌های واحد و ساخت APK در job با نام `build` اجرا می‌شوند. تست مهاجرت Emulator در job جداگانه با `needs: build` قرار دارد؛ بنابراین در صورت شکست job ساخت، job شبیه‌ساز شروع نمی‌شود.
+- **اصلاح اعمال‌شده:** concurrency همچنان بر اساس شاخه گروه‌بندی می‌شود و `cancel-in-progress: true` دارد.
+- **ثابت‌شده:** Run `48742879389` قبل از کامپایل به‌علت resolve نشدن marker پلاگین KSP نسخه 2.3.14 شکست خورد؛ job ساخت، Unit Test، APK و Emulator در آن اجرا نشدند.
+- **تغییر روش در انتظار اعتبارسنجی:** پس از سه تلاش ناموفق برای resolve کردن KSP، مخزن mirror میزبانی‌شده‌ی Maven Central در ابتدای `pluginManagement.repositories` اضافه شد و Maven Central اصلی و Gradle Plugin Portal به‌عنوان fallback حفظ شدند. تغییر در commit `9576857` است.
+- **وضعیت زمان ثبت این یادداشت:** CI run `48744277961` در حال اجرای job ساخت بود. تا تکمیل همان run، موفقیت resolve شدن KSP، کامپایل، تست‌ها یا تولید APK تأییدشده محسوب نمی‌شود.
