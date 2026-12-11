@@ -81,7 +81,7 @@ jobs:
       - name: Enable KVM and diagnose emulator acceleration
         run: |
           echo "Runner user: $(id)"
-          echo "Virtualization CPU flags: $(grep -Eo 'vmx|svm' /proc/cpuinfo | sort -u | tr '\\n' ' ')"
+          echo "Virtualization CPU flags: $(grep -Eo 'vmx|svm' /proc/cpuinfo | sort -u | tr '\n' ' ')"
           if [ -e /dev/kvm ]; then
             echo "KVM device exists before permission setup:"
             ls -l /dev/kvm
