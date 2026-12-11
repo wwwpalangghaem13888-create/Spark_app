@@ -49,7 +49,7 @@
 - [x] Establish isolated work branch `spark-5.0-v2` from the approved baseline; do not modify protected branches.
 - [x] Preserve `main`, `spark-5.0`, and `spark-5.0-backup`.
 - [x] Add/validate Gradle wrapper and pin its distribution checksum.
-- [x] Align Gradle, AGP, Kotlin, Compose compiler plugin, KSP, and JDK to compatible stable versions.
+- [ ] Align Gradle, AGP, Kotlin, Compose compiler plugin, KSP, and JDK to compatible stable versions and prove the combination with a green CI run.
 - [x] Replace deprecated Kotlin JVM target configuration with `compilerOptions`.
 - [x] Upgrade Room runtime, KTX, and compiler together to Room 2.8.5 in a dedicated commit.
 - [x] Verify Room 2.8.5 minimum API compatibility: Room requires API 23; project minSdk 26 is compatible.
@@ -68,7 +68,7 @@
 ## Stage 1 — Architecture and engineering foundations
 
 - [ ] Analyze the complete project structure and all source/configuration files before changing architecture.
-- [ ] Document current architecture, module boundaries, data flow, dependencies, and known technical debt in `docs/ARCHITECTURE.md`.
+- [x] Document current architecture, module boundaries, data flow, dependencies, and known technical debt in `docs/ARCHITECTURE.md` (initial source inventory and debt map recorded; deeper extraction remains pending).
 - [ ] Gradually separate presentation, domain, and data responsibilities without breaking current screens or stored data.
 - [ ] Complete ViewModel-based state ownership where appropriate; avoid moving business logic into composables.
 - [ ] Establish clear repository/use-case boundaries where they materially improve testability and maintainability.

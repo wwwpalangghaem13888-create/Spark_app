@@ -6,6 +6,11 @@ Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)
 Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved; queued as Stage 8)
 
 ## Current checkpoint
+- Current branch head before this architecture audit commit: `18b2fb96d8114a1a730d92e7b0ca4a5fdb6c4bbc`.
+- CI run [48739770331](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48739770331) is still running against the older `4e730e54` head, which still contains the KSP 2.3.15 direct-module override; its result cannot validate the new 2.3.14 configuration.
+- CI run [48740061316](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48740061316) is queued for the newer `18b2fb96` head using standard KSP 2.3.14 marker resolution. This is the first run relevant to the latest KSP change.
+- Architecture audit completed at source-map level. `docs/ARCHITECTURE.md` now records the one-module structure, current data/presentation boundaries, direct DAO leaks, test inventory, and safe refactor order. Stage 1 remains in progress; no architecture code refactor has been started before Stage 0 is green.
+- Current source test inventory rechecked: 42 `@Test` annotations across 8 files (40 JVM + 2 instrumentation); no `@Ignore` or `@Disabled` found.
 - CI run [48739721643](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/48739721643) completed with **failure** on commit `99d7022777568e664349ba37c5af05d50f1b52ba`.
 - The instrumentation script fix worked: CI downloaded and used the repository-pinned Gradle 8.13 wrapper, so the prior Gradle 9.9.3 / AGP internal-API failure is resolved.
 - The run then failed during root build configuration because Gradle could not resolve KSP 2.3.15's direct implementation module. Unit tests, APK builds, and emulator instrumentation were skipped in this run.
@@ -53,13 +58,20 @@ Current stage: **Stage 0 — CI/toolchain/database safety** (Gym scope approved;
 | Stage | Status | Evidence / next gate |
 |---|---|---|
 | 0 — Baseline/toolchain/DB/CI | ⚠️ In progress | Room 2.8.5 commit `abec89f...`; KGP/KSP alignment commit `00e2660...`; latest CI run pending verification. Emulator migration and APK artifacts pending. |
-| 1 — Architecture foundations | ⏳ Not started | Begin after Stage 0 gate/evidence. |
+| 1 — Architecture foundations | ⚠️ In progress | Source map and architecture/debt document updated; ViewModel/repository/navigation refactors remain gated on a green Stage 0 baseline. |
 | 2 — Task management | ⏳ Not started | Preserve all existing task capabilities and data. |
 | 3 — Habits and calendar | ⏳ Not started | Preserve local date semantics and streak history. |
 | 4 — Focus, goals, weekly planning | ⏳ Not started | Preserve process recovery and planning data. |
 | 5 — Reminders, notifications, widgets | ⏳ Not started | Prioritize delayed/missing notification diagnosis. |
 | 6 — Analytics and gamification | ⏳ Not started | Deterministic calculations, no reward inflation. |
 | 7 — Backup, export, localization, QA, delivery | ⏳ Not started | Non-destructive restore, device QA, final unmerged PR. |
+
+## Stage 1 architecture audit findings
+- [x] Source tree and current tests inventoried.
+- [x] One-module architecture, current dependency boundaries, Activity/composable DAO leaks, navigation state, and feature-file responsibilities documented in `docs/ARCHITECTURE.md`.
+- [ ] Move subtasks, backup/export, reminder operations, and remaining feature state behind repositories/ViewModels.
+- [ ] Add lifecycle/repository tests before each architecture extraction.
+- [ ] Migrate navigation only with back-stack and tab-state tests.
 
 ## Newly approved scope — Gym
 - [x] User confirmed adding a dedicated Gym training tracker as a new independent module; existing GYM habit must remain unchanged.

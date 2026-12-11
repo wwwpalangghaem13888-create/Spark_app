@@ -43,3 +43,41 @@ SparkDestination maps stable route names to the existing bottom-navigation desti
 - Convert all screens to typed navigation and add back-stack/deep-link tests.
 - Add instrumentation tests for database and lifecycle behavior.
 - Run both JVM unit tests and emulator-backed Room migration instrumentation tests in Android CI before considering the database work verified.
+
+
+## Repository implementation map (audited 2026-12-11)
+
+The repository is a single Android application module (`:app`) using Kotlin, Jetpack Compose, Room, coroutines/Flow, and a manual application container. There are no separate Gradle feature/domain/data modules.
+
+| Concern | Current implementation | Observed boundary |
+|---|---|---|
+| Application composition | `MainActivity.kt`, `SparkAppContainer.kt` | `SparkApplication` creates one container and database for the process. |
+| Persistence | `SparkDatabase.kt`, `TaskManagement.kt`, `ProductivitySystems.kt`, `WeeklyPlanning.kt` | Room entities and DAO contracts are colocated with feature/domain logic rather than isolated in a data package. |
+| Repositories | `SparkRepositories.kt`, repository classes in feature files | Task, habit, productivity, and weekly-planning operations have repository facades, but the boundary is incomplete. |
+| UI state | `SparkViewModel.kt` | Task list observation and several task mutations use a ViewModel. Most other feature state remains owned by composables or the Activity root. |
+| Navigation | `SparkNavigation.kt`, `MainActivity.kt` | Typed destination identifiers exist, but the app still uses selected-tab state; a full Navigation Compose back stack is not in place. |
+| Tasks | `TaskScreens.kt`, `TaskManagement.kt` | Task list state is ViewModel-backed; subtasks still receive a DAO and launch persistence work from the composable. |
+| Habits/calendar | `MainActivity.kt`, `CalendarScreen.kt`, `SparkRepositories.kt` | Habit observation is repository-backed; Activity root coordinates reminder side effects and several cross-feature flows. |
+| Goals/focus | `GoalsFocusScreens.kt`, `ProductivitySystems.kt` | Screens call repository operations from composable scopes; timer ticking and completion effects live in the focus composable. |
+| Reminders | `ReminderServices.kt` | AlarmManager + BroadcastReceivers perform reminder and reboot rescheduling; receiver code opens Room through the shared factory. |
+| Backup/export | `SparkBackupManager.kt`, `BackupScreen.kt` | Backup manager performs import/export; screen also reads task/reminder DAO data directly. |
+| Widget | `SparkWidget.kt` | Widget and action receiver use the shared database factory and repository/DAO-level persistence. |
+| Analytics | `ProductivitySystems.kt`, `MainActivity.kt` | Calculations and report data are mixed with persistence/domain declarations; UI aggregation remains at the root. |
+
+## Confirmed architecture debt and safe implementation order
+
+1. **Finish the CI baseline first.** Do not change schema or refactor data flows until the wrapper, KSP, unit tests, APK builds, and emulator migration tests have a green baseline.
+2. **Remove DAO access from presentation.** Add repository methods for archived tasks, subtasks, backup/export reads, and reminder lifecycle operations; screens should not accept Room DAO interfaces.
+3. **Move feature state out of composables.** Introduce dedicated Goals and Focus ViewModels with immutable UI state and one-shot events. Preserve the existing timestamp-based focus-session recovery and reminder semantics.
+4. **Reduce Activity-root orchestration.** Move habit/task reminder scheduling and cross-feature mutations behind application/domain services, then reduce the Activity to collecting state and routing user events.
+5. **Split files by vertical slice.** Extract persistence entities/DAOs, domain rules, and Compose presentation into packages/files in small commits; avoid a risky one-shot rewrite of the 55 KB Activity root.
+6. **Upgrade navigation only with tests.** Typed destinations currently protect route identifiers, but replacing selected-tab state with Navigation Compose must preserve current tab selection, back behavior, and any deep-link expectations.
+7. **Add focused tests before each extraction.** Existing architecture tests cover destination mapping and stable error messages only; add repository/ViewModel lifecycle tests as each boundary is introduced.
+
+## Baseline inventory
+
+- One Gradle Android application module.
+- Eight test source files: six JVM test files and two Android instrumentation test files.
+- Current test annotation inventory: **42 tests** (40 JVM unit tests + 2 instrumentation tests).
+- No `@Ignore` or `@Disabled` annotations were found in those eight test files.
+- This is a source inventory only; passing CI is still required before treating the tests or migration behavior as validated.
