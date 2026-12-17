@@ -17,6 +17,12 @@ import android.widget.NumberPicker
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -26,6 +32,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -233,6 +240,14 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
     val weeklyPlanningRepository = container.weeklyPlanningRepository
     var destination by remember { mutableStateOf(SparkDestination.Dashboard) }
     val tab = destination.tabIndex
+    val section = destination.section
+    var quickNavigationExpanded by remember { mutableStateOf(false) }
+    fun navigateTo(target: SparkDestination) {
+        destination = target
+        quickNavigationExpanded = false
+        weeklyPlannerOpen = false
+        if (target == SparkDestination.Dashboard) date = LocalDate.now()
+    }
     var date by remember { mutableStateOf(LocalDate.now()) }
     var currentDay by remember { mutableStateOf(LocalDate.now()) }
     var editorOpen by remember { mutableStateOf(false) }
@@ -284,26 +299,84 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
     val completedCount = done.intersect(scheduledHabits.map { it.id }.toSet()).size
     val progress = calculateCompletionRate(completedCount, scheduledHabits.size)
     Scaffold(containerColor = Ink, snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { TopAppBar(title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Image(painterResource(R.drawable.spark_logo), contentDescription = "لوگوی Spark", modifier = Modifier.size(42.dp))
-            Column {
-                Text("SPARK", color = VioletLight, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text(
-                    if (notificationDiagnosticsOpen) stringResource(R.string.notification_diagnostics_title)
-                    else if (tab == 1 && weeklyPlannerOpen) "برنامه هفتگی"
-                    else listOf("عادت‌های روزانه", "کارها", "مرور روزها", "گزارش عملکرد", "سطح و دستاوردها", "اهداف", "تمرکز", "پشتیبان‌گیری")[tab],
-                    color = Muted,
-                    fontSize = 12.sp
-                )
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Image(painterResource(R.drawable.spark_logo), contentDescription = "لوگوی Spark", modifier = Modifier.size(38.dp))
+                        Column {
+                            Text("SPARK", color = VioletLight, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                            Text(
+                                when {
+                                    notificationDiagnosticsOpen -> stringResource(R.string.notification_diagnostics_title)
+                                    section == SparkSection.GYM -> stringResource(R.string.gym_title)
+                                    destination == SparkDestination.Backup -> "پشتیبان‌گیری"
+                                    destination == SparkDestination.Achievements -> "تنظیمات و پروفایل"
+                                    weeklyPlannerOpen -> "برنامه هفتگی"
+                                    destination == SparkDestination.Tasks -> "وظایف"
+                                    destination == SparkDestination.Calendar -> "تقویم"
+                                    destination == SparkDestination.Analytics -> "آمار و تحلیل"
+                                    destination == SparkDestination.Goals -> "اهداف"
+                                    destination == SparkDestination.Focus -> "تمرکز"
+                                    else -> "عادت‌های روزانه"
+                                },
+                                color = Muted,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    Box {
+                        IconButton(onClick = { quickNavigationExpanded = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "بخش‌های بیشتر", tint = Muted)
+                        }
+                        DropdownMenu(
+                            expanded = quickNavigationExpanded,
+                            onDismissRequest = { quickNavigationExpanded = false }
+                        ) {
+                            DropdownMenuItem(text = { Text("داشبورد عادت‌ها") }, onClick = { navigateTo(SparkDestination.Dashboard) })
+                            DropdownMenuItem(text = { Text("وظایف") }, onClick = { navigateTo(SparkDestination.Tasks) })
+                            DropdownMenuItem(text = { Text("تقویم") }, onClick = { navigateTo(SparkDestination.Calendar) })
+                            DropdownMenuItem(text = { Text("آمار و تحلیل") }, onClick = { navigateTo(SparkDestination.Analytics) })
+                            DropdownMenuItem(text = { Text("اهداف") }, onClick = { navigateTo(SparkDestination.Goals) })
+                            DropdownMenuItem(text = { Text("تمرکز") }, onClick = { navigateTo(SparkDestination.Focus) })
+                            DropdownMenuItem(text = { Text("تنظیمات و پروفایل") }, onClick = { navigateTo(SparkDestination.Achievements) })
+                            DropdownMenuItem(text = { Text("پشتیبان‌گیری") }, onClick = { navigateTo(SparkDestination.Backup) })
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)
+            )
+        },
+        bottomBar = {
+            NavigationBar(
+                modifier = Modifier.height(76.dp),
+                containerColor = Panel,
+                tonalElevation = 0.dp
+            ) {
+                listOf(
+                    Triple("عادت‌ها", Icons.Default.Home, SparkSection.HABITS),
+                    Triple("باشگاه", Icons.Default.FitnessCenter, SparkSection.GYM),
+                    Triple("پروفایل", Icons.Default.Person, SparkSection.SETTINGS)
+                ).forEach { item ->
+                    NavigationBarItem(
+                        selected = section == item.third,
+                        onClick = { navigateTo(SparkDestination.primary(item.third)) },
+                        icon = { Icon(item.second, contentDescription = item.first) },
+                        label = { Text(item.first, maxLines = 1, fontSize = 11.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = VioletLight,
+                            selectedTextColor = VioletLight,
+                            indicatorColor = PanelAlt,
+                            unselectedIconColor = Muted,
+                            unselectedTextColor = Muted
+                        )
+                    )
+                }
             }
-        } }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink)) },
-        bottomBar = { NavigationBar(containerColor = Panel) {
-            listOf("خانه" to Icons.Default.Home, "کارها" to Icons.Default.Checklist, "تقویم" to Icons.Default.CalendarMonth, "آمار" to Icons.Default.Insights, "پروفایل" to Icons.Default.EmojiEvents, "اهداف" to Icons.Default.Flag, "تمرکز" to Icons.Default.Timer, "پشتیبان" to Icons.Default.Folder).forEachIndexed { i, item ->
-                NavigationBarItem(selected = tab == i, onClick = { destination = SparkDestination.fromTab(i); if (i != 1) weeklyPlannerOpen = false; if (i == 0) date = LocalDate.now() }, icon = { Icon(item.second, item.first) }, label = { Text(item.first) },
-                    colors = NavigationBarItemDefaults.colors(selectedIconColor = Violet, selectedTextColor = Violet, indicatorColor = PanelAlt, unselectedIconColor = Muted, unselectedTextColor = Muted))
-            }
-        } },
-        floatingActionButton = { if (!notificationDiagnosticsOpen && (tab == 0 || tab == 1 || tab == 2)) FloatingActionButton(onClick = {
+        },
+        floatingActionButton = { if (!notificationDiagnosticsOpen && section == SparkSection.HABITS && (tab == 0 || tab == 1 || tab == 2)) FloatingActionButton(onClick = {
             when (tab) {
                 1 -> { editingTask = null; taskEditorOpen = true }
                 2 -> { editingTask = TaskEntity(title = "", dueDate = date.toString()); taskEditorOpen = true }
@@ -314,79 +387,110 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (notificationDiagnosticsOpen) {
                 NotificationTroubleshootingScreen(onBack = { notificationDiagnosticsOpen = false })
-            } else when (tab) {
-                0 -> Dashboard(scheduledHabits, done, progress, streaksByHabit, settings.reducedMotion, tasks, taskHistory, focusSessions,
-                    onToggle = { h, wasDone -> scope.launch { habitRepository.record(HabitLogEntity(habitId = h.id, date = date.toString(), isCompleted = !wasDone)) } },
-                    onEdit = { editing = it; editorOpen = true },
-                    onDelete = { h -> scope.launch {
-                        habitRepository.delete(h.id)
-                        db.productivityDao().deleteRemindersForOwner("HABIT", h.id)
-                    } })
-                1 -> if (weeklyPlannerOpen) WeeklyPlanningScreen(weeklyPlanningRepository, tasks) { weeklyPlannerOpen = false } else Column {
-                    Button(onClick = { weeklyPlannerOpen = true }, modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                        Text("برنامه هفتگی")
-                    }
-                    TaskListScreen(
-                    tasks = tasks,
-                    onToggle = { task, completed -> scope.launch {
-                        recordTaskCompletionAndSyncReminder(context, container.taskRepository, productivityRepository, task.id, completed)
-                    } },
-                    onEdit = { editingTask = it; taskEditorOpen = true },
-                    onArchive = { task -> scope.launch {
-                        if (viewModel.archive(task.id)) {
-                            db.productivityDao().disableRemindersForOwner("TASK", task.id)
-                            SparkWidgetProvider.refreshAll(context)
-                        }
-                    } },
-                    onDelete = { task -> scope.launch {
-                        if (viewModel.deletePermanently(task.id)) {
-                            db.productivityDao().deleteRemindersForOwner("TASK", task.id)
-                            SparkWidgetProvider.refreshAll(context)
-                        }
-                    } },
-                    onDuplicate = { task -> scope.launch { if (viewModel.duplicate(task)) SparkWidgetProvider.refreshAll(context) } },
-                    onRestore = { task -> scope.launch {
-                        if (viewModel.restore(task.id)) {
-                        taskReminderTriggerAt(task, System.currentTimeMillis())?.let { triggerAt ->
-                            db.productivityDao().deleteRemindersForOwner("TASK", task.id)
-                            val reminder = ReminderEntity(ownerType = "TASK", ownerId = task.id, triggerAt = triggerAt)
-                            val reminderId = db.productivityDao().insertReminder(reminder)
-                            ReminderScheduler.schedule(context, reminder.copy(id = reminderId))
-                context.requestReminderAccessIfPossible()
-                        }
-                        SparkWidgetProvider.refreshAll(context)
-                        }
-                    } },
-                    archivedTasks = archivedTasks,
-                    productivityDao = db.productivityDao()
-                    )
-                }
-                2 -> SparkCalendarScreen(
-                    selectedDate = date,
-                    onDateChange = { date = it },
-                    habits = habits,
-                    tasks = tasks,
-                    logs = allLogs,
-                    onToggleHabit = { habit, completed ->
-                        scope.launch {
-                            habitRepository.record(HabitLogEntity(habitId = habit.id, date = date.toString(), isCompleted = completed))
+            } else {
+                AnimatedContent(
+                    targetState = destination,
+                    transitionSpec = {
+                        if (settings.reducedMotion) {
+                            fadeIn(tween(100)) togetherWith fadeOut(tween(100))
+                        } else {
+                            (fadeIn(tween(240, easing = FastOutSlowInEasing)) + slideInHorizontally { it / 14 }) togetherWith
+                                (fadeOut(tween(170)) + slideOutHorizontally { -it / 18 })
                         }
                     },
-                    onToggleTask = { task, completed ->
-                        scope.launch {
-                            recordTaskCompletionAndSyncReminder(context, container.taskRepository, productivityRepository, task.id, completed)
+                    label = "spark-page-transition"
+                ) { target ->
+                    when {
+                        target.section == SparkSection.GYM -> GymScreen(container.gymRepository)
+                        target == SparkDestination.Achievements -> ProgressHub(
+                            todayHabits, allLogs, todayLogs, tasks, taskHistory, settings,
+                            onSettingsChange = { updated -> scope.launch { habitRepository.saveSettings(updated) } },
+                            onOpenNotificationDiagnostics = { notificationDiagnosticsOpen = true }
+                        )
+                        target == SparkDestination.Backup -> BackupScreen(db)
+                        else -> when (target.tabIndex) {
+                            0 -> Dashboard(
+                                scheduledHabits, done, progress, streaksByHabit, settings.reducedMotion, tasks, taskHistory, focusSessions,
+                                onNavigate = { navigateTo(it) },
+                                onToggle = { h, wasDone -> scope.launch { habitRepository.record(HabitLogEntity(habitId = h.id, date = date.toString(), isCompleted = !wasDone)) } },
+                                onEdit = { editing = it; editorOpen = true },
+                                onDelete = { h -> scope.launch {
+                                    habitRepository.delete(h.id)
+                                    db.productivityDao().deleteRemindersForOwner("HABIT", h.id)
+                                } }
+                            )
+                            1 -> if (weeklyPlannerOpen) WeeklyPlanningScreen(weeklyPlanningRepository, tasks) { weeklyPlannerOpen = false } else Column {
+                                Button(onClick = { weeklyPlannerOpen = true }, modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                                    Text("برنامه هفتگی")
+                                }
+                                TaskListScreen(
+                                    tasks = tasks,
+                                    onToggle = { task, completed -> scope.launch {
+                                        recordTaskCompletionAndSyncReminder(context, container.taskRepository, productivityRepository, task.id, completed)
+                                    } },
+                                    onEdit = { editingTask = it; taskEditorOpen = true },
+                                    onArchive = { task -> scope.launch {
+                                        if (viewModel.archive(task.id)) {
+                                            db.productivityDao().disableRemindersForOwner("TASK", task.id)
+                                            SparkWidgetProvider.refreshAll(context)
+                                        }
+                                    } },
+                                    onDelete = { task -> scope.launch {
+                                        if (viewModel.deletePermanently(task.id)) {
+                                            db.productivityDao().deleteRemindersForOwner("TASK", task.id)
+                                            SparkWidgetProvider.refreshAll(context)
+                                        }
+                                    } },
+                                    onDuplicate = { task -> scope.launch { if (viewModel.duplicate(task)) SparkWidgetProvider.refreshAll(context) } },
+                                    onRestore = { task -> scope.launch {
+                                        if (viewModel.restore(task.id)) {
+                                            taskReminderTriggerAt(task, System.currentTimeMillis())?.let { triggerAt ->
+                                                db.productivityDao().deleteRemindersForOwner("TASK", task.id)
+                                                val reminder = ReminderEntity(ownerType = "TASK", ownerId = task.id, triggerAt = triggerAt)
+                                                val reminderId = db.productivityDao().insertReminder(reminder)
+                                                ReminderScheduler.schedule(context, reminder.copy(id = reminderId))
+                                                context.requestReminderAccessIfPossible()
+                                            }
+                                            SparkWidgetProvider.refreshAll(context)
+                                        }
+                                    } },
+                                    archivedTasks = archivedTasks,
+                                    productivityDao = db.productivityDao()
+                                )
+                            }
+                            2 -> SparkCalendarScreen(
+                                selectedDate = date,
+                                onDateChange = { date = it },
+                                habits = habits,
+                                tasks = tasks,
+                                logs = allLogs,
+                                onToggleHabit = { habit, completed ->
+                                    scope.launch {
+                                        habitRepository.record(HabitLogEntity(habitId = habit.id, date = date.toString(), isCompleted = completed))
+                                    }
+                                },
+                                onToggleTask = { task, completed ->
+                                    scope.launch {
+                                        recordTaskCompletionAndSyncReminder(context, container.taskRepository, productivityRepository, task.id, completed)
+                                    }
+                                }
+                            )
+                            3 -> Statistics(habits, allLogs, tasks + archivedTasks, taskHistory, focusSessions)
+                            5 -> GoalsScreen(productivityRepository, tasks, habits)
+                            6 -> FocusScreen(productivityRepository)
+                            else -> Dashboard(
+                                scheduledHabits, done, progress, streaksByHabit, settings.reducedMotion, tasks, taskHistory, focusSessions,
+                                onNavigate = { navigateTo(it) },
+                                onToggle = { h, wasDone -> scope.launch { habitRepository.record(HabitLogEntity(habitId = h.id, date = date.toString(), isCompleted = !wasDone)) } },
+                                onEdit = { editing = it; editorOpen = true },
+                                onDelete = { h -> scope.launch {
+                                    habitRepository.delete(h.id)
+                                    db.productivityDao().deleteRemindersForOwner("HABIT", h.id)
+                                } }
+                            )
                         }
                     }
-                )
-                3 -> Statistics(habits, allLogs, tasks + archivedTasks, taskHistory, focusSessions)
-                4 -> ProgressHub(
-                    todayHabits, allLogs, todayLogs, tasks, taskHistory, settings,
-                    onSettingsChange = { updated -> scope.launch { habitRepository.saveSettings(updated) } },
-                    onOpenNotificationDiagnostics = { notificationDiagnosticsOpen = true }
-                )
-                5 -> GoalsScreen(productivityRepository, tasks, habits)
-                6 -> FocusScreen(productivityRepository)
-                else -> BackupScreen(db)
+                }
             }
         }
     }
