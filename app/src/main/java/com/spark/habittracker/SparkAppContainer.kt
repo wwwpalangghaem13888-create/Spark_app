@@ -15,6 +15,7 @@ class SparkAppContainer(context: Context) {
     val habitRepository: HabitRepository = HabitRepository(database.habitDao())
     val productivityRepository: ProductivityRepository = ProductivityRepository(database.productivityDao())
     val weeklyPlanningRepository: WeeklyPlanningRepository = WeeklyPlanningRepository(database.weeklyPlanningDao())
+    val gymRepository: GymRepository = GymRepository(database.gymDao())
 }
 
 class SparkApplication : android.app.Application() {
