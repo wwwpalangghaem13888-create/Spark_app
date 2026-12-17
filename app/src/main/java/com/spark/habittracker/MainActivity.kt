@@ -354,18 +354,18 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
         },
         bottomBar = {
             NavigationBar(
-                modifier = Modifier.height(68.dp),
+                modifier = Modifier.height(72.dp),
                 containerColor = Panel,
                 tonalElevation = 0.dp
             ) {
                 listOf(
                     Triple("عادت‌ها", Icons.Default.Home, SparkSection.HABITS),
                     Triple("باشگاه", Icons.Default.FitnessCenter, SparkSection.GYM),
-                    Triple("پروفایل", Icons.Default.Person, SparkSection.SETTINGS)
+                    Triple("تنظیمات و پروفایل", Icons.Default.Settings, SparkSection.SETTINGS)
                 ).forEach { item ->
                     val selected = section == item.third
                     val iconScale by animateFloatAsState(
-                        targetValue = if (selected) 1.08f else 1f,
+                        targetValue = if (selected) 1.06f else 1f,
                         animationSpec = tween(180, easing = FastOutSlowInEasing),
                         label = "bottom-nav-icon-scale"
                     )
@@ -373,36 +373,27 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                         selected = selected,
                         onClick = { navigateTo(SparkDestination.primary(item.third)) },
                         icon = {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                                modifier = Modifier.animateContentSize()
-                            ) {
-                                Icon(
-                                    item.second,
-                                    contentDescription = item.first,
-                                    modifier = Modifier.scale(iconScale)
-                                )
-                                AnimatedVisibility(
-                                    visible = selected,
-                                    enter = fadeIn(tween(160)),
-                                    exit = fadeOut(tween(100))
-                                ) {
-                                    Text(
-                                        item.first,
-                                        maxLines = 1,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
+                            Icon(
+                                item.second,
+                                contentDescription = item.first,
+                                modifier = Modifier.scale(iconScale)
+                            )
                         },
-                        label = null,
-                        alwaysShowLabel = false,
+                        label = {
+                            Text(
+                                item.first,
+                                maxLines = 1,
+                                fontSize = 9.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                            )
+                        },
+                        alwaysShowLabel = true,
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = VioletLight,
                             indicatorColor = PanelAlt,
-                            unselectedIconColor = Muted
+                            unselectedIconColor = Muted,
+                            selectedTextColor = VioletLight,
+                            unselectedTextColor = Muted
                         )
                     )
                 }
