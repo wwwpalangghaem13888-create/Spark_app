@@ -18,6 +18,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
@@ -352,7 +354,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
         },
         bottomBar = {
             NavigationBar(
-                modifier = Modifier.height(76.dp),
+                modifier = Modifier.height(68.dp),
                 containerColor = Panel,
                 tonalElevation = 0.dp
             ) {
@@ -361,17 +363,46 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                     Triple("باشگاه", Icons.Default.FitnessCenter, SparkSection.GYM),
                     Triple("پروفایل", Icons.Default.Person, SparkSection.SETTINGS)
                 ).forEach { item ->
+                    val selected = section == item.third
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) 1.08f else 1f,
+                        animationSpec = tween(180, easing = FastOutSlowInEasing),
+                        label = "bottom-nav-icon-scale"
+                    )
                     NavigationBarItem(
-                        selected = section == item.third,
+                        selected = selected,
                         onClick = { navigateTo(SparkDestination.primary(item.third)) },
-                        icon = { Icon(item.second, contentDescription = item.first) },
-                        label = { Text(item.first, maxLines = 1, fontSize = 11.sp) },
+                        icon = {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                                modifier = Modifier.animateContentSize()
+                            ) {
+                                Icon(
+                                    item.second,
+                                    contentDescription = item.first,
+                                    modifier = Modifier.scale(iconScale)
+                                )
+                                AnimatedVisibility(
+                                    visible = selected,
+                                    enter = fadeIn(tween(160)),
+                                    exit = fadeOut(tween(100))
+                                ) {
+                                    Text(
+                                        item.first,
+                                        maxLines = 1,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        },
+                        label = null,
+                        alwaysShowLabel = false,
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = VioletLight,
-                            selectedTextColor = VioletLight,
                             indicatorColor = PanelAlt,
-                            unselectedIconColor = Muted,
-                            unselectedTextColor = Muted
+                            unselectedIconColor = Muted
                         )
                     )
                 }
