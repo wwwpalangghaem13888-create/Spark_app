@@ -166,3 +166,11 @@ Current stage: **Stage 2 — structure and appearance** (the user confirmed on 2
 - Stage 0 and Stage 1 manual gates are therefore recorded as user-confirmed. This is a user report, not a new CI artifact; the existing automated evidence remains Runs 48744277961, 48748797376, and 48759477449.
 - Stages 2, 3, 4, 5, and 6 remain unchecked/not complete in the authoritative checklist and this progress ledger. Stage 7 must not begin until every item in Stages 0–6 is completed and evidenced.
 - No application source code, database schema, APK, or Pull Request was changed as part of recording this confirmation.
+
+
+## 2026-12-18 — Dashboard compile fix and full CI green
+- Latest branch commit: `8098d0f7e307cef40bda91dfc385cee2aa880435` (`Fix dashboard reduced-motion reference`). The prior CI run 445 failed at compile time because Dashboard referenced an out-of-scope `settings.reducedMotion`; the composable already receives `reducedMotion` as a parameter. The call now uses that parameter directly.
+- CI run [50160226194](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50160226194) completed successfully for this exact commit. Both jobs passed: unit tests + Debug/unsigned Release APK builds, and API 34 emulator instrumentation.
+- Emulator evidence: `SparkDatabaseMigrationTest.migratesVersionSixWithoutLosingDataAndEnforcesRelations` and `WeeklyPlanningPersistenceTest.assigningAndMovingExistingTaskPersistsAfterReopenWithoutChangingDeadline` both PASSED (2/2). KVM was inaccessible, so the workflow explicitly used TCG software emulation; hardware acceleration is not claimed.
+- Artifacts from this exact run: Debug APK `17165047726`; unsigned Release APK `17164978087`; instrumentation diagnostics `17165797903`.
+- This green run validates the current source/build/test baseline only. It does not complete the unchecked UI/feature/manual QA requirements in Stages 2–6. Stage 7 remains prohibited. No database schema change was made.
