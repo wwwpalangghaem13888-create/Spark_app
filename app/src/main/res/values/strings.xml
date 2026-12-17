@@ -53,7 +53,7 @@
     <string name="gym_plan_hint">روزهای تمرین و حرکاتت را مدیریت کن.</string>
     <string name="gym_add_workout">افزودن روز تمرین</string>
     <string name="gym_empty_title">هنوز برنامه تمرینی نداری</string>
-    <string name="gym_empty_body">یک برنامه چهارروزه بساز یا روزهای تمرینت را جداگانه اضافه کن.</string>
+    <string name="gym_empty_body">روزهای تمرینت را خودت بساز و حرکات دلخواهت را به هر روز اضافه کن.</string>
     <string name="gym_create_four_day_plan">ساخت برنامه چهارروزه</string>
     <string name="gym_default_chest_arms">سینه و بازو</string>
     <string name="gym_default_legs">پا</string>
