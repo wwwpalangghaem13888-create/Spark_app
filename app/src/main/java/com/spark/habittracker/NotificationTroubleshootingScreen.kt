@@ -48,6 +48,7 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     val notificationsEnabled = notificationPermissionGranted &&
         NotificationManagerCompat.from(context).areNotificationsEnabled()
+    val reminderChannelEnabled = ReminderScheduler.isReminderChannelEnabled(context)
     val exactAlarmsEnabled = ReminderScheduler.canScheduleExactAlarms(context)
     val powerManager = context.getSystemService(android.content.Context.POWER_SERVICE) as PowerManager
     val batteryUnrestricted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
@@ -82,6 +83,11 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
             notificationsEnabled
         )
         NotificationStatusCard(
+            stringResource(R.string.reminder_channel_status_label),
+            stringResource(if (reminderChannelEnabled) R.string.status_enabled else R.string.status_disabled),
+            reminderChannelEnabled
+        )
+        NotificationStatusCard(
             stringResource(R.string.exact_alarm_status_label),
             stringResource(
                 when {
@@ -109,6 +115,16 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text(stringResource(R.string.open_notification_settings)) }
+        OutlinedButton(
+            onClick = {
+                context.startActivity(
+                    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        .putExtra(Settings.EXTRA_CHANNEL_ID, ReminderScheduler.CHANNEL_ID)
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(stringResource(R.string.open_reminder_channel_settings)) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !exactAlarmsEnabled) {
             OutlinedButton(
                 onClick = {
