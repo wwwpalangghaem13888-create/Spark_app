@@ -45,15 +45,16 @@ interface HabitDao {
     suspend fun deleteHabit(id: Long): Int
 }
 
-@Database(entities = [HabitEntity::class, HabitLogEntity::class, UserSettingsEntity::class, TaskEntity::class, TaskSubtaskEntity::class, TaskCompletionEntity::class, GoalEntity::class, GoalTaskLinkEntity::class, GoalHabitLinkEntity::class, FocusSessionEntity::class, ReminderEntity::class, TaskPlanEntity::class, DayCapacityEntity::class], version = 8, exportSchema = false)
+@Database(entities = [HabitEntity::class, HabitLogEntity::class, UserSettingsEntity::class, TaskEntity::class, TaskSubtaskEntity::class, TaskCompletionEntity::class, GoalEntity::class, GoalTaskLinkEntity::class, GoalHabitLinkEntity::class, FocusSessionEntity::class, ReminderEntity::class, TaskPlanEntity::class, DayCapacityEntity::class, GymWorkoutEntity::class, GymExerciseEntity::class, GymSessionEntity::class, GymSetEntity::class], version = 9, exportSchema = false)
 abstract class SparkDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun taskDao(): TaskDao
     abstract fun productivityDao(): ProductivityDao
     abstract fun weeklyPlanningDao(): WeeklyPlanningDao
+    abstract fun gymDao(): GymDao
 
     companion object {
-        const val VERSION = 8
+        const val VERSION = 9
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -370,6 +371,68 @@ abstract class SparkDatabase : RoomDatabase() {
                         updatedAt INTEGER NOT NULL
                     )
                 """)
+            }
+        }
+
+        /** Version 9 adds independent workout plans, session snapshots and set history. */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE gym_workouts (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        dayOfWeek TEXT NOT NULL,
+                        position INTEGER NOT NULL,
+                        createdAt INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL
+                    )
+                """)
+                db.execSQL("CREATE INDEX index_gym_workouts_dayOfWeek_position ON gym_workouts(dayOfWeek, position)")
+                db.execSQL("""
+                    CREATE TABLE gym_exercises (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        workoutId INTEGER NOT NULL,
+                        name TEXT NOT NULL,
+                        muscleGroup TEXT NOT NULL,
+                        position INTEGER NOT NULL,
+                        notes TEXT NOT NULL,
+                        FOREIGN KEY(workoutId) REFERENCES gym_workouts(id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """)
+                db.execSQL("CREATE INDEX index_gym_exercises_workoutId_position ON gym_exercises(workoutId, position)")
+                db.execSQL("""
+                    CREATE TABLE gym_sessions (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        workoutId INTEGER,
+                        workoutName TEXT NOT NULL,
+                        startedAt INTEGER NOT NULL,
+                        endedAt INTEGER,
+                        notes TEXT NOT NULL,
+                        FOREIGN KEY(workoutId) REFERENCES gym_workouts(id)
+                            ON UPDATE NO ACTION ON DELETE SET NULL
+                    )
+                """)
+                db.execSQL("CREATE INDEX index_gym_sessions_startedAt ON gym_sessions(startedAt)")
+                db.execSQL("CREATE INDEX index_gym_sessions_workoutId ON gym_sessions(workoutId)")
+                db.execSQL("""
+                    CREATE TABLE gym_sets (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        sessionId INTEGER NOT NULL,
+                        exerciseName TEXT NOT NULL,
+                        setNumber INTEGER NOT NULL,
+                        weightKg REAL NOT NULL,
+                        reps INTEGER NOT NULL,
+                        rpe REAL,
+                        rir INTEGER,
+                        isWarmup INTEGER NOT NULL,
+                        createdAt INTEGER NOT NULL,
+                        FOREIGN KEY(sessionId) REFERENCES gym_sessions(id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """)
+                db.execSQL("CREATE INDEX index_gym_sets_sessionId_exerciseName_setNumber ON gym_sets(sessionId, exerciseName, setNumber)")
+                db.execSQL("CREATE INDEX index_gym_sets_exerciseName ON gym_sets(exerciseName)")
             }
         }
 
