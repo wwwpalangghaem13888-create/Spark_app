@@ -334,8 +334,8 @@ private fun GymExerciseLogger(
                     color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall)
             }
             currentSets.forEach { set ->
-                Text("\${set.setNumber}.  \${formatGymNumber(set.weightKg)} kg × \${set.reps}" +
-                    (set.rpe?.let { " • RPE \${formatGymNumber(it)}" } ?: "") +
+                Text("${set.setNumber}.  ${formatGymNumber(set.weightKg)} kg × ${set.reps}" +
+                    (set.rpe?.let { " • RPE ${formatGymNumber(it)}" } ?: "") +
                     (set.rir?.let { " • RIR $it" } ?: ""),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -439,5 +439,5 @@ private fun formatGymDate(timestamp: Long): String =
 
 private fun formatGymDuration(startedAt: Long, endedAt: Long): String {
     val minutes = ((endedAt - startedAt) / 60_000L).coerceAtLeast(0)
-    return if (minutes < 60) "$minutes دقیقه" else "\${minutes / 60} ساعت \${minutes % 60} دقیقه"
+    return if (minutes < 60) "$minutes دقیقه" else "${minutes / 60} ساعت ${minutes % 60} دقیقه"
 }
