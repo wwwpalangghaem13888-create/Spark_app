@@ -1,5 +1,6 @@
 package com.spark.habittracker
 
+import android.app.NotificationManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,6 +56,14 @@ class ProductivitySystemsTest {
         assertTrue(shouldUseExactAlarm(apiLevel = 30, canScheduleExactAlarms = false))
         assertFalse(shouldUseExactAlarm(apiLevel = 31, canScheduleExactAlarms = false))
         assertTrue(shouldUseExactAlarm(apiLevel = 31, canScheduleExactAlarms = true))
+    }
+
+    @Test
+    fun blockedOrMissingReminderNotificationChannelIsDetected() {
+        assertTrue(notificationChannelAllowsDisplay(apiLevel = 25, channelImportance = null))
+        assertTrue(notificationChannelAllowsDisplay(apiLevel = 26, channelImportance = NotificationManager.IMPORTANCE_DEFAULT))
+        assertFalse(notificationChannelAllowsDisplay(apiLevel = 26, channelImportance = NotificationManager.IMPORTANCE_NONE))
+        assertFalse(notificationChannelAllowsDisplay(apiLevel = 26, channelImportance = null))
     }
 
     @Test
