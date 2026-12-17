@@ -240,4 +240,5 @@ fun gymSetVolume(set: GymSetEntity): Double = if (set.isWarmup) 0.0 else set.wei
 
 fun estimateGymOneRepMax(weightKg: Double, reps: Int): Double? =
     if (!weightKg.isFinite() || weightKg <= 0.0 || reps !in 1..12) null
+    else if (reps == 1) weightKg
     else weightKg * (1.0 + reps / 30.0)
