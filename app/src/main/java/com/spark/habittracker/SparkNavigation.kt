@@ -27,7 +27,7 @@ enum class SparkDestination(
 
     companion object {
         fun fromTab(index: Int): SparkDestination =
-            entries.firstOrNull { it.tabIndex == index } ?: Dashboard
+            entries.firstOrNull { it.tabIndex == index } ?: Backup
 
         fun fromRoute(route: String): SparkDestination? =
             entries.firstOrNull { it.route == route }
