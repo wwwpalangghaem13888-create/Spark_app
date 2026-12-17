@@ -22,6 +22,7 @@ object SparkBackupManager {
             val tasks = db.taskDao().getAllTasks()
             val productivity = db.productivityDao()
             val planning = db.weeklyPlanningDao()
+            val gym = db.gymDao()
             val result = JSONObject()
                 .put("format", "spark-backup")
                 .put("version", FORMAT_VERSION)
@@ -39,6 +40,10 @@ object SparkBackupManager {
                 .put("reminders", JSONArray().apply { productivity.getAllReminders().forEach { put(it.toJson()) } })
                 .put("taskPlans", JSONArray().apply { planning.getAllPlans().forEach { put(it.toJson()) } })
                 .put("dayCapacities", JSONArray().apply { planning.getAllCapacities().forEach { put(it.toJson()) } })
+                .put("gymWorkouts", JSONArray().apply { gym.getAllWorkouts().forEach { put(it.toJson()) } })
+                .put("gymExercises", JSONArray().apply { gym.getAllExercises().forEach { put(it.toJson()) } })
+                .put("gymSessions", JSONArray().apply { gym.getAllSessions().forEach { put(it.toJson()) } })
+                .put("gymSets", JSONArray().apply { gym.getAllSets().forEach { put(it.toJson()) } })
             db.habitDao().getSettings()?.let { result.put("settings", it.toJson()) }
             result
         }
@@ -77,6 +82,10 @@ object SparkBackupManager {
         val reminders = root.array("reminders").map { it.asObject().toReminder() }
         val taskPlans = root.optionalArray("taskPlans").map { it.asObject().toTaskPlan() }
         val dayCapacities = root.optionalArray("dayCapacities").map { it.asObject().toDayCapacity() }
+        val gymWorkouts = root.optionalArray("gymWorkouts").map { it.asObject().toGymWorkout() }
+        val gymExercises = root.optionalArray("gymExercises").map { it.asObject().toGymExercise() }
+        val gymSessions = root.optionalArray("gymSessions").map { it.asObject().toGymSession() }
+        val gymSets = root.optionalArray("gymSets").map { it.asObject().toGymSet() }
         val settings = if (root.has("settings") && !root.isNull("settings")) root.getJSONObject("settings").toSettings() else null
 
         ensureUniqueIds("habit", habits) { it.id }
@@ -88,6 +97,10 @@ object SparkBackupManager {
         ensureUniqueIds("focus session", sessions) { it.id }
         ensureUniqueIds("reminder", reminders) { it.id }
         ensureUniqueIds("task plan", taskPlans) { it.id }
+        ensureUniqueIds("gym workout", gymWorkouts) { it.id }
+        ensureUniqueIds("gym exercise", gymExercises) { it.id }
+        ensureUniqueIds("gym session", gymSessions) { it.id }
+        ensureUniqueIds("gym set", gymSets) { it.id }
         require(dayCapacities.map { it.date }.distinct().size == dayCapacities.size) { "Duplicate day capacities in backup." }
         require(taskPlans.map { it.taskId to it.plannedDate }.distinct().size == taskPlans.size) { "Duplicate task plans in backup." }
         require(taskLinks.distinct().size == taskLinks.size) { "Duplicate goal-task links in backup." }
@@ -97,6 +110,11 @@ object SparkBackupManager {
         val taskIds = tasks.map { it.id }.toSet()
         val goalIds = goals.map { it.id }.toSet()
         val sessionIds = sessions.map { it.id }.toSet()
+        val gymWorkoutIds = gymWorkouts.map { it.id }.toSet()
+        val gymSessionIds = gymSessions.map { it.id }.toSet()
+        require(gymExercises.all { it.workoutId in gymWorkoutIds }) { "A gym exercise references a missing workout." }
+        require(gymSessions.all { it.workoutId == null || it.workoutId in gymWorkoutIds }) { "A gym session references a missing workout." }
+        require(gymSets.all { it.sessionId in gymSessionIds }) { "A gym set references a missing session." }
         require(taskPlans.all { it.taskId in taskIds }) { "A planned task references a missing task." }
         require(logs.all { it.habitId in habitIds }) { "Habit history references a missing habit." }
         require(subtasks.all { it.taskId in taskIds } && history.all { it.taskId in taskIds }) { "Task history references a missing task." }
@@ -151,6 +169,11 @@ object SparkBackupManager {
                 val current = existingPlansByTaskDay[incoming.taskId to incoming.plannedDate]
                 require(current == null || current == incoming) { "Backup conflicts with an existing task plan." }
             }
+            val gymDao = db.gymDao()
+            ensureNoIdConflicts("gym workout", gymWorkouts, gymDao.getAllWorkouts()) { it.id }
+            ensureNoIdConflicts("gym exercise", gymExercises, gymDao.getAllExercises()) { it.id }
+            ensureNoIdConflicts("gym session", gymSessions, gymDao.getAllSessions()) { it.id }
+            ensureNoIdConflicts("gym set", gymSets, gymDao.getAllSets()) { it.id }
             val existingCapacities = planning.getAllCapacities().associateBy { it.date }
             dayCapacities.forEach { incoming ->
                 val current = existingCapacities[incoming.date]
@@ -172,10 +195,15 @@ object SparkBackupManager {
             productivity.restoreReminders(reminders)
             planning.restorePlans(taskPlans)
             planning.restoreCapacities(dayCapacities)
+            gymDao.restoreWorkouts(gymWorkouts)
+            gymDao.restoreExercises(gymExercises)
+            gymDao.restoreSessions(gymSessions)
+            gymDao.restoreSets(gymSets)
             settings?.let { habitDao.saveSettings(it) }
         }
         return habits.size + logs.size + tasks.size + subtasks.size + history.size +
             goals.size + taskLinks.size + habitLinks.size + sessions.size + reminders.size + taskPlans.size + dayCapacities.size +
+            gymWorkouts.size + gymExercises.size + gymSessions.size + gymSets.size +
             if (settings != null) 1 else 0
     }
     private fun <T> ensureUniqueIds(name: String, items: List<T>, idOf: (T) -> Long) {
@@ -366,6 +394,57 @@ object SparkBackupManager {
         triggerAt = requiredLong("triggerAt"), enabled = optBoolean("enabled", true),
         snoozedUntil = optionalLong("snoozedUntil"), createdAt = requiredLong("createdAt")
     )
+
+
+    private fun GymWorkoutEntity.toJson() = JSONObject()
+        .put("id", id).put("name", name).put("dayOfWeek", dayOfWeek)
+        .put("position", position).put("createdAt", createdAt).put("updatedAt", updatedAt)
+
+    private fun GymExerciseEntity.toJson() = JSONObject()
+        .put("id", id).put("workoutId", workoutId).put("name", name)
+        .put("muscleGroup", muscleGroup).put("position", position).put("notes", notes)
+
+    private fun GymSessionEntity.toJson() = JSONObject()
+        .put("id", id).put("workoutId", workoutId ?: JSONObject.NULL)
+        .put("workoutName", workoutName).put("startedAt", startedAt)
+        .put("endedAt", endedAt ?: JSONObject.NULL).put("notes", notes)
+
+    private fun GymSetEntity.toJson() = JSONObject()
+        .put("id", id).put("sessionId", sessionId).put("exerciseName", exerciseName)
+        .put("setNumber", setNumber).put("weightKg", weightKg).put("reps", reps)
+        .put("rpe", rpe ?: JSONObject.NULL).put("rir", rir ?: JSONObject.NULL)
+        .put("isWarmup", isWarmup).put("createdAt", createdAt)
+
+    private fun JSONObject.toGymWorkout() = GymWorkoutEntity(
+        id = requiredLong("id"), name = requiredString("name"),
+        dayOfWeek = requiredString("dayOfWeek"), position = optInt("position"),
+        createdAt = requiredLong("createdAt"), updatedAt = requiredLong("updatedAt")
+    ).also { require(it.dayOfWeek in GYM_WEEKDAYS) }
+
+    private fun JSONObject.toGymExercise() = GymExerciseEntity(
+        id = requiredLong("id"), workoutId = requiredLong("workoutId"),
+        name = requiredString("name"), muscleGroup = requiredString("muscleGroup"),
+        position = optInt("position"), notes = optString("notes")
+    )
+
+    private fun JSONObject.toGymSession() = GymSessionEntity(
+        id = requiredLong("id"), workoutId = optionalLong("workoutId"),
+        workoutName = requiredString("workoutName"), startedAt = requiredLong("startedAt"),
+        endedAt = optionalLong("endedAt"), notes = optString("notes")
+    ).also { require(it.endedAt == null || it.endedAt >= it.startedAt) }
+
+    private fun JSONObject.toGymSet() = GymSetEntity(
+        id = requiredLong("id"), sessionId = requiredLong("sessionId"),
+        exerciseName = requiredString("exerciseName"), setNumber = getInt("setNumber"),
+        weightKg = getDouble("weightKg"), reps = getInt("reps"),
+        rpe = if (has("rpe") && !isNull("rpe")) getDouble("rpe") else null,
+        rir = if (has("rir") && !isNull("rir")) getInt("rir") else null,
+        isWarmup = optBoolean("isWarmup"), createdAt = requiredLong("createdAt")
+    ).also {
+        require(it.setNumber > 0 && it.weightKg.isFinite() && it.weightKg >= 0.0 && it.reps in 1..100)
+        require(it.rpe == null || (it.rpe.isFinite() && it.rpe in 1.0..10.0))
+        require(it.rir == null || it.rir in 0..10)
+    }
 
     private fun JSONObject.toSettings() = UserSettingsEntity(
         id = optInt("id", 1), theme = optString("theme", "neon"),
