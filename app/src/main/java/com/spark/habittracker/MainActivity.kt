@@ -670,7 +670,7 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
             }
         }
         item { Text("فهرست امروز", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
-        if (habits.isEmpty()) item { EmptyState() } else items(habits, key = { it.id }) { h -> HabitCard(h, h.id in done, streaks[h.id] ?: 0, { onToggle(h, h.id in done) }, { onEdit(h) }, { onDelete(h) }) }
+        if (habits.isEmpty()) item { EmptyState() } else items(habits, key = { it.id }) { h -> HabitCard(h, h.id in done, streaks[h.id] ?: 0, settings.reducedMotion, { onToggle(h, h.id in done) }, { onEdit(h) }, { onDelete(h) }) }
     }
 }
 
@@ -705,11 +705,16 @@ private fun EmptyState() {
 }
 
 @Composable
-private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, toggle: () -> Unit, edit: () -> Unit, delete: () -> Unit) {
+private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, reducedMotion: Boolean, toggle: () -> Unit, edit: () -> Unit, delete: () -> Unit) {
     val palette = LocalSparkPalette.current
     var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(28.dp).clip(CircleShape).background(if (completed) Violet else Color.Transparent).clickable(onClick = toggle), contentAlignment = Alignment.Center) {
+    val checkScale by animateFloatAsState(
+        targetValue = if (completed && !reducedMotion) 1.12f else 1f,
+        animationSpec = tween(if (reducedMotion) 0 else 180, easing = FastOutSlowInEasing),
+        label = "habit-check-bounce"
+    )
+    Row(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(16.dp)).background(Panel).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(28.dp).scale(checkScale).clip(CircleShape).background(if (completed) Violet else Color.Transparent).clickable(onClick = toggle), contentAlignment = Alignment.Center) {
             if (completed) Icon(Icons.Default.Check, null, tint = Ink) else Canvas(Modifier.fillMaxSize()) { drawCircle(palette.muted, style = Stroke(1.5.dp.toPx())) }
         }
         Spacer(Modifier.width(12.dp))
