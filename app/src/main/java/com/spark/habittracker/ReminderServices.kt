@@ -38,6 +38,10 @@ internal fun nextHabitReminder(habit: HabitEntity, afterMillis: Long, zoneId: Zo
 internal fun shouldUseExactAlarm(apiLevel: Int, canScheduleExactAlarms: Boolean): Boolean =
     apiLevel < 31 || canScheduleExactAlarms
 
+internal fun notificationChannelAllowsDisplay(apiLevel: Int, channelImportance: Int?): Boolean =
+    apiLevel < Build.VERSION_CODES.O ||
+        (channelImportance != null && channelImportance != NotificationManager.IMPORTANCE_NONE)
+
 enum class ReminderSchedulePrecision {
     EXACT,
     INEXACT_FALLBACK
@@ -63,13 +67,20 @@ internal fun scheduleAlarmWithFallback(
 object ReminderScheduler {
     const val ACTION_FIRE = "com.spark.habittracker.REMINDER_FIRE"
     const val ACTION_SNOOZE = "com.spark.habittracker.REMINDER_SNOOZE"
-    private const val CHANNEL_ID = "spark_reminders"
+    internal const val CHANNEL_ID = "spark_reminders"
     private const val TEST_NOTIFICATION_ID = 0x53504B
 
     fun canScheduleExactAlarms(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         return alarm.canScheduleExactAlarms()
+    }
+
+    fun isReminderChannelEnabled(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val importance = manager.getNotificationChannel(CHANNEL_ID)?.importance
+        return notificationChannelAllowsDisplay(Build.VERSION.SDK_INT, importance)
     }
 
     fun schedule(context: Context, reminder: ReminderEntity): ReminderSchedulePrecision {
@@ -170,7 +181,8 @@ object ReminderScheduler {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return false
-        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+        return NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+            isReminderChannelEnabled(context)
     }
 }
 
