@@ -3,7 +3,7 @@
 Last updated: 2026-12-11  
 Working branch: `spark-5.0-v2`  
 Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
-Current stage: **Stage 1 — notification reliability** (automated Stage 0 CI and stable-signing/action refresh are green; manual APK installation/data-integrity confirmation remains pending; official checklist stages 0–7; Gym is Stage 4)
+Current stage: **Stage 2 — structure and appearance** (the user confirmed on 2026-12-18 that the previously pending Stage 0 APK installation/data-integrity and Stage 1 real-device notification checks were tested successfully; Stages 2–6 still require implementation and verification before Stage 7)
 
 ## Current checkpoint
 - Latest source commit: `0a1bc2dc8205bbbc74999faa48d45605e2cc1eff` (`Use Maven Central mirror for dependency resolution`) on `spark-5.0-v2`. Fully green CI run `48759477449` validates this exact commit, including unit tests, Debug/unsigned Release APK builds, and 2/2 emulator instrumentation tests.
@@ -56,8 +56,8 @@ Current stage: **Stage 1 — notification reliability** (automated Stage 0 CI an
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
 |---|---|---|
-| 0 — Preparation and baseline | ⚠️ Automated checks passed; manual install pending | Runs 48744277961 and 48748797376 passed all automated jobs. Manual installation/data integrity remains unverified. Stage 1 started after the user-authorized green CI gate. |
-| 1 — Notifications | 🔄 Automated CI green; device verification pending | Exact/inexact scheduling, contextual permission flow, rescheduling, diagnostics and regression tests implemented. Run `48759477449` passed unit tests/build and 2/2 emulator instrumentation tests. Real-device delivery and manual install/data-integrity checks remain open. |
+| 0 — Preparation and baseline | ✅ Automated + user-confirmed manual gate | Runs 48744277961 and 48748797376 passed all automated jobs. On 2026-12-18 the user confirmed the previously pending APK installation/data-integrity check was tested successfully. |
+| 1 — Notifications | ✅ Automated + user-confirmed device verification | Exact/inexact scheduling, contextual permission flow, rescheduling, diagnostics and regression tests implemented. Run `48759477449` passed unit tests/build and 2/2 emulator instrumentation tests. On 2026-12-18 the user confirmed the previously pending real-device notification checks were tested successfully. |
 | 2 — Structure and appearance | ⏳ Not started | Three-tab navigation, design system, themes and motion. |
 | 3 — Spark 5.0 core | ⏳ Not started | Dashboard, tasks, habits, calendar, goals, focus, XP and analytics. |
 | 4 — Gym | ⏳ Not started | Preserve the existing GYM habit; additive training tracker. |
@@ -159,3 +159,10 @@ Current stage: **Stage 1 — notification reliability** (automated Stage 0 CI an
 - The Google-hosted Maven Central mirror-first dependency resolution avoided the earlier HTTP 429 failure in this run.
 - Stage 1's automated checks are green. This run's instrumentation tests cover database migration and weekly planning, not actual notification delivery on a physical device.
 - Manual installation of the stable-signed Debug APK, preservation of existing app data, and real-device notification delivery remain pending. Do not uninstall or clear data if Android reports a signature mismatch.
+
+
+## 2026-12-18 — User confirmation of manual Stage 0/1 gates
+- The user explicitly confirmed that the previously pending manual checks were tested on their device and worked: stable-signed APK installation/data preservation (Stage 0) and real-device notification delivery/behavior (Stage 1).
+- Stage 0 and Stage 1 manual gates are therefore recorded as user-confirmed. This is a user report, not a new CI artifact; the existing automated evidence remains Runs 48744277961, 48748797376, and 48759477449.
+- Stages 2, 3, 4, 5, and 6 remain unchecked/not complete in the authoritative checklist and this progress ledger. Stage 7 must not begin until every item in Stages 0–6 is completed and evidenced.
+- No application source code, database schema, APK, or Pull Request was changed as part of recording this confirmation.
