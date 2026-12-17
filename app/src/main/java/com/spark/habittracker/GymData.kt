@@ -165,15 +165,11 @@ class GymRepository internal constructor(private val dao: GymDao) {
         return dao.insertWorkout(GymWorkoutEntity(name = name.trim(), dayOfWeek = dayOfWeek, position = position))
     }
 
-    suspend fun createStarterPlan() {
+    suspend fun createStarterPlan(workouts: List<Pair<String, String>>) {
         if (dao.getAllWorkouts().isNotEmpty()) return
-        listOf(
-            "SATURDAY" to "سینه و بازو",
-            "MONDAY" to "پا",
-            "TUESDAY" to "پشت",
-            "THURSDAY" to "سرشانه و بازو"
-        ).forEachIndexed { index, (day, name) ->
-            dao.insertWorkout(GymWorkoutEntity(name = name, dayOfWeek = day, position = index))
+        require(workouts.size == 4 && workouts.all { it.first in GYM_WEEKDAYS && it.second.isNotBlank() })
+        workouts.forEachIndexed { index, (day, name) ->
+            dao.insertWorkout(GymWorkoutEntity(name = name.trim(), dayOfWeek = day, position = index))
         }
     }
 
