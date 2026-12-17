@@ -45,12 +45,6 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
     val totalVolume = allSets.sumOf(::gymSetVolume)
     val bestEstimatedMax = allSets.filterNot { it.isWarmup }
         .mapNotNull { estimateGymOneRepMax(it.weightKg, it.reps) }.maxOrNull()
-    val starterPlan = listOf(
-        "SATURDAY" to stringResource(R.string.gym_default_chest_arms),
-        "MONDAY" to stringResource(R.string.gym_default_legs),
-        "TUESDAY" to stringResource(R.string.gym_default_back),
-        "THURSDAY" to stringResource(R.string.gym_default_shoulders_arms)
-    )
 
     if (activeSession != null) {
         GymActiveSession(repository, activeSession, allSets) {
@@ -112,8 +106,8 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                             Icon(Icons.Default.FitnessCenter, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(38.dp))
                             Text(stringResource(R.string.gym_empty_title), fontWeight = FontWeight.Bold)
                             Text(stringResource(R.string.gym_empty_body), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                            Button(onClick = { scope.launch { repository.createStarterPlan(starterPlan) } }) {
-                                Text(stringResource(R.string.gym_create_four_day_plan))
+                            Button(onClick = { addWorkoutOpen = true }) {
+                                Text(stringResource(R.string.gym_add_workout))
                             }
                         }
                     }
@@ -389,7 +383,7 @@ private fun GymWorkoutDialog(onDismiss: () -> Unit, onSave: (String, String) -> 
             Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.gym_workout_name)) }, singleLine = true)
                 Text(stringResource(R.string.gym_day))
-                listOf("SATURDAY", "MONDAY", "TUESDAY", "THURSDAY").forEach { value ->
+                listOf("SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY").forEach { value ->
                     FilterChip(selected = day == value, onClick = { day = value }, label = { Text(gymDayLabel(value)) })
                 }
             }
