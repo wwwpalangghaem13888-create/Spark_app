@@ -609,7 +609,7 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
             }
         }
         item { Text("فهرست امروز", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
-        if (habits.isEmpty()) item { EmptyState() } else items(habits, key = { it.id }) { h -> HabitCard(h, h.id in done, streaks[h.id] ?: 0, settings.reducedMotion, { onToggle(h, h.id in done) }, { onEdit(h) }, { onDelete(h) }) }
+        if (habits.isEmpty()) item { EmptyState() } else items(habits, key = { it.id }) { h -> HabitCard(h, h.id in done, streaks[h.id] ?: 0, reducedMotion, { onToggle(h, h.id in done) }, { onEdit(h) }, { onDelete(h) }) }
     }
 }
 
