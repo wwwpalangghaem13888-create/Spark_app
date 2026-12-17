@@ -172,18 +172,15 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SparkTheme(settings: UserSettingsEntity, content: @Composable () -> Unit) {
-    val accent = when (settings.accent) {
-        "cyan" -> Color(0xFF42DCE8)
-        "lime" -> Color(0xFFC5F36A)
-        "pink" -> Color(0xFFFF75C8)
-        else -> Color(0xFF9A63FF)
-    }
-    val background = when (settings.theme) {
-        "dark" -> Color(0xFF020304)
-        "midnight" -> Color(0xFF050A16)
-        "neon-blue" -> Color(0xarkDestination.Dashboard) }
+private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
+    val context = LocalContext.current
+    val db = container.database
+    val habitRepository = container.habitRepository
+    val productivityRepository = container.productivityRepository
+    val weeklyPlanningRepository = container.weeklyPlanningRepository
+    var destination by remember { mutableStateOf(SparkDestination.Dashboard) }
     val tab = destination.tabIndex
     val section = destination.section
     var quickNavigationExpanded by remember { mutableStateOf(false) }
