@@ -53,7 +53,7 @@
     <string name="gym_plan_hint">Manage training days and exercises.</string>
     <string name="gym_add_workout">Add workout day</string>
     <string name="gym_empty_title">No training plan yet</string>
-    <string name="gym_empty_body">Create a four-day starter plan or add training days individually.</string>
+    <string name="gym_empty_body">Create your own training days and add the exercises you choose.</string>
     <string name="gym_create_four_day_plan">Create four-day plan</string>
     <string name="gym_default_chest_arms">Chest and arms</string>
     <string name="gym_default_legs">Legs</string>
