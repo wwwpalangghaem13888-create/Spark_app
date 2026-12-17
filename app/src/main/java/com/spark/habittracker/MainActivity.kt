@@ -242,18 +242,18 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
     val tab = destination.tabIndex
     val section = destination.section
     var quickNavigationExpanded by remember { mutableStateOf(false) }
-    fun navigateTo(target: SparkDestination) {
-        destination = target
-        quickNavigationExpanded = false
-        weeklyPlannerOpen = false
-        if (target == SparkDestination.Dashboard) date = LocalDate.now()
-    }
     var date by remember { mutableStateOf(LocalDate.now()) }
     var currentDay by remember { mutableStateOf(LocalDate.now()) }
     var editorOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<HabitEntity?>(null) }
     var taskEditorOpen by remember { mutableStateOf(false) }
     var weeklyPlannerOpen by remember { mutableStateOf(false) }
+    fun navigateTo(target: SparkDestination) {
+        destination = target
+        quickNavigationExpanded = false
+        weeklyPlannerOpen = false
+        if (target == SparkDestination.Dashboard) date = LocalDate.now()
+    }
     var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
     var notificationDiagnosticsOpen by remember { mutableStateOf(false) }
     val taskState by viewModel.tasks.collectAsState()
@@ -562,7 +562,7 @@ private suspend fun recordTaskCompletionAndSyncReminder(
 }
 
 @Composable
-private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Float, streaks: Map<Long, Int>, reducedMotion: Boolean, tasks: List<TaskEntity>, taskHistory: List<TaskCompletionEntity>, focusSessions: List<FocusSessionEntity>, onToggle: (HabitEntity, Boolean) -> Unit, onEdit: (HabitEntity) -> Unit, onDelete: (HabitEntity) -> Unit) {
+private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Float, streaks: Map<Long, Int>, reducedMotion: Boolean, tasks: List<TaskEntity>, taskHistory: List<TaskCompletionEntity>, focusSessions: List<FocusSessionEntity>, onNavigate: (SparkDestination) -> Unit, onToggle: (HabitEntity, Boolean) -> Unit, onEdit: (HabitEntity) -> Unit, onDelete: (HabitEntity) -> Unit) {
     val today = LocalDate.now()
     val tasksDueToday = tasks.filter { it.dueDate == today.toString() }
     val completedTasksToday = countUniqueTaskRewards(taskHistory, today) -
@@ -618,6 +618,25 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
                 Metric("تمرکز", focusMinutesToday.toString() + " دقیقه", Modifier.weight(1f))
             }
         }
+        item { Text("دسترسی سریع", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickActionCard("وظایف", Icons.Default.Checklist, Modifier.weight(1f)) { onNavigate(SparkDestination.Tasks) }
+                QuickActionCard("تقویم", Icons.Default.CalendarMonth, Modifier.weight(1f)) { onNavigate(SparkDestination.Calendar) }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickActionCard("آمار و تحلیل", Icons.Default.Insights, Modifier.weight(1f)) { onNavigate(SparkDestination.Analytics) }
+                QuickActionCard("اهداف", Icons.Default.Flag, Modifier.weight(1f)) { onNavigate(SparkDestination.Goals) }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickActionCard("تمرکز", Icons.Default.Timer, Modifier.weight(1f)) { onNavigate(SparkDestination.Focus) }
+                QuickActionCard("برنامه هفتگی", Icons.Default.CalendarViewWeek, Modifier.weight(1f)) { onNavigate(SparkDestination.Tasks) }
+            }
+        }
         item { Text("کارهای پیش رو", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
         if (tasksDueToday.isEmpty()) item { Text("برای امروز کاری زمان‌بندی نشده است.", color = Muted, fontSize = 12.sp) }
         else items(tasksDueToday.take(3), key = { "task-" + it.id }) { task ->
@@ -634,8 +653,22 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
 
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(Panel).padding(13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = Cyan, fontSize = 21.sp, fontWeight = FontWeight.Bold); Text(label, color = Muted, fontSize = 11.sp)
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(Panel).animateContentSize().padding(13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, color = Cyan, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun QuickActionCard(label: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel)
+            .clickable(onClick = onClick).padding(horizontal = 13.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = VioletLight, modifier = Modifier.size(20.dp))
+        Text(label, color = White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
     }
 }
 
