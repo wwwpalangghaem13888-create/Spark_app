@@ -665,7 +665,7 @@ private fun QuickActionCard(label: String, icon: ImageVector, modifier: Modifier
 @Composable
 private fun EmptyState() {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp18)).background(Panel).padding(SparkDimensions.dp26), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Default.CheckCircle, null, tint = Violet, modifier = Modifier.size(SparkDimensions.dp34))
+        Image(painter = painterResource(R.drawable.spark_empty_state), contentDescription = stringResource(R.string.empty_state_illustration_description), modifier = Modifier.size(SparkDimensions.dp116))
         Text("هنوز عادتی ثبت نشده", color = White, fontWeight = FontWeight.Bold)
         Text("با دکمه + اولین عادتت را بساز.", color = Muted, fontSize = SparkDimensions.sp12)
     }
@@ -864,7 +864,7 @@ private fun ProgressHub(
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp22)).background(Brush.linearGradient(listOf(Color(0xFF251744), Panel, Color(0xFF111020)))).padding(SparkDimensions.dp20)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp22)).background(Brush.linearGradient(listOf(LocalSparkPalette.current.cardGradientStart, Panel, LocalSparkPalette.current.cardGradientEnd))).padding(SparkDimensions.dp20)) {
                 Text("SPARK LEVEL", color = VioletLight, fontWeight = FontWeight.Black, letterSpacing = SparkDimensions.sp2)
                 Spacer(Modifier.height(SparkDimensions.dp6))
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -1052,7 +1052,7 @@ private fun HabitEditor(
                                     containerColor = Color.Transparent,
                                     labelColor = Muted,
                                     selectedContainerColor = LocalSparkPalette.current.accent,
-                                    selectedLabelColor = Color.White
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
                                 ),
                                 border = BorderStroke(
                                     SparkDimensions.dp1,
@@ -1168,7 +1168,7 @@ private fun HabitEditor(
                     Text(
                         String.format(Locale.ROOT, "%02d:%02d", draftHour, draftMinute),
                         modifier = Modifier.fillMaxWidth(),
-                        color = Color(0xFF64B5F6),
+                        color = LocalSparkPalette.current.secondary,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         fontSize = SparkDimensions.sp22,
                         fontWeight = FontWeight.Bold
