@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -366,12 +367,27 @@ private fun GymActiveSession(repository: GymRepository, session: GymSessionEntit
                         label = { Text(seconds.toString() + "s") })
                 }
             }
-            AnimatedVisibility(remainingRest > 0) {
-                Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(remainingRest.toString() + "s", style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator(progress = (remainingRest.toFloat() / restSeconds.coerceAtLeast(1)).coerceIn(0f, 1f),
-                        modifier = Modifier.fillMaxWidth())
+            AnimatedVisibility(remainingRest > 0, enter = fadeIn() + slideInVertically { -it / 3 },
+                exit = fadeOut() + slideOutVertically { -it / 3 }) {
+                Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("%02d:%02d".format(remainingRest / 60, remainingRest % 60),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            restUntilEpochMillis = 0L
+                            now = System.currentTimeMillis()
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }) {
+                            Icon(Icons.Default.Close, null)
+                            Spacer(Modifier.size(4.dp))
+                            Text("لغو تایمر")
+                        }
+                    }
+                    LinearProgressIndicator(
+                        progress = (remainingRest.toFloat() / restSeconds.coerceAtLeast(1)).coerceIn(0f, 1f),
+                        modifier = Modifier.fillMaxWidth(), strokeCap = StrokeCap.Round)
                 }
             }
         }
@@ -410,6 +426,7 @@ private fun GymExerciseLogger(
     var reps by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
     var rpe by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
     var rir by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
     val previousBest = previousSets.filterNot { it.isWarmup }.maxOfOrNull { it.weightKg }
     Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -419,18 +436,33 @@ private fun GymExerciseLogger(
                     Text(exercise.name, fontWeight = FontWeight.Bold)
                     Text(exercise.muscleGroup, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(currentSets.size.toString() + " " + stringResource(R.string.gym_sets),
-                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(currentSets.size.toString() + " " + stringResource(R.string.gym_sets),
+                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold)
+                    Text(formatGymNumber(currentSets.sumOf(::gymSetVolume)) + " kg",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                }
             }
             previousBest?.let {
                 Text(stringResource(R.string.gym_previous_best) + ": " + formatGymNumber(it) + " kg",
                     color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall)
             }
-            currentSets.forEach { set ->
-                Text("${set.setNumber}.  ${formatGymNumber(set.weightKg)} kg × ${set.reps}" +
-                    (set.rpe?.let { " • RPE ${formatGymNumber(it)}" } ?: "") +
-                    (set.rir?.let { " • RIR $it" } ?: ""),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (currentSets.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    currentSets.forEach { set ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("#${set.setNumber}", modifier = Modifier.width(34.dp),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold)
+                            Text("${formatGymNumber(set.weightKg)} kg × ${set.reps}",
+                                modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                            Text(listOfNotNull(set.rpe?.let { "RPE ${formatGymNumber(it)}" },
+                                set.rir?.let { "RIR $it" }).joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(weight, { weight = it.filter { ch -> ch.isDigit() || ch == '.' } },
@@ -454,19 +486,32 @@ private fun GymExerciseLogger(
                     val parsedReps = reps.toIntOrNull()
                     val parsedRpe = rpe.toDoubleOrNull()
                     val parsedRir = rir.toIntOrNull()
-                    if (parsedWeight != null && parsedReps != null &&
-                        (rpe.isBlank() || parsedRpe != null) && (rir.isBlank() || parsedRir != null)) {
+                    if (!saving && parsedWeight != null && parsedWeight.isFinite() && parsedWeight >= 0.0 &&
+                        parsedReps != null && parsedReps in 1..100 &&
+                        (rpe.isBlank() || parsedRpe?.let { it.isFinite() && it in 1.0..10.0 } == true) &&
+                        (rir.isBlank() || parsedRir?.let { it in 0..10 } == true)) {
+                        saving = true
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        scope.launch { onAddSet(parsedWeight, parsedReps, parsedRpe, parsedRir) }
-                        weight = ""; reps = ""; rpe = ""; rir = ""
+                        scope.launch {
+                            try {
+                                onAddSet(parsedWeight, parsedReps, parsedRpe, parsedRir)
+                                weight = ""; reps = ""; rpe = ""; rir = ""
+                            } finally {
+                                saving = false
+                            }
+                        }
                     }
                 },
-                enabled = weight.toDoubleOrNull()?.let { it >= 0.0 } == true && reps.toIntOrNull()?.let { it in 1..100 } == true,
+                enabled = !saving &&
+                    weight.toDoubleOrNull()?.let { it.isFinite() && it >= 0.0 } == true &&
+                    reps.toIntOrNull()?.let { it in 1..100 } == true &&
+                    (rpe.isBlank() || rpe.toDoubleOrNull()?.let { it.isFinite() && it in 1.0..10.0 } == true) &&
+                    (rir.isBlank() || rir.toIntOrNull()?.let { it in 0..10 } == true),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.Add, null)
                 Spacer(Modifier.size(5.dp))
-                Text(stringResource(R.string.gym_add_set))
+                Text(if (saving) "در حال ثبت..." else stringResource(R.string.gym_add_set))
             }
         }
     }
