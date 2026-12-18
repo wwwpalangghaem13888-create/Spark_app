@@ -88,4 +88,6 @@
     <string name="gym_day_wednesday">Wednesday</string>
     <string name="gym_day_thursday">Thursday</string>
     <string name="gym_day_friday">Friday</string>
+    <string name="gym_duration_minutes">%1$d min</string>
+    <string name="gym_duration_hours_minutes">%1$d hr %2$d min</string>
 </resources>
