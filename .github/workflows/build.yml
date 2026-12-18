@@ -45,7 +45,7 @@ jobs:
         run: ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
 
       - name: Upload Room schema snapshots
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v6
         with:
           name: Spark-room-schemas
