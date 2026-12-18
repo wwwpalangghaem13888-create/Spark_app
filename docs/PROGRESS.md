@@ -204,3 +204,12 @@ Current stage: **Stage 2 — structure and appearance** (the user confirmed on 2
 - Source commit: `db1952aa154dd2374e8d1f64abc245c780573f63`. Resource commits: `692a8abb20c43812798684d4d67bad6cfbfcc136` (Persian) and `b8860fad7545d56728b6d75712315da610b86482` (English).
 - CI run [50247960338](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50247960338), run 450, is in progress for the exact source commit. The earlier resource-only run 449 was cancelled by the subsequent push; it is not treated as a test result.
 - No database, migration, backup format, tests, protected branches, or PR merge state changed. Stage 2 remains incomplete; Stage 7 remains prohibited until all Stage 0–6 checklist items are evidenced.
+
+
+## 2026-12-18 — Reminder test coverage and primary navigation refinement
+- CI run [50373971557](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50373971557), run 451, completed successfully for exact commit `dcc47322d533a167dabe8e62093d73c0f5768217`. Both jobs passed: unit tests + Debug/unsigned Release APK builds, and database migration instrumentation tests on the API 34 emulator.
+- Exact-run artifacts: Debug APK `17261931551`; unsigned Release APK `17261767424`; instrumentation diagnostics `17261059314`.
+- Added eight unit tests for reminder weekday scheduling, disabled/invalid reminders, exact-alarm policy, exact-alarm fallback after `SecurityException`, exact scheduling success, and disabled notification channels. These are covered by run 451; no database schema or migration changed in this commit.
+- Continued Stage 2 with localized primary navigation labels in Persian and English, replacing the three hard-coded labels with string resources and increasing label text from 9sp to 11sp. Source commit: `69434c803e241e8eb7f0ba08f0f24452323e81d9`; resource commits: `5d7928fc5f9edc0c6daac0b99a50a7e181982e35` and `8ee1777d722dc10674118364b0725930b4428a4f`.
+- The navigation source commit is newer than run 451 and its CI result is not yet available at the time of this entry. Do not treat run 451 as validation of the navigation change. Stage 2 remains incomplete; Stage 7 remains prohibited.
+- Current database source declares Room version 9 with `exportSchema = false`. The checklist's first database requirement specifies an initial version-8-only export-schema change. This mismatch needs a dedicated history/schema audit before any database edits; do not silently rewrite version history or change the current version.
