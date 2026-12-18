@@ -73,7 +73,7 @@ fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, hab
                 ) + repository.completedLinkedHabits(goal.id, startDate.toString(), endDate.toString())
             }
             val progress = goalProgressRatio(completed, goal.targetValue)
-            Card(modifier = Modifier.animateContentSize().animateItem(
+            Card(modifier = Modifier.animateContentSize(tween(SparkMotion.standardMillis)).animateItem(
                 fadeInSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null,
                 placementSpec = if (motionEnabled) tween(SparkMotion.standardMillis) else null,
                 fadeOutSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null

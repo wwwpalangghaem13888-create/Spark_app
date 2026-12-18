@@ -171,7 +171,7 @@ private fun TaskCard(
     var confirmDelete by remember { mutableStateOf(false) }
     val overdue = taskIsOverdue(task, LocalDate.now())
     Row(
-        Modifier.fillMaxWidth().animateContentSize().padding(SparkDimensions.dp2),
+        Modifier.fillMaxWidth().animateContentSize(tween(SparkMotion.standardMillis)).padding(SparkDimensions.dp2),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onToggle) {

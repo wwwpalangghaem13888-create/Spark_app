@@ -207,7 +207,7 @@ private fun GymSummaryMetric(label: String, value: String, modifier: Modifier = 
 @Composable
 private fun GymWorkoutCard(workout: GymWorkoutEntity, repository: GymRepository, onAddExercise: () -> Unit, onStart: () -> Unit) {
     val exercises by repository.observeExercises(workout.id).collectAsState(initial = emptyList())
-    Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = SparkCorners.hero,
+    Card(modifier = Modifier.fillMaxWidth().animateContentSize(tween(SparkMotion.standardMillis)), shape = SparkCorners.hero,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp11)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -349,7 +349,7 @@ private fun GymExerciseLogger(
     var rir by remember(exercise.id, sessionId) { mutableStateOf("") }
     val previousBest = previousSets.filterNot { it.isWarmup }.maxOfOrNull { it.weightKg }
     var showRecordCelebration by remember(exercise.id, sessionId) { mutableStateOf(false) }
-    Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = SparkCorners.large,
+    Card(modifier = Modifier.fillMaxWidth().animateContentSize(tween(SparkMotion.standardMillis)), shape = SparkCorners.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp15), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

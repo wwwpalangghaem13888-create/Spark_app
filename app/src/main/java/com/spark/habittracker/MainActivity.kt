@@ -371,8 +371,8 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                         if (!motionEnabled) {
                             fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                         } else {
-                            (fadeIn(tween(SparkMotion.standardMillis, easing = FastOutSlowInEasing)) + slideInHorizontally { it / 14 }) togetherWith
-                                (fadeOut(tween(SparkMotion.fastMillis)) + slideOutHorizontally { -it / 18 })
+                            (fadeIn(tween(SparkMotion.standardMillis, easing = FastOutSlowInEasing)) + slideInHorizontally(animationSpec = tween(SparkMotion.standardMillis)) { it / 14 }) togetherWith
+                                (fadeOut(tween(SparkMotion.fastMillis)) + slideOutHorizontally(animationSpec = tween(SparkMotion.fastMillis)) { -it / 18 })
                         }
                     },
                     label = "spark-page-transition"
@@ -648,7 +648,7 @@ private fun Metric(label: String, value: String, modifier: Modifier) {
         transitionSpec = { if (motionEnabled) fadeIn(tween(SparkMotion.fastMillis)) togetherWith fadeOut(tween(SparkMotion.fastMillis)) else fadeIn(tween(0)) togetherWith fadeOut(tween(0)) },
         label = "metric-value"
     ) { animatedValue ->
-    Column(modifier.shadow(SparkElevation.card, SparkCorners.medium).clip(SparkCorners.medium).background(Panel).animateContentSize().padding(SparkDimensions.dp13), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.shadow(SparkElevation.card, SparkCorners.medium).clip(SparkCorners.medium).background(Panel).animateContentSize(tween(SparkMotion.standardMillis)).padding(SparkDimensions.dp13), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(animatedValue, color = Cyan, fontSize = SparkDimensions.sp21, fontWeight = FontWeight.Bold)
         Text(label, color = Muted, fontSize = SparkDimensions.sp11)
     }
@@ -691,7 +691,7 @@ private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, reducedMo
         animationSpec = tween(if (reducedMotion) 0 else 180, easing = FastOutSlowInEasing),
         label = "habit-check-bounce"
     )
-    Row(Modifier.fillMaxWidth().animateContentSize().clip(SparkCorners.medium).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().animateContentSize(tween(SparkMotion.standardMillis)).clip(SparkCorners.medium).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(SparkDimensions.dp28).scale(checkScale).clip(CircleShape).background(if (completed) Violet else Color.Transparent).clickable { haptic.performHapticFeedback(HapticFeedbackType.LongPress); toggle() }, contentAlignment = Alignment.Center) {
             if (completed) Icon(Icons.Default.Check, null, tint = Ink) else Canvas(Modifier.fillMaxSize()) { drawCircle(palette.muted, style = Stroke(SparkDimensions.dp1_5.toPx())) }
         }
