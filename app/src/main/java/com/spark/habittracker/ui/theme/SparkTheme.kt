@@ -1,5 +1,7 @@
 package com.spark.habittracker.ui.theme
 
+import android.animation.ValueAnimator
+
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -123,6 +125,8 @@ data class SparkPalette(
     val progressTrack: Color
 )
 
+val LocalSparkMotionEnabled = compositionLocalOf { true }
+
 val LocalSparkPalette = compositionLocalOf {
     SparkPalette(
         background = Color(0xFF090716),
@@ -217,7 +221,11 @@ fun SparkTheme(settings: UserSettingsEntity, content: @Composable () -> Unit) {
         large = SparkCorners.large,
         extraLarge = SparkCorners.extraLarge
     )
-    CompositionLocalProvider(LocalSparkPalette provides palette, LocalLayoutDirection provides layoutDirection) {
+    CompositionLocalProvider(
+        LocalSparkPalette provides palette,
+        LocalSparkMotionEnabled provides (!settings.reducedMotion && ValueAnimator.areAnimatorsEnabled()),
+        LocalLayoutDirection provides layoutDirection
+    ) {
         val colors = if (light) lightColorScheme(
             primary = accent, secondary = palette.secondary, background = background,
             surface = surface, onPrimary = Color.White, onBackground = palette.foreground,

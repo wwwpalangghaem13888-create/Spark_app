@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.spark.habittracker.ui.theme.LocalSparkPalette
+import com.spark.habittracker.ui.theme.LocalSparkMotionEnabled
 import com.spark.habittracker.ui.theme.SparkTheme
 import com.spark.habittracker.ui.theme.SparkSpacing
 import com.spark.habittracker.ui.theme.SparkCorners
@@ -187,6 +188,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
     val context = LocalContext.current
+    val motionEnabled = LocalSparkMotionEnabled.current
     val db = container.database
     val habitRepository = container.habitRepository
     val productivityRepository = container.productivityRepository
@@ -316,7 +318,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                     val selected = section == item.third
                     val iconScale by animateFloatAsState(
                         targetValue = if (selected) 1.06f else 1f,
-                        animationSpec = tween(SparkMotion.fastMillis, easing = FastOutSlowInEasing),
+                        animationSpec = tween(if (motionEnabled) SparkMotion.fastMillis else 0, easing = FastOutSlowInEasing),
                         label = "bottom-nav-icon-scale"
                     )
                     NavigationBarItem(
@@ -364,8 +366,8 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                 AnimatedContent(
                     targetState = destination,
                     transitionSpec = {
-                        if (settings.reducedMotion) {
-                            fadeIn(tween(SparkMotion.fastMillis)) togetherWith fadeOut(tween(SparkMotion.fastMillis))
+                        if (!motionEnabled) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
                         } else {
                             (fadeIn(tween(SparkMotion.standardMillis, easing = FastOutSlowInEasing)) + slideInHorizontally { it / 14 }) togetherWith
                                 (fadeOut(tween(SparkMotion.fastMillis)) + slideOutHorizontally { -it / 18 })
@@ -383,7 +385,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                         target == SparkDestination.Backup -> BackupScreen(db)
                         else -> when (target.tabIndex) {
                             0 -> Dashboard(
-                                scheduledHabits, done, progress, streaksByHabit, settings.reducedMotion, tasks, taskHistory, focusSessions,
+                                scheduledHabits, done, progress, streaksByHabit, !motionEnabled, tasks, taskHistory, focusSessions,
                                 onNavigate = { navigateTo(it) },
                                 onToggle = { h, wasDone -> scope.launch { habitRepository.record(HabitLogEntity(habitId = h.id, date = date.toString(), isCompleted = !wasDone)) } },
                                 onEdit = { editing = it; editorOpen = true },
@@ -614,7 +616,7 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
         item { Text("کارهای پیش رو", color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
         if (tasksDueToday.isEmpty()) item { Text("برای امروز کاری زمان‌بندی نشده است.", color = Muted, fontSize = SparkDimensions.sp12) }
         else items(tasksDueToday.take(3), key = { "task-" + it.id }) { task ->
-            Row(Modifier.animateItemPlacement().fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp14)).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.then(if (motionEnabled) Modifier.animateItemPlacement() else Modifier).fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp14)).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = if (task.completed) Cyan else Muted)
                 Text(task.title, color = White, modifier = Modifier.weight(1f).padding(start = SparkDimensions.dp10))
                 Text(if (task.completed) "انجام شد" else taskPriorityLabel(task.priority), color = Muted, fontSize = SparkDimensions.sp10)
@@ -622,7 +624,7 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
         }
         item { Text("فهرست امروز", color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
         if (habits.isEmpty()) item { EmptyState() } else items(habits, key = { it.id }) { h ->
-            Box(Modifier.animateItemPlacement()) {
+            Box(Modifier.then(if (motionEnabled) Modifier.animateItemPlacement() else Modifier)) {
                 HabitCard(h, h.id in done, streaks[h.id] ?: 0, reducedMotion, { onToggle(h, h.id in done) }, { onEdit(h) }, { onDelete(h) })
             }
         }
@@ -631,7 +633,11 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
 
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier) {
-    AnimatedContent(targetState = value, label = "metric-value") { animatedValue ->
+    AnimatedContent(
+        targetState = value,
+        transitionSpec = { if (motionEnabled) fadeIn(tween(SparkMotion.fastMillis)) togetherWith fadeOut(tween(SparkMotion.fastMillis)) else fadeIn(tween(0)) togetherWith fadeOut(tween(0)) },
+        label = "metric-value"
+    ) { animatedValue ->
     Column(modifier.clip(RoundedCornerShape(SparkDimensions.dp16)).background(Panel).animateContentSize().padding(SparkDimensions.dp13), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(animatedValue, color = Cyan, fontSize = SparkDimensions.sp21, fontWeight = FontWeight.Bold)
         Text(label, color = Muted, fontSize = SparkDimensions.sp11)
@@ -641,9 +647,10 @@ private fun Metric(label: String, value: String, modifier: Modifier) {
 
 @Composable
 private fun QuickActionCard(label: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val motionEnabled = LocalSparkMotionEnabled.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(if (pressed) 0.97f else 1f, animationSpec = tween(SparkMotion.pressMillis), label = "quick-action-press")
+    val pressScale by animateFloatAsState(if (motionEnabled && pressed) 0.97f else 1f, animationSpec = tween(if (motionEnabled) SparkMotion.pressMillis else 0), label = "quick-action-press")
     Row(
         modifier.fillMaxWidth().graphicsLayer(scaleX = pressScale, scaleY = pressScale).clip(SparkCorners.medium).background(Panel)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick).padding(horizontal = SparkDimensions.dp13, vertical = SparkDimensions.dp14),
