@@ -327,6 +327,7 @@ private fun GymActiveSession(repository: GymRepository, session: GymSessionEntit
     }
     LaunchedEffect(restUntilEpochMillis) {
         if (restUntilEpochMillis > 0L) {
+            val waitMillis = (restUntilEpochMillis - System.currentTimeMillis()).coerceAtLeast(0L)
             if (waitMillis > 0L) {
                 delay(waitMillis)
                 if (restUntilEpochMillis > 0L && System.currentTimeMillis() >= restUntilEpochMillis) {
