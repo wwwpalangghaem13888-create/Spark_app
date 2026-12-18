@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -318,14 +319,23 @@ private fun GymActiveSession(repository: GymRepository, session: GymSessionEntit
     val haptic = LocalHapticFeedback.current
     val sets by repository.observeSets(session.id).collectAsState(initial = emptyList())
     var now by remember(session.id) { mutableLongStateOf(System.currentTimeMillis()) }
-    var restSeconds by remember { mutableIntStateOf(90) }
-    var remainingRest by remember { mutableIntStateOf(0) }
+    var restSeconds by rememberSaveable(session.id) { mutableIntStateOf(90) }
+    var restUntilEpochMillis by rememberSaveable(session.id) { mutableLongStateOf(0L) }
     LaunchedEffect(session.id) {
         while (true) { now = System.currentTimeMillis(); delay(1000) }
     }
-    LaunchedEffect(remainingRest > 0) {
-        while (remainingRest > 0) { delay(1000); remainingRest -= 1 }
+    LaunchedEffect(restUntilEpochMillis) {
+        if (restUntilEpochMillis > 0L) {
+            val waitMillis = (restUntilEpochMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+            delay(waitMillis)
+            if (restUntilEpochMillis > 0L && System.currentTimeMillis() >= restUntilEpochMillis) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                restUntilEpochMillis = 0L
+                now = System.currentTimeMillis()
+            }
+        }
     }
+    val remainingRest = ((restUntilEpochMillis - now + 999L) / 1000L).coerceAtLeast(0L).toInt()
     val elapsed = ((now - session.startedAt) / 1000).coerceAtLeast(0)
     val volume = sets.sumOf(::gymSetVolume)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -377,7 +387,8 @@ private fun GymActiveSession(repository: GymRepository, session: GymSessionEntit
                     onAddSet = { weight, reps, rpe, rir ->
                         repository.recordSet(session.id, exercise.name,
                             sets.count { it.exerciseName == exercise.name } + 1, weight, reps, rpe, rir)
-                        remainingRest = restSeconds
+                        restUntilEpochMillis = System.currentTimeMillis() + restSeconds * 1000L
+                        now = System.currentTimeMillis()
                     }
                 )
             }
@@ -395,10 +406,10 @@ private fun GymExerciseLogger(
 ) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    var weight by remember(exercise.id, sessionId) { mutableStateOf("") }
-    var reps by remember(exercise.id, sessionId) { mutableStateOf("") }
-    var rpe by remember(exercise.id, sessionId) { mutableStateOf("") }
-    var rir by remember(exercise.id, sessionId) { mutableStateOf("") }
+    var weight by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
+    var reps by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
+    var rpe by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
+    var rir by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
     val previousBest = previousSets.filterNot { it.isWarmup }.maxOfOrNull { it.weightKg }
     Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
