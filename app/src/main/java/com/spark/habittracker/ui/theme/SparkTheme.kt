@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.LayoutDirection
 import com.spark.habittracker.UserSettingsEntity
 
@@ -65,7 +66,9 @@ fun SparkTheme(settings: UserSettingsEntity, content: @Composable () -> Unit) {
         if (light) Color(0xFF626575) else Color(0xFFA9A0C2),
         if (light) Color(0xFF171923) else Color(0xFFF8F5FF)
     )
-    CompositionLocalProvider(LocalSparkPalette provides palette, LocalLayoutDirection provides LayoutDirection.Rtl) {
+    val language = LocalConfiguration.current.locales[0]?.language.orEmpty()
+    val layoutDirection = if (language in setOf("fa", "ar", "he", "ur")) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalSparkPalette provides palette, LocalLayoutDirection provides layoutDirection) {
         val colors = if (light) lightColorScheme(
             primary = accent, secondary = palette.secondary, background = background,
             surface = surface, onPrimary = Color.White, onBackground = palette.foreground, onSurface = palette.foreground
