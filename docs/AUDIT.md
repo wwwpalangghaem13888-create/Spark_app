@@ -127,3 +127,17 @@ Audit method: source-file and manifest inspection through the GitHub repository.
 - **محدودیت محیط CI:** `/dev/kvm` remained inaccessible to the runner account after the udev rule. The workflow explicitly selected TCG software emulation. Emulator boot and instrumentation completed; hardware acceleration is not claimed.
 - **Artifacts from this exact green run:** Debug APK `16510947002`; unsigned Release APK `16510906305`; instrumentation diagnostics `16511176799`.
 - **نیازمند تأیید کاربر:** in-place Debug APK installation and existing-data integrity, followed by physical-device notification tests. No CI result proves OEM background delivery behavior.
+
+
+## 13. بازبینی مجدد منبع پس از پیاده‌سازی باشگاه و اصلاح داشبورد (2026-12-18)
+
+- **ثابت‌شده:** آخرین commit شاخه `spark-5.0-v2` در زمان بازبینی `6dbc932fca5597149b33c355c8c3a5e774937274` صرفاً مستندات پیشرفت را تغییر داده است؛ آخرین تغییر کد در `8098d0f7e307cef40bda91dfc385cee2aa880435` قرار دارد.
+- **ثابت‌شده:** CI run [50160226194](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50160226194) برای commit کد `8098d0f` موفق است: job ساخت/تست واحد و job تست instrumentation هر دو موفق شدند. دو تست instrumentation مهاجرت ۶→۸ و پایداری برنامه‌ریزی هفتگی پاس شدند.
+- **ثابت‌شده:** ماژول باشگاه اکنون وجود دارد و مدل‌های workout، exercise، session و set در `GymData.kt` تعریف شده‌اند. این موضوع متن قدیمی بخش ۲ و ۵ این سند را که نبود ماژول باشگاه را گزارش می‌کرد، منسوخ می‌کند.
+- **ثابت‌شده:** `MainActivity.kt` اکنون نوار پایین سه‌بخشی عادت‌ها، باشگاه و تنظیمات/پروفایل دارد و مسیرهای موجود از منوی داخلی قابل دسترسی‌اند.
+- **ثابت‌شده:** `ui/theme/SparkTheme.kt` و `LocalSparkPalette` وجود دارند و رنگ‌های اصلی صفحه از palette خوانده می‌شوند؛ با این حال انتقال همه رنگ‌ها، ابعاد، فونت‌ها و شکل‌ها به design tokens هنوز کامل نیست.
+- **ثابت‌شده:** `SparkTheme` در وضعیت فعلی `LayoutDirection.Rtl` را بدون توجه به زبان تحمیل می‌کند. بنابراین پشتیبانی کامل LTR هنوز اثبات نشده است.
+- **ثابت‌شده:** شمارش منبعی فعلی فایل‌های strings.xml فارسی و انگلیسی هر کدام ۸۸ رشته دارد؛ این شمارش به‌تنهایی اثبات نمی‌کند تمام متن‌های hard-coded منتقل شده‌اند. در `MainActivity.kt` هنوز متن‌های مستقیم فارسی دیده می‌شود.
+- **نیازمند تکمیل:** موارد مرحله ۲ شامل حذف متن‌های hard-coded، کامل‌کردن LTR، assets حالت خالی، انیمیشن‌های فهرست/تب/XP و آزمون دو تم باید جداگانه بررسی شوند.
+- **نیازمند تکمیل:** مراحل ۳ تا ۶ همچنان باز هستند. وجود یک کامپوننت یا مدل داده به‌تنهایی تکمیل قابلیت، QA، یا پوشش backup/restore را ثابت نمی‌کند.
+- **قانون مرحله ۷:** هیچ پیاده‌سازی مرحله ۷ در این بازبینی انجام نشده است؛ gate مراحل ۰ تا ۶ همچنان برقرار است.
