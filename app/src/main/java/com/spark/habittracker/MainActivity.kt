@@ -27,6 +27,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -37,6 +38,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -72,6 +74,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.PI
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -858,6 +863,15 @@ private fun ProgressHub(
     val animatedChallengeProgress by animateFloatAsState(challengeProgress, animationSpec = tween(if (motionEnabled) SparkMotion.progressMillis else 0), label = "challenge-progress")
     val animatedWeeklyProgress by animateFloatAsState(weeklyProgress, animationSpec = tween(if (motionEnabled) SparkMotion.progressMillis else 0), label = "weekly-progress")
     val milestones = listOf(1 to "اولین جرقه", 10 to "ده قدم", 30 to "پیوستگی", 100 to "صد ثبت موفق")
+    var newlyUnlockedMilestone by remember { mutableStateOf<String?>(null) }
+    var previousActivityCount by remember { mutableIntStateOf(totalActivities) }
+    LaunchedEffect(totalActivities) {
+        val unlockedNow = milestones.lastOrNull { (required, _) ->
+            previousActivityCount < required && totalActivities >= required
+        }
+        if (unlockedNow != null && motionEnabled) newlyUnlockedMilestone = unlockedNow.second
+        previousActivityCount = totalActivities
+    }
     val recentStart = today.minusDays(6)
     val previousStart = today.minusDays(13)
     val weekDone = completedLogs.count { runCatching { val d = LocalDate.parse(it.date); d >= recentStart && d <= today }.getOrDefault(false) }
@@ -990,6 +1004,44 @@ private fun ProgressHub(
                     Switch(checked = settings.reducedMotion, onCheckedChange = { onSettingsChange(settings.copy(reducedMotion = it)) })
                 }
             }
+        }
+    }
+    newlyUnlockedMilestone?.let { milestone ->
+        SparkCelebrationOverlay(title = milestone, onDismiss = { newlyUnlockedMilestone = null })
+    }
+}
+
+@Composable
+private fun SparkCelebrationOverlay(title: String, onDismiss: () -> Unit) {
+    val progress = remember { Animatable(0f) }
+    val palette = LocalSparkPalette.current
+    val colors = listOf(palette.accent, palette.secondary, palette.success, palette.accentLight)
+    LaunchedEffect(title) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, animationSpec = tween(SparkMotion.celebrationMillis, easing = FastOutSlowInEasing))
+        delay(700)
+        onDismiss()
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            repeat(20) { index ->
+                val angle = index * (2.0 * PI / 20.0)
+                val distance = size.minDimension * (0.06f + progress.value * 0.38f)
+                val point = Offset(center.x + cos(angle).toFloat() * distance, center.y + sin(angle).toFloat() * distance)
+                drawCircle(colors[index % colors.size], radius = SparkDimensions.dp4.toPx() * (1f - progress.value * 0.25f), center = point, alpha = 1f - progress.value * 0.35f)
+            }
+        }
+        Column(
+            Modifier.padding(SparkDimensions.dp24).shadow(SparkElevation.overlay, SparkCorners.large)
+                .clip(SparkCorners.large).background(Panel).padding(SparkDimensions.dp24),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)
+        ) {
+            Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Cyan, modifier = Modifier.size(SparkDimensions.dp42))
+            Text("دستاورد جدید", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp18)
+            Text(title, color = VioletLight, fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = onDismiss) { Text("ادامه", color = Cyan) }
         }
     }
 }
