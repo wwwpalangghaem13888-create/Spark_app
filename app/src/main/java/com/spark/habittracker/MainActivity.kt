@@ -1245,7 +1245,7 @@ private fun HabitEditor(
                 TextButton(onClick = {
                     selectedTime = String.format(Locale.ROOT, "%02d:%02d", draftHour, draftMinute)
                     showTimePicker = false
-                }) { Text("تأیید", color = Color(0xFF64B5F6)) }
+                }) { Text("تأیید", color = LocalSparkPalette.current.secondary) }
             },
             dismissButton = {
                 TextButton(onClick = { showTimePicker = false }) { Text("انصراف", color = Muted) }
