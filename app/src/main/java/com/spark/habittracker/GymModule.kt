@@ -435,6 +435,8 @@ private fun GymExerciseLogger(
     var saving by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val previousBest = previousSets.filterNot { it.isWarmup }.maxOfOrNull { it.weightKg }
+    val currentBest = currentSets.filterNot { it.isWarmup }.maxOfOrNull { it.weightKg }
+    val bestDelta = if (currentBest != null && previousBest != null) currentBest - previousBest else null
     Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -452,8 +454,25 @@ private fun GymExerciseLogger(
                 }
             }
             previousBest?.let {
-                Text(stringResource(R.string.gym_previous_best) + ": " + formatGymNumber(it) + " kg",
-                    color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.gym_previous_best) + ": " + formatGymNumber(it) + " kg",
+                        color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.weight(1f))
+                    bestDelta?.let { delta ->
+                        val deltaColor = when {
+                            delta > 0.0 -> MaterialTheme.colorScheme.primary
+                            delta < 0.0 -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        val deltaLabel = when {
+                            delta > 0.0 -> "↑ +" + formatGymNumber(delta) + " kg"
+                            delta < 0.0 -> "↓ " + formatGymNumber(delta) + " kg"
+                            else -> "بدون تغییر"
+                        }
+                        Text(deltaLabel, color = deltaColor, style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold)
+                    }
+                }
             }
             if (currentSets.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
