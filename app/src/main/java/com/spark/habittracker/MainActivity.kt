@@ -692,11 +692,11 @@ private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, reducedMo
         label = "habit-check-bounce"
     )
     Row(Modifier.fillMaxWidth().animateContentSize(tween(SparkMotion.standardMillis)).clip(SparkCorners.medium).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(SparkDimensions.dp28).scale(checkScale).clip(CircleShape).background(if (completed) Violet else Color.Transparent).clickable { haptic.performHapticFeedback(HapticFeedbackType.LongPress); toggle() }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(SparkDimensions.dp28).scale(checkScale).clip(CircleShape).background(if (completed) Violet else Color.Transparent).clickable { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); toggle() }, contentAlignment = Alignment.Center) {
             if (completed) Icon(Icons.Default.Check, null, tint = Ink) else Canvas(Modifier.fillMaxSize()) { drawCircle(palette.muted, style = Stroke(SparkDimensions.dp1_5.toPx())) }
         }
         Spacer(Modifier.width(SparkDimensions.dp12))
-        Column(Modifier.weight(1f).clickable { haptic.performHapticFeedback(HapticFeedbackType.LongPress); toggle() }) {
+        Column(Modifier.weight(1f).clickable { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); toggle() }) {
             Text(h.title, color = if (completed) Muted else White, fontWeight = FontWeight.SemiBold, textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None)
             Text(listOf(h.category, h.note, h.reminderTime).filter { it.isNotBlank() }.joinToString(" • "), color = Muted, fontSize = SparkDimensions.sp11, maxLines = 2)
             if (streak > 0) Text("🔥 $streak روز زنجیره", color = Cyan, fontSize = SparkDimensions.sp10)
