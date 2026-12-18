@@ -4,6 +4,7 @@ import com.spark.habittracker.ui.theme.SparkDimensions
 import com.spark.habittracker.ui.theme.LocalSparkMotionEnabled
 import com.spark.habittracker.ui.theme.SparkMotion
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -117,7 +120,7 @@ fun TaskListScreen(
                 Modifier.fillMaxWidth().padding(vertical = SparkDimensions.dp36),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(Icons.Default.AddTask, contentDescription = null)
+                Image(painterResource(R.drawable.spark_empty_state), contentDescription = stringResource(R.string.empty_state_illustration_description), modifier = Modifier.size(SparkDimensions.dp116))
                 Text(if (sourceTasks.isEmpty()) if (showArchived) "کار بایگانی‌شده‌ای وجود ندارد." else "هنوز کاری ثبت نشده." else "موردی با این فیلتر پیدا نشد.")
                 Text("برای ثبت اولین کار از دکمه افزودن استفاده کن.")
             }

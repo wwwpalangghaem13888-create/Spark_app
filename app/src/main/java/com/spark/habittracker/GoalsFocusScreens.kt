@@ -4,6 +4,7 @@ import com.spark.habittracker.ui.theme.SparkDimensions
 import com.spark.habittracker.ui.theme.LocalSparkMotionEnabled
 import com.spark.habittracker.ui.theme.SparkMotion
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,6 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +51,7 @@ fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, hab
         if (goals.isEmpty()) item {
             Card {
                 Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp20), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(R.drawable.spark_empty_state), contentDescription = stringResource(R.string.empty_state_illustration_description), modifier = Modifier.size(SparkDimensions.dp116))
                     Text("هنوز هدفی ثبت نشده است.")
                     Text("یک هدف قابل‌اندازه‌گیری بساز و وظایف مرتبط را به آن وصل کن.", style = MaterialTheme.typography.bodySmall)
                 }

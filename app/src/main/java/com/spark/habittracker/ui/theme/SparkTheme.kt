@@ -101,7 +101,7 @@ object SparkCorners {
 }
 
 object SparkMotion {
-    const val pressMillis = 120
+    const val pressMillis = 160
     const val fastMillis = 180
     const val standardMillis = 240
     const val slowMillis = 320
