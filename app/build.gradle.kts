@@ -20,6 +20,9 @@ android {
 
     buildFeatures { compose = true }
 
+    // The backup round-trip instrumentation test uses MockContentResolver.
+    // Android's legacy test mock APIs must be added to the test APK boot classpath.
+    useLibrary("android.test.mock")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
