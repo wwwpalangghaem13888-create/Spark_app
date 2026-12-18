@@ -88,4 +88,6 @@
     <string name="gym_day_wednesday">چهارشنبه</string>
     <string name="gym_day_thursday">پنجشنبه</string>
     <string name="gym_day_friday">جمعه</string>
+    <string name="gym_duration_minutes">%1$d دقیقه</string>
+    <string name="gym_duration_hours_minutes">%1$d ساعت %2$d دقیقه</string>
 </resources>
