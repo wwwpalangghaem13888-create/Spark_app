@@ -2,6 +2,7 @@ package com.spark.habittracker
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -201,15 +202,18 @@ private fun GymVolumeChart(allSets: List<GymSetEntity>, sessions: List<GymSessio
         calendar.set(Calendar.MINUTE, 0)
         calendar.set(Calendar.SECOND, 0)
         calendar.set(Calendar.MILLISECOND, 0)
-        val end = calendar.timeInMillis + 86_400_000L
-        val start = end - 7L * 86_400_000L
-        (0..6).map { index ->
-            val from = start + index * 86_400_000L
-            val to = from + 86_400_000L
+        (6 downTo 0).map { daysAgo ->
+            val day = (calendar.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }
+            val from = day.timeInMillis
+            day.add(Calendar.DAY_OF_YEAR, 1)
+            val to = day.timeInMillis
             allSets.filter { it.createdAt in from until to }.sumOf(::gymSetVolume)
         }
     }
     val maxVolume = (days.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
+    val animatedHeights = days.map { value ->
+        animateFloatAsState(targetValue = (value / maxVolume).toFloat(), label = "gymVolumeBar")
+    }
     val total = days.sum()
     val completed = sessions.count { it.endedAt != null && it.startedAt >= System.currentTimeMillis() - 7L * 86_400_000L }
     Card(
@@ -230,8 +234,8 @@ private fun GymVolumeChart(allSets: List<GymSetEntity>, sessions: List<GymSessio
                 val gap = 9.dp.toPx()
                 val barWidth = (size.width - gap * 6f) / 7f
                 val chartHeight = size.height - 4.dp.toPx()
-                days.forEachIndexed { index, value ->
-                    val height = (value / maxVolume).toFloat() * chartHeight
+                animatedHeights.forEachIndexed { index, animatedHeight ->
+                    val height = animatedHeight.value * chartHeight
                     val left = index * (barWidth + gap)
                     drawRoundRect(
                         color = if (index == 6) secondary.copy(alpha = 0.9f) else primary.copy(alpha = if (value > 0) 0.78f else 0.14f),
@@ -243,7 +247,7 @@ private fun GymVolumeChart(allSets: List<GymSetEntity>, sessions: List<GymSessio
                 drawLine(primary.copy(alpha = 0.14f), Offset(0f, chartHeight), Offset(size.width, chartHeight), strokeWidth = 1.dp.toPx())
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                listOf("۷ روز پیش", "۶", "۵", "۴", "۳", "۲", "امروز").forEach {
+                listOf("۶ روز پیش", "۵", "۴", "۳", "۲", "۱", "امروز").forEach {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -311,6 +315,7 @@ private fun GymWorkoutCard(workout: GymWorkoutEntity, repository: GymRepository,
 private fun GymActiveSession(repository: GymRepository, session: GymSessionEntity, allSets: List<GymSetEntity>, onFinish: () -> Unit) {
     val exercises by (session.workoutId?.let(repository::observeExercises) ?: flowOf(emptyList<GymExerciseEntity>()))
         .collectAsState(initial = emptyList())
+    val haptic = LocalHapticFeedback.current
     val sets by repository.observeSets(session.id).collectAsState(initial = emptyList())
     var now by remember(session.id) { mutableLongStateOf(System.currentTimeMillis()) }
     var restSeconds by remember { mutableIntStateOf(90) }
@@ -335,7 +340,7 @@ private fun GymActiveSession(repository: GymRepository, session: GymSessionEntit
                     GymSummaryMetric(stringResource(R.string.gym_sets), sets.size.toString(), Modifier.weight(1f))
                     GymSummaryMetric(stringResource(R.string.gym_total_volume), formatGymNumber(volume) + " kg", Modifier.weight(1f))
                 }
-                Button(onClick = onFinish, modifier = Modifier.fillMaxWidth(),
+                Button(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onFinish() }, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
                     Icon(Icons.Default.Stop, null)
                     Spacer(Modifier.size(6.dp))
