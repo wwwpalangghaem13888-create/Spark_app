@@ -1,5 +1,7 @@
 package com.spark.habittracker
 
+import com.spark.habittracker.ui.theme.SparkDimensions
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,7 +56,7 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
         mutableStateOf(capacities.associate { it.date to it.capacityMinutes.toString() })
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = SparkDimensions.dp16, vertical = SparkDimensions.dp10)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth()) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "بازگشت به کارها") }
@@ -70,14 +72,14 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
         }
         Text("${weekStart} تا ${weekEnd.minusDays(1)}", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10), modifier = Modifier.fillMaxSize()) {
             item {
                 Text("کارهای باز", style = MaterialTheme.typography.titleMedium)
                 if (activeTasks.isEmpty()) Text("کار بازی برای برنامه‌ریزی وجود ندارد.")
             }
             items(activeTasks, key = { "planner-task-${it.id}" }) { task ->
                 Card(Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                    Row(Modifier.fillMaxWidth().padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(task.title, style = MaterialTheme.typography.bodyLarge)
@@ -98,7 +100,7 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                 val capacity = capacities.firstOrNull { it.date == day.toString() }?.capacityMinutes
                 val load = plannedDayLoad(dayPlans, capacity)
                 Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp12), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                         Text("${plannerDayNames[offset.toInt()]} · $day", style = MaterialTheme.typography.titleMedium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(
@@ -181,7 +183,7 @@ private fun ScheduleTaskDialog(task: TaskEntity, weekStart: LocalDate, onDismiss
         onDismissRequest = onDismiss,
         title = { Text("برنامه‌ریزی: ${task.title}") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 Text("روز انجام را انتخاب کن. موعد تحویل تغییر نمی‌کند.")
                 plannerDayNames.forEachIndexed { index, name ->
                     val date = weekStart.plusDays(index.toLong())

@@ -1,5 +1,7 @@
 package com.spark.habittracker
 
+import com.spark.habittracker.ui.theme.SparkDimensions
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -63,8 +65,8 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
     var refreshed by remember { mutableStateOf(false) }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SparkDimensions.dp16),
+        verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp12)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
@@ -158,12 +160,12 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
         }
         if (refreshed) Text(stringResource(R.string.status_refresh_hint), style = MaterialTheme.typography.bodySmall)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 Text(stringResource(R.string.battery_guide_title), fontWeight = FontWeight.Bold)
                 Text(stringResource(batteryGuide), style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(SparkDimensions.dp8))
     }
 }
 
@@ -171,7 +173,7 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
 private fun NotificationStatusCard(label: String, status: String, enabled: Boolean) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Row(
-            Modifier.fillMaxWidth().padding(14.dp),
+            Modifier.fillMaxWidth().padding(SparkDimensions.dp14),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {

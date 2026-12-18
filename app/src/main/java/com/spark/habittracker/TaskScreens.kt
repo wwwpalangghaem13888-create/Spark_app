@@ -1,5 +1,7 @@
 package com.spark.habittracker
 
+import com.spark.habittracker.ui.theme.SparkDimensions
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,8 +86,8 @@ fun TaskListScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().padding(SparkDimensions.dp16),
+        verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp12)
     ) {
         Text("کارها", style = MaterialTheme.typography.headlineSmall)
         OutlinedTextField(
@@ -96,7 +98,7 @@ fun TaskListScreen(
             label = { Text("جست‌وجوی عنوان، توضیح یا برچسب") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp6)) {
             listOf("همه", "باز", "انجام‌شده", "عقب‌افتاده").forEachIndexed { index, label ->
                 FilterChip(
                     selected = filter == index,
@@ -108,7 +110,7 @@ fun TaskListScreen(
         }
         if (visible.isEmpty()) {
             Column(
-                Modifier.fillMaxWidth().padding(vertical = 36.dp),
+                Modifier.fillMaxWidth().padding(vertical = SparkDimensions.dp36),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(Icons.Default.AddTask, contentDescription = null)
@@ -118,7 +120,7 @@ fun TaskListScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
+                verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)
             ) {
                 items(visible, key = { it.id }) { task ->
                     TaskCard(
@@ -155,7 +157,7 @@ private fun TaskCard(
     var confirmDelete by remember { mutableStateOf(false) }
     val overdue = taskIsOverdue(task, LocalDate.now())
     Row(
-        Modifier.fillMaxWidth().padding(2.dp),
+        Modifier.fillMaxWidth().padding(SparkDimensions.dp2),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onToggle) {
@@ -165,7 +167,7 @@ private fun TaskCard(
                 tint = if (task.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Column(Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = 10.dp)) {
+        Column(Modifier.weight(1f).clickable(onClick = onEdit).padding(vertical = SparkDimensions.dp10)) {
             Text(
                 task.title,
                 style = MaterialTheme.typography.titleMedium,
@@ -233,7 +235,7 @@ private fun TaskSubtasksDialog(taskId: Long, dao: ProductivityDao, onDismiss: ()
         onDismissRequest = onDismiss,
         title = { Text("زیرکارهای این کار") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 OutlinedTextField(title, { title = it }, label = { Text("عنوان زیرکار") }, singleLine = true)
                 subtasks.forEach { item ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -296,7 +298,7 @@ fun TaskEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null || initial.id == 0L) "کار جدید" else "ویرایش کار") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 OutlinedTextField(title, { title = it; error = null }, label = { Text("عنوان") }, singleLine = true)
                 OutlinedTextField(description, { description = it }, label = { Text("توضیحات") }, minLines = 2)
                 OutlinedTextField(category, { category = it }, label = { Text("دسته‌بندی") }, singleLine = true)
@@ -305,7 +307,7 @@ fun TaskEditorDialog(
                 OutlinedTextField(endAt, { endAt = it; error = null }, label = { Text("زمان پایان (yyyy-MM-ddTHH:mm، اختیاری)") }, singleLine = true)
                 Text("این کار تکرار می‌شود؟")
                 Text("برای خرید، تماس و کارهای یک‌باره گزینه «یک‌باره» را نگه دار.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                     FilterChip(
                         selected = recurrence == null,
                         onClick = { recurrence = null },
@@ -319,7 +321,7 @@ fun TaskEditorDialog(
                 }
                 if (recurrence != null) {
                     Text("الگوی تکرار")
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)) {
                         listOf("WEEKLY" to "روزهای هفته", "DAILY" to "هر روز", "WEEKDAYS" to "روزهای کاری", "MONTHLY" to "ماهانه").forEach { (rule, label) ->
                             FilterChip(selected = recurrence == rule, onClick = { recurrence = rule }, label = { Text(label) })
                         }
@@ -327,7 +329,7 @@ fun TaskEditorDialog(
                     if (recurrence == "WEEKLY") {
                         Text("در چه روزهایی تکرار شود؟")
                         weekdays.chunked(4).forEach { group ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp4)) {
                                 group.forEach { (key, label) ->
                                     FilterChip(
                                         selected = key in weeklyDays,
@@ -354,7 +356,7 @@ fun TaskEditorDialog(
                 }
                 OutlinedTextField(tags, { tags = it }, label = { Text("برچسب‌ها با ویرگول جدا شوند") }, singleLine = true)
                 Text("اولویت")
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)) {
                     listOf("کم", "عادی", "زیاد", "فوری").forEachIndexed { index, label ->
                         FilterChip(selected = priority == index, onClick = { priority = index }, label = { Text(label) })
                     }

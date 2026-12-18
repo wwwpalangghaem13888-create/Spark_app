@@ -1,5 +1,7 @@
 package com.spark.habittracker
 
+import com.spark.habittracker.ui.theme.SparkDimensions
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,7 +31,7 @@ fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, hab
     var selectedHabitIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    LazyColumn(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = modifier.fillMaxSize().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp12)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -41,7 +43,7 @@ fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, hab
         }
         if (goals.isEmpty()) item {
             Card {
-                Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp20), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("هنوز هدفی ثبت نشده است.")
                     Text("یک هدف قابل‌اندازه‌گیری بساز و وظایف مرتبط را به آن وصل کن.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -63,12 +65,12 @@ fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, hab
             }
             val progress = goalProgressRatio(completed, goal.targetValue)
             Card {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp7)) {
                     Text(goal.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     if (goal.description.isNotBlank()) Text(goal.description, style = MaterialTheme.typography.bodySmall)
                     goal.targetDate?.let { Text("مهلت: " + it, style = MaterialTheme.typography.labelSmall) }
                     Text(completed.toString() + " از " + goal.targetValue.toInt() + " فعالیت مرتبط", style = MaterialTheme.typography.bodySmall)
-                    LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(8.dp))
+                    LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp8))
                     Text((progress * 100).toInt().toString() + "٪ • " + linkedTasks.size + " وظیفه و " + linkedHabitIds.size + " عادت متصل", style = MaterialTheme.typography.labelSmall)
                     TextButton(onClick = { scope.launch { repository.archiveGoal(goal.id, System.currentTimeMillis()) } }) { Text("بایگانی هدف") }
                 }
@@ -80,7 +82,7 @@ fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, hab
         onDismissRequest = { editorOpen = false },
         title = { Text("ساخت هدف") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 OutlinedTextField(title, { title = it; error = null }, label = { Text("عنوان هدف") }, singleLine = true)
                 OutlinedTextField(description, { description = it }, label = { Text("توضیحات") })
                 OutlinedTextField(target, { target = it; error = null }, label = { Text("تعداد فعالیت موردنیاز") }, singleLine = true)
@@ -176,8 +178,8 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
         }
     }
 
-    Column(modifier = modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Column(modifier = modifier.fillMaxSize().padding(SparkDimensions.dp20), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp18)) {
         Text("Spark Focus", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("جلسه با زمان واقعی ذخیره می‌شود؛ بستن برنامه تایمر را صفر نمی‌کند.", style = MaterialTheme.typography.bodySmall)
         if (activeSession == null) {
@@ -185,14 +187,14 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                 Text("جلسه با موفقیت ثبت شد.", color = MaterialTheme.colorScheme.primary)
             }
             Text("نوع جلسه")
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)) {
                 listOf("FOCUS" to "تمرکز", "SHORT_BREAK" to "استراحت کوتاه", "LONG_BREAK" to "استراحت بلند", "STOPWATCH" to "کرنومتر").forEach { (key, label) ->
                     FilterChip(selected = selectedMode == key, onClick = { selectedMode = key }, label = { Text(label) })
                 }
             }
             if (selectedMode != "STOPWATCH") {
                 Text("مدت جلسه")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                     (if (selectedMode == "FOCUS") listOf(25L, 50L, 90L) else listOf(5L, 15L)).forEach { value ->
                         FilterChip(selected = selectedMinutes == value, onClick = { selectedMinutes = value; customMinutes = value.toString() },
                             label = { Text(value.toString() + " دقیقه") })
@@ -215,10 +217,10 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                 }
             } }) { Text(if (selectedMode == "STOPWATCH") "شروع کرنومتر" else "شروع جلسه") }
         } else {
-            Spacer(Modifier.height(20.dp))
-            Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
+            Spacer(Modifier.height(SparkDimensions.dp20))
+            Box(Modifier.fillMaxWidth().height(SparkDimensions.dp220), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(String.format(Locale.ROOT, "%02d:%02d", minutes, seconds), fontSize = 52.sp, fontWeight = FontWeight.Black)
+                    Text(String.format(Locale.ROOT, "%02d:%02d", minutes, seconds), fontSize = SparkDimensions.sp52, fontWeight = FontWeight.Black)
                     Text(when {
                         activeSession.mode == "STOPWATCH" -> "کرنومتر"
                         activeSession.mode == "SHORT_BREAK" -> "استراحت کوتاه"
@@ -228,8 +230,8 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                     }, style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (activeSession.mode != "STOPWATCH") LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (activeSession.mode != "STOPWATCH") LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp10))
+            Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
                 if (activeSession.pausedAt == null) Button(onClick = { scope.launch {
                     repository.updateFocusPause(activeSession.id, now, activeSession.accumulatedPausedSeconds)
                     repository.disableRemindersForOwner("FOCUS", activeSession.id)

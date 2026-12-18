@@ -20,6 +20,59 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.spark.habittracker.UserSettingsEntity
 
+/** Centralized exact-size tokens used by the Compose UI. */
+object SparkDimensions {
+    val dp0 = 0.dp
+    val dp1 = 1.dp
+    val dp1_5 = 1.5.dp
+    val dp2 = 2.dp
+    val dp3 = 3.dp
+    val dp4 = 4.dp
+    val dp5 = 5.dp
+    val dp6 = 6.dp
+    val dp7 = 7.dp
+    val dp8 = 8.dp
+    val dp9 = 9.dp
+    val dp10 = 10.dp
+    val dp11 = 11.dp
+    val dp12 = 12.dp
+    val dp13 = 13.dp
+    val dp14 = 14.dp
+    val dp15 = 15.dp
+    val dp16 = 16.dp
+    val dp17 = 17.dp
+    val dp18 = 18.dp
+    val dp20 = 20.dp
+    val dp22 = 22.dp
+    val dp24 = 24.dp
+    val dp26 = 26.dp
+    val dp27 = 27.dp
+    val dp28 = 28.dp
+    val dp34 = 34.dp
+    val dp36 = 36.dp
+    val dp38 = 38.dp
+    val dp42 = 42.dp
+    val dp116 = 116.dp
+    val dp150 = 150.dp
+    val dp220 = 220.dp
+    val sp2 = 2.sp
+    val sp10 = 10.sp
+    val sp11 = 11.sp
+    val sp12 = 12.sp
+    val sp13 = 13.sp
+    val sp16 = 16.sp
+    val sp17 = 17.sp
+    val sp18 = 18.sp
+    val sp19 = 19.sp
+    val sp20 = 20.sp
+    val sp21 = 21.sp
+    val sp22 = 22.sp
+    val sp25 = 25.sp
+    val sp27 = 27.sp
+    val sp32 = 32.sp
+    val sp52 = 52.sp
+}
+
 /** Shared visual tokens for consistent screens and themes. */
 object SparkSpacing {
     val xxs = 4.dp

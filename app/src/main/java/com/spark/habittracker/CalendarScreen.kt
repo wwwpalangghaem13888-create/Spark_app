@@ -1,5 +1,7 @@
 package com.spark.habittracker
 
+import com.spark.habittracker.ui.theme.SparkDimensions
+
 import android.icu.text.SimpleDateFormat as IcuSimpleDateFormat
 import android.icu.util.Calendar
 import android.icu.util.ULocale
@@ -87,8 +89,8 @@ fun SparkCalendarScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().padding(SparkDimensions.dp16),
+        verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp12)
     ) {
         Text("تقویم Spark", style = MaterialTheme.typography.headlineSmall)
         Row(
@@ -115,7 +117,7 @@ fun SparkCalendarScreen(
                 })
             }) { Icon(Icons.Default.ChevronLeft, contentDescription = "بازه بعد") }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp6)) {
             listOf("روز", "هفته", "ماه").forEachIndexed { index, label ->
                 FilterChip(selected = modeIndex == index, onClick = { modeIndex = index }, label = { Text(label) })
             }
@@ -127,10 +129,10 @@ fun SparkCalendarScreen(
                 }
             }
             dates.chunked(7).forEach { week ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
                     week.forEach { date ->
                         if (date == null) {
-                            Spacer(Modifier.weight(1f).size(38.dp))
+                            Spacer(Modifier.weight(1f).size(SparkDimensions.dp38))
                         } else {
                             val habitCount = habits.count { habit ->
                                 habit.isScheduledOn(date)
@@ -138,9 +140,9 @@ fun SparkCalendarScreen(
                             val taskCount = tasks.count { it.dueDate == date.toString() }
                             val isSelected = date == selectedDate
                             Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                Modifier.weight(1f).clip(RoundedCornerShape(SparkDimensions.dp10))
                                     .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                                    .clickable { onDateChange(date) }.padding(vertical = 7.dp),
+                                    .clickable { onDateChange(date) }.padding(vertical = SparkDimensions.dp7),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(persianDateLabel(date, "d"), style = MaterialTheme.typography.bodyMedium)
@@ -159,31 +161,31 @@ fun SparkCalendarScreen(
         if (dayHabits.isEmpty() && dayTasks.isEmpty()) {
             Text("برای این روز برنامه‌ای ثبت نشده است.", style = MaterialTheme.typography.bodyMedium)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 items(dayHabits.size + dayTasks.size) { index ->
                     if (index < dayHabits.size) {
                         val habit = dayHabits[index]
                         val completed = habit.id in doneIds
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp12))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                                .clickable(enabled = !selectedDate.isAfter(today)) { onToggleHabit(habit, !completed) }.padding(12.dp),
+                                .clickable(enabled = !selectedDate.isAfter(today)) { onToggleHabit(habit, !completed) }.padding(SparkDimensions.dp12),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(if (completed) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = MaterialTheme.colorScheme.primary)
-                            Text(habit.title, Modifier.weight(1f).padding(start = 10.dp))
+                            Text(habit.title, Modifier.weight(1f).padding(start = SparkDimensions.dp10))
                             Text("عادت", style = MaterialTheme.typography.labelSmall)
                         }
                     } else {
                         val task = dayTasks[index - dayHabits.size]
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp12))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                                .clickable { onToggleTask(task, !task.completed) }.padding(12.dp),
+                                .clickable { onToggleTask(task, !task.completed) }.padding(SparkDimensions.dp12),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = MaterialTheme.colorScheme.primary)
-                            Text(task.title, Modifier.weight(1f).padding(start = 10.dp))
+                            Text(task.title, Modifier.weight(1f).padding(start = SparkDimensions.dp10))
                             Text("وظیفه", style = MaterialTheme.typography.labelSmall)
                         }
                     }

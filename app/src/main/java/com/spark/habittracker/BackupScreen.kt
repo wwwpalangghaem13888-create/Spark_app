@@ -1,5 +1,7 @@
 package com.spark.habittracker
 
+import com.spark.habittracker.ui.theme.SparkDimensions
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -75,10 +77,10 @@ fun BackupScreen(db: SparkDatabase, modifier: Modifier = Modifier) {
         }
     }
 
-    Column(modifier = modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(modifier = modifier.fillMaxSize().padding(SparkDimensions.dp18), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
         Text("پشتیبان‌گیری و بازیابی", style = MaterialTheme.typography.headlineSmall)
         Card {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
                 Text("پشتیبان محلی JSON", style = MaterialTheme.typography.titleMedium)
                 Text("فایل را در فضای دلخواه ذخیره کن. Spark برای استفادهٔ اصلی به حساب کاربری یا اینترنت نیاز ندارد.")
                 Button(onClick = { exportLauncher.launch("spark-backup.json") }, modifier = Modifier.fillMaxWidth()) {
@@ -87,7 +89,7 @@ fun BackupScreen(db: SparkDatabase, modifier: Modifier = Modifier) {
             }
         }
         Card {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
                 Text("خروجی CSV", style = MaterialTheme.typography.titleMedium)
                 Text("خروجی جدولی وظایف برای استفاده در صفحه‌گسترده‌ها.")
                 Button(onClick = { csvLauncher.launch("spark-tasks.csv") }, modifier = Modifier.fillMaxWidth()) {
@@ -96,7 +98,7 @@ fun BackupScreen(db: SparkDatabase, modifier: Modifier = Modifier) {
             }
         }
         Card {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
                 Text("بازیابی پشتیبان", style = MaterialTheme.typography.titleMedium)
                 Text("بازیابی به‌صورت ادغام انجام می‌شود؛ رکوردهای فعلی پاک نمی‌شوند. نسخه و ارتباط شناسه‌ها پیش از اعمال بررسی می‌شود.")
                 Button(onClick = { importLauncher.launch(arrayOf("application/json", "text/*")) }, modifier = Modifier.fillMaxWidth()) {
@@ -104,7 +106,7 @@ fun BackupScreen(db: SparkDatabase, modifier: Modifier = Modifier) {
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(SparkDimensions.dp4))
         Text(status, style = MaterialTheme.typography.bodySmall)
     }
 }
