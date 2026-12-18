@@ -4,6 +4,9 @@ import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
@@ -91,6 +94,72 @@ class SparkDatabaseMigrationTest {
                 invalidReminderRejected = true
             }
             assertTrue("A reminder must not reference a missing owner", invalidReminderRejected)
+        } finally {
+            db.close()
+            file.delete()
+        }
+    }
+
+
+    @Test
+    fun migratesVersionEightToNineAndPreservesExistingData() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "spark_v8_upgrade.db"
+        val file = context.getDatabasePath(databaseName)
+        file.parentFile?.mkdirs()
+        file.delete()
+        createVersionSixDatabase(file.absolutePath)
+
+        // Advance the authentic v6 fixture through the production 6->7 and 7->8
+        // migrations using SQLite's SupportSQLiteDatabase, then exercise the
+        // production 8->9 migration in Room below.
+        val versionEightHelper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(databaseName)
+                .callback(object : SupportSQLiteOpenHelper.Callback(8) {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        error("The v6 fixture must already exist.")
+                    }
+
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        require(oldVersion == 6 && newVersion == 8) {
+                            "Expected fixture upgrade 6->8, got $oldVersion->$newVersion."
+                        }
+                        SparkDatabase.MIGRATION_6_7.migrate(db)
+                        SparkDatabase.MIGRATION_7_8.migrate(db)
+                    }
+                })
+                .build()
+        )
+        try {
+            versionEightHelper.writableDatabase
+        } finally {
+            versionEightHelper.close()
+        }
+
+        val db = Room.databaseBuilder(context, SparkDatabase::class.java, databaseName)
+            .addMigrations(SparkDatabase.MIGRATION_8_9)
+            .build()
+        try {
+            val sql = db.openHelper.writableDatabase
+            assertEquals(9, sql.version.toInt())
+            assertEquals(1, db.habitDao().getAllHabits().size)
+            assertEquals(1, db.taskDao().getAllTasks().size)
+            assertTrue(db.gymDao().getAllWorkouts().isEmpty())
+            assertTrue(db.gymDao().getAllExercises().isEmpty())
+            assertTrue(db.gymDao().getAllSessions().isEmpty())
+            assertTrue(db.gymDao().getAllSets().isEmpty())
+
+            val workoutId = db.gymDao().insertWorkout(
+                GymWorkoutEntity(name = "Push", dayOfWeek = "SATURDAY")
+            )
+            assertTrue(workoutId > 0L)
+            val violations = sql.query("PRAGMA foreign_key_check")
+            try {
+                assertFalse("The v8->v9 database must have no foreign-key violations", violations.moveToFirst())
+            } finally {
+                violations.close()
+            }
         } finally {
             db.close()
             file.delete()
