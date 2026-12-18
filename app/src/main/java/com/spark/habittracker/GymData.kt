@@ -9,6 +9,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -121,6 +122,22 @@ interface GymDao {
     @Query("SELECT * FROM gym_sessions WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
     suspend fun getActiveSession(): GymSessionEntity?
 
+    /**
+     * Serialize the active-session check and insert so concurrent start requests
+     * cannot create multiple unfinished sessions.
+     */
+    @Transaction
+    suspend fun getOrCreateActiveSession(workout: GymWorkoutEntity): Long {
+        getActiveSession()?.let { return it.id }
+        return insertSession(
+            GymSessionEntity(
+                workoutId = workout.id,
+                workoutName = workout.name,
+                startedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
     @Query("SELECT * FROM gym_sessions ORDER BY startedAt DESC")
     suspend fun getAllSessions(): List<GymSessionEntity>
 
@@ -193,15 +210,7 @@ class GymRepository internal constructor(private val dao: GymDao) {
 
     suspend fun startSession(workout: GymWorkoutEntity): Long {
         require(workout.id > 0L && workout.name.isNotBlank()) { "A valid workout is required." }
-        // Reuse an unfinished session instead of creating a second active session.
-        dao.getActiveSession()?.let { return it.id }
-        return dao.insertSession(
-            GymSessionEntity(
-                workoutId = workout.id,
-                workoutName = workout.name,
-                startedAt = System.currentTimeMillis()
-            )
-        )
+        return dao.getOrCreateActiveSession(workout)
     }
 
     suspend fun recordSet(
