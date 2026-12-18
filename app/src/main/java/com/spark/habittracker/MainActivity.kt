@@ -561,7 +561,7 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
     val completedCount = done.intersect(habits.map { it.id }.toSet()).size
     LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ink, Panel, Ink))), contentPadding = PaddingValues(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
         item {
-            Row(Modifier.fillMaxWidth().shadow(SparkElevation.card, SparkCorners.large).clip(RoundedCornerShape(SparkDimensions.dp24)).background(Brush.linearGradient(listOf(LocalSparkPalette.current.cardGradientStart, Panel, LocalSparkPalette.current.cardGradientEnd))).padding(SparkDimensions.dp18), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().shadow(SparkElevation.card, SparkCorners.large).clip(SparkCorners.extraLarge).background(Brush.linearGradient(listOf(LocalSparkPalette.current.cardGradientStart, Panel, LocalSparkPalette.current.cardGradientEnd))).padding(SparkDimensions.dp18), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(SparkDimensions.dp116), contentAlignment = Alignment.Center) {
                     val palette = LocalSparkPalette.current
                     Canvas(Modifier.fillMaxSize()) {
@@ -627,7 +627,7 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
                 fadeInSpec = if (!reducedMotion) tween(SparkMotion.fastMillis) else null,
                 placementSpec = if (!reducedMotion) tween(SparkMotion.standardMillis) else null,
                 fadeOutSpec = if (!reducedMotion) tween(SparkMotion.fastMillis) else null
-            ).fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp14)).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
+            ).fillMaxWidth().clip(SparkCorners.compact).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = if (task.completed) Cyan else Muted)
                 Text(task.title, color = White, modifier = Modifier.weight(1f).padding(start = SparkDimensions.dp10))
                 Text(if (task.completed) "انجام شد" else taskPriorityLabel(task.priority), color = Muted, fontSize = SparkDimensions.sp10)
@@ -653,7 +653,7 @@ private fun Metric(label: String, value: String, modifier: Modifier) {
         transitionSpec = { if (motionEnabled) fadeIn(tween(SparkMotion.fastMillis)) togetherWith fadeOut(tween(SparkMotion.fastMillis)) else fadeIn(tween(0)) togetherWith fadeOut(tween(0)) },
         label = "metric-value"
     ) { animatedValue ->
-    Column(modifier.shadow(SparkElevation.card, SparkCorners.medium).clip(RoundedCornerShape(SparkDimensions.dp16)).background(Panel).animateContentSize().padding(SparkDimensions.dp13), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.shadow(SparkElevation.card, SparkCorners.medium).clip(SparkCorners.medium).background(Panel).animateContentSize().padding(SparkDimensions.dp13), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(animatedValue, color = Cyan, fontSize = SparkDimensions.sp21, fontWeight = FontWeight.Bold)
         Text(label, color = Muted, fontSize = SparkDimensions.sp11)
     }
@@ -679,7 +679,7 @@ private fun QuickActionCard(label: String, icon: ImageVector, modifier: Modifier
 
 @Composable
 private fun EmptyState() {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp18)).background(Panel).padding(SparkDimensions.dp26), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp26), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painter = painterResource(R.drawable.spark_empty_state), contentDescription = stringResource(R.string.empty_state_illustration_description), modifier = Modifier.size(SparkDimensions.dp116))
         Text("هنوز عادتی ثبت نشده", color = White, fontWeight = FontWeight.Bold)
         Text("با دکمه + اولین عادتت را بساز.", color = Muted, fontSize = SparkDimensions.sp12)
@@ -696,7 +696,7 @@ private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, reducedMo
         animationSpec = tween(if (reducedMotion) 0 else 180, easing = FastOutSlowInEasing),
         label = "habit-check-bounce"
     )
-    Row(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(SparkDimensions.dp16)).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().animateContentSize().clip(SparkCorners.medium).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(SparkDimensions.dp28).scale(checkScale).clip(CircleShape).background(if (completed) Violet else Color.Transparent).clickable { haptic.performHapticFeedback(HapticFeedbackType.LongPress); toggle() }, contentAlignment = Alignment.Center) {
             if (completed) Icon(Icons.Default.Check, null, tint = Ink) else Canvas(Modifier.fillMaxSize()) { drawCircle(palette.muted, style = Stroke(SparkDimensions.dp1_5.toPx())) }
         }
@@ -720,7 +720,7 @@ private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, reducedMo
 private fun History(date: LocalDate, changeDate: (LocalDate) -> Unit, habits: List<HabitEntity>, done: Set<Long>) {
     val formatter = remember { DateTimeFormatter.ofPattern("EEEE، d MMMM", Locale("fa")) }
     Column(Modifier.fillMaxSize().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp18)).background(Panel).padding(SparkDimensions.dp8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             IconButton(onClick = { changeDate(date.minusDays(1)) }) { Icon(Icons.Default.ChevronRight, "روز قبل", tint = White) }
             Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(date.format(formatter), color = White, fontWeight = FontWeight.Bold); Text(date.toString(), color = Muted, fontSize = SparkDimensions.sp11) }
             IconButton(onClick = { if (date.isBefore(LocalDate.now())) changeDate(date.plusDays(1)) }) { Icon(Icons.Default.ChevronLeft, "روز بعد", tint = if (date.isBefore(LocalDate.now())) White else Muted) }
@@ -728,7 +728,7 @@ private fun History(date: LocalDate, changeDate: (LocalDate) -> Unit, habits: Li
         Text("${done.size} از ${habits.size} عادت انجام شده", color = Violet, fontWeight = FontWeight.Bold)
         if (habits.isEmpty()) EmptyState() else LazyColumn(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
             items(habits, key = { it.id }) { h ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp14)).background(Panel).padding(SparkDimensions.dp15), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clip(SparkCorners.compact).background(Panel).padding(SparkDimensions.dp15), verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (h.id in done) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = if (h.id in done) Violet else Muted)
                     Spacer(Modifier.width(SparkDimensions.dp12)); Text(h.title, color = White, modifier = Modifier.weight(1f))
                     Text(if (h.id in done) "انجام شد" else "ثبت نشده", color = Muted, fontSize = SparkDimensions.sp11)
@@ -764,7 +764,7 @@ private fun Statistics(
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp20)).background(Panel).padding(SparkDimensions.dp18)) {
+            Column(Modifier.fillMaxWidth().clip(SparkCorners.large).background(Panel).padding(SparkDimensions.dp18)) {
                 Text("پایبندی به عادت‌ها", color = White, fontWeight = FontWeight.Bold)
                 Text(if (report.scheduledHabitOpportunities == 0) "دادهٔ کافی وجود ندارد" else (report.habitCompletionRate * 100).roundToInt().toString() + "٪",
                     color = Violet, fontSize = SparkDimensions.sp32, fontWeight = FontWeight.Black)
@@ -781,7 +781,7 @@ private fun Statistics(
         }
         item {
             Text("روند روزانه", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp16)
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp18)).background(Panel).padding(SparkDimensions.dp14),
+            Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp14),
                 verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
                 report.days.takeLast(14).forEach { day ->
                     val total = day.completedHabits + day.completedTasks
@@ -797,7 +797,7 @@ private fun Statistics(
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp18)).background(Panel).padding(SparkDimensions.dp16)) {
+            Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16)) {
                 Text("جمع‌بندی دوره", color = White, fontWeight = FontWeight.Bold)
                 Text("روز پربازده: " + (report.bestDay?.toString() ?: "دادهٔ کافی نیست"), color = Muted, fontSize = SparkDimensions.sp12)
                 val bestCategory = report.categoryTaskCounts.maxByOrNull { it.value }
@@ -820,7 +820,7 @@ private fun Statistics(
 
 @Composable
 private fun MetricCard(title: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(SparkDimensions.dp16)).background(Panel).padding(SparkDimensions.dp14)) {
+    Column(modifier.clip(SparkCorners.medium).background(Panel).padding(SparkDimensions.dp14)) {
         Text(title, color = Muted, fontSize = SparkDimensions.sp11)
         Text(value, color = White, fontSize = SparkDimensions.sp19, fontWeight = FontWeight.Bold)
     }
@@ -892,7 +892,7 @@ private fun ProgressHub(
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp22)).background(Brush.linearGradient(listOf(LocalSparkPalette.current.cardGradientStart, Panel, LocalSparkPalette.current.cardGradientEnd))).padding(SparkDimensions.dp20)) {
+            Column(Modifier.fillMaxWidth().clip(SparkCorners.hero).background(Brush.linearGradient(listOf(LocalSparkPalette.current.cardGradientStart, Panel, LocalSparkPalette.current.cardGradientEnd))).padding(SparkDimensions.dp20)) {
                 Text("SPARK LEVEL", color = VioletLight, fontWeight = FontWeight.Black, letterSpacing = SparkDimensions.sp2)
                 Spacer(Modifier.height(SparkDimensions.dp6))
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -909,7 +909,7 @@ private fun ProgressHub(
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp18)).background(Panel).padding(SparkDimensions.dp16)) {
+            Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16)) {
                 Text("چالش امروز", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
                 Spacer(Modifier.height(SparkDimensions.dp6))
                 Text(if (challengeTarget == 0) "برای شروع، یک عادت یا کار ثبت کن." else "تکمیل $challengeTarget فعالیت امروز", color = Muted, fontSize = SparkDimensions.sp12)
@@ -919,7 +919,7 @@ private fun ProgressHub(
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp18)).background(Panel).padding(SparkDimensions.dp16)) {
+            Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16)) {
                 Text("چالش هفتگی", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
                 Text("هدف: ۱۰ تکمیل یکتای عادت یا کار در هفت روز اخیر", color = Muted, fontSize = SparkDimensions.sp11)
                 Spacer(Modifier.height(SparkDimensions.dp9))
@@ -928,7 +928,7 @@ private fun ProgressHub(
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp18)).background(Panel).padding(SparkDimensions.dp16)) {
+            Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16)) {
                 Text("دستاوردها", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
                 milestones.forEach { (required, name) ->
                     val unlocked = totalActivities >= required
@@ -945,7 +945,7 @@ private fun ProgressHub(
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp18)).background(Panel).padding(SparkDimensions.dp16)) {
+            Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16)) {
                 Text("بینش هوشمند", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
                 Spacer(Modifier.height(SparkDimensions.dp7))
                 Text(insight, color = Muted, fontSize = SparkDimensions.sp13)
@@ -954,7 +954,7 @@ private fun ProgressHub(
         }
         item {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp18)).background(Panel).padding(SparkDimensions.dp16),
+                Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16),
                 verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)
             ) {
                 Text(stringResource(R.string.notification_diagnostics_title), color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
@@ -965,7 +965,7 @@ private fun ProgressHub(
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp18)).background(Panel).padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp12)) {
+            Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp12)) {
                 Text("ظاهر برنامه", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
                 Text("تم", color = Muted, fontSize = SparkDimensions.sp12)
                 val themeOptions = listOf(

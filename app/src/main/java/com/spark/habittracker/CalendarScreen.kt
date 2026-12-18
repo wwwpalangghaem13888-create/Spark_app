@@ -1,5 +1,7 @@
 package com.spark.habittracker
 
+import com.spark.habittracker.ui.theme.SparkCorners
+
 import com.spark.habittracker.ui.theme.SparkDimensions
 
 import android.icu.text.SimpleDateFormat as IcuSimpleDateFormat
@@ -140,7 +142,7 @@ fun SparkCalendarScreen(
                             val taskCount = tasks.count { it.dueDate == date.toString() }
                             val isSelected = date == selectedDate
                             Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(SparkDimensions.dp10))
+                                Modifier.weight(1f).clip(SparkCorners.extraSmall)
                                     .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                                     .clickable { onDateChange(date) }.padding(vertical = SparkDimensions.dp7),
                                 horizontalAlignment = Alignment.CenterHorizontally
@@ -167,7 +169,7 @@ fun SparkCalendarScreen(
                         val habit = dayHabits[index]
                         val completed = habit.id in doneIds
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp12))
+                            Modifier.fillMaxWidth().clip(SparkCorners.small)
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                                 .clickable(enabled = !selectedDate.isAfter(today)) { onToggleHabit(habit, !completed) }.padding(SparkDimensions.dp12),
                             verticalAlignment = Alignment.CenterVertically
@@ -179,7 +181,7 @@ fun SparkCalendarScreen(
                     } else {
                         val task = dayTasks[index - dayHabits.size]
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp12))
+                            Modifier.fillMaxWidth().clip(SparkCorners.small)
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                                 .clickable { onToggleTask(task, !task.completed) }.padding(SparkDimensions.dp12),
                             verticalAlignment = Alignment.CenterVertically

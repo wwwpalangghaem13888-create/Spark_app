@@ -93,10 +93,15 @@ object SparkSpacing {
 }
 
 object SparkCorners {
+    val extraSmall = RoundedCornerShape(10.dp)
     val small = RoundedCornerShape(12.dp)
+    val compact = RoundedCornerShape(14.dp)
     val medium = RoundedCornerShape(16.dp)
+    val card = RoundedCornerShape(18.dp)
     val large = RoundedCornerShape(20.dp)
+    val hero = RoundedCornerShape(22.dp)
     val extraLarge = RoundedCornerShape(24.dp)
+    val oversized = RoundedCornerShape(26.dp)
     val pill = RoundedCornerShape(50)
 }
 

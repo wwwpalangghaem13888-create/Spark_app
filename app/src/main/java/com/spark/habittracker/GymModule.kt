@@ -1,5 +1,7 @@
 package com.spark.habittracker
 
+import com.spark.habittracker.ui.theme.SparkCorners
+
 import com.spark.habittracker.ui.theme.SparkDimensions
 import com.spark.habittracker.ui.theme.LocalSparkMotionEnabled
 import com.spark.habittracker.ui.theme.SparkMotion
@@ -75,7 +77,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                             MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
                             MaterialTheme.colorScheme.surface,
                             MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f)
-                        )), RoundedCornerShape(SparkDimensions.dp26)
+                        )), SparkCorners.oversized
                     ).padding(SparkDimensions.dp20),
                     verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)
                 ) {
@@ -109,7 +111,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
             }
             if (workouts.isEmpty()) {
                 item {
-                    Card(shape = RoundedCornerShape(SparkDimensions.dp22), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Card(shape = SparkCorners.hero, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(
                             Modifier.fillMaxWidth().padding(SparkDimensions.dp20),
                             verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10),
@@ -156,7 +158,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                         fadeInSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null,
                         placementSpec = if (motionEnabled) tween(SparkMotion.standardMillis) else null,
                         fadeOutSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null
-                    ), shape = RoundedCornerShape(SparkDimensions.dp18), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    ), shape = SparkCorners.card, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Row(Modifier.fillMaxWidth().padding(SparkDimensions.dp15), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
                                 Text(session.workoutName, fontWeight = FontWeight.SemiBold)
@@ -205,7 +207,7 @@ private fun GymSummaryMetric(label: String, value: String, modifier: Modifier = 
 @Composable
 private fun GymWorkoutCard(workout: GymWorkoutEntity, repository: GymRepository, onAddExercise: () -> Unit, onStart: () -> Unit) {
     val exercises by repository.observeExercises(workout.id).collectAsState(initial = emptyList())
-    Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(SparkDimensions.dp22),
+    Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = SparkCorners.hero,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp11)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -269,7 +271,7 @@ private fun GymActiveSession(repository: GymRepository, session: GymSessionEntit
         item {
             Column(Modifier.fillMaxWidth().background(
                 Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), MaterialTheme.colorScheme.surface)),
-                RoundedCornerShape(SparkDimensions.dp24)).padding(SparkDimensions.dp18), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
+                SparkCorners.extraLarge).padding(SparkDimensions.dp18), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 Text(stringResource(R.string.gym_session_active), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                 Text(session.workoutName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
                 Text(formatGymDuration(session.startedAt, session.startedAt + elapsed * 1000), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -346,7 +348,7 @@ private fun GymExerciseLogger(
     var rpe by remember(exercise.id, sessionId) { mutableStateOf("") }
     var rir by remember(exercise.id, sessionId) { mutableStateOf("") }
     val previousBest = previousSets.filterNot { it.isWarmup }.maxOfOrNull { it.weightKg }
-    Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(SparkDimensions.dp20),
+    Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = SparkCorners.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp15), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
