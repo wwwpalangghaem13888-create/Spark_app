@@ -174,3 +174,17 @@ Current stage: **Stage 2 — structure and appearance** (the user confirmed on 2
 - Emulator evidence: `SparkDatabaseMigrationTest.migratesVersionSixWithoutLosingDataAndEnforcesRelations` and `WeeklyPlanningPersistenceTest.assigningAndMovingExistingTaskPersistsAfterReopenWithoutChangingDeadline` both PASSED (2/2). KVM was inaccessible, so the workflow explicitly used TCG software emulation; hardware acceleration is not claimed.
 - Artifacts from this exact run: Debug APK `17165047726`; unsigned Release APK `17164978087`; instrumentation diagnostics `17165797903`.
 - This green run validates the current source/build/test baseline only. It does not complete the unchecked UI/feature/manual QA requirements in Stages 2–6. Stage 7 remains prohibited. No database schema change was made.
+
+
+## 2026-12-18 — Scheduled run 2: current CI verified; audit and Gym documentation refreshed
+
+- Latest branch commit at start of this run was `6dbc932fca5597149b33c355c8c3a5e774937274`, a documentation-only commit recording the preceding CI result.
+- The latest source-code commit is `8098d0f7e307cef40bda91dfc385cee2aa880435`. CI run [50160226194](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50160226194) for that exact source commit completed successfully: unit tests + Debug/unsigned Release APK build passed, and API 34 emulator instrumentation passed 2/2 (v6→v8 migration/data preservation and weekly-planning persistence).
+- Verified artifact IDs from that exact green run: Debug APK `17165047726`; unsigned Release APK `17164978087`; instrumentation diagnostics `17165797903`. These artifacts belong to source commit `8098d0f`; no new APK was produced by this documentation-only run.
+- Reviewed the authoritative checklist: Stages 0 and 1 are recorded as user-confirmed; Stages 2–6 still contain unchecked items. Stage 7 remains prohibited.
+- Re-reviewed current source and corrected stale audit statements: Gym data/UI now exist; the three-section bottom navigation exists; a partial centralized palette exists. Remaining Stage 2 gaps include hard-coded UI strings and forced RTL in `SparkTheme`, so complete English LTR support is not established.
+- Added `docs/GYM.md` documenting the current Room models, set validation, volume/1RM rules, existing calculation tests, and unverified Stage 4 gaps. This is documentation, not a claim that Stage 4 is complete.
+- Updated `docs/AUDIT.md` with source-backed current findings and explicit remaining gaps.
+- Documentation commits: `dfeb79829ef2cdd6f6302e1b72a315f966d306bc` (audit) and `4c2c5d9afb6f6f6ad79942e987fdfe5cf8fae2b3` (Gym guide).
+- No application source, Room schema, migrations, tests, protected branches, or PR merge state were changed in this run. Because the workflow ignores documentation-only changes, these commits do not create a new CI run and must not be presented as a newly tested build.
+- Next: resume Stage 2 with small source changes; first make locale direction derive from the selected app language rather than forcing RTL, then migrate hard-coded visible strings to both resource sets. Run CI after each coherent source change and proceed to Stage 3 only after Stage 2 is complete and evidenced.
