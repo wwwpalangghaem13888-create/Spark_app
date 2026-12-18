@@ -90,4 +90,7 @@
     <string name="gym_day_friday">جمعه</string>
     <string name="gym_duration_minutes">%1$d دقیقه</string>
     <string name="gym_duration_hours_minutes">%1$d ساعت %2$d دقیقه</string>
+    <string name="nav_habits">عادت‌ها</string>
+    <string name="nav_gym">باشگاه</string>
+    <string name="nav_settings_profile">تنظیمات و پروفایل</string>
 </resources>
