@@ -118,6 +118,9 @@ interface GymDao {
     @Query("SELECT * FROM gym_sessions ORDER BY startedAt DESC")
     fun observeSessions(): Flow<List<GymSessionEntity>>
 
+    @Query("SELECT * FROM gym_sessions WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
+    suspend fun getActiveSession(): GymSessionEntity?
+
     @Query("SELECT * FROM gym_sessions ORDER BY startedAt DESC")
     suspend fun getAllSessions(): List<GymSessionEntity>
 
@@ -188,14 +191,18 @@ class GymRepository internal constructor(private val dao: GymDao) {
 
     suspend fun deleteExercise(exercise: GymExerciseEntity) = dao.deleteExercise(exercise)
 
-    suspend fun startSession(workout: GymWorkoutEntity): Long =
-        dao.insertSession(
+    suspend fun startSession(workout: GymWorkoutEntity): Long {
+        require(workout.id > 0L && workout.name.isNotBlank()) { "A valid workout is required." }
+        // Reuse an unfinished session instead of creating a second active session.
+        dao.getActiveSession()?.let { return it.id }
+        return dao.insertSession(
             GymSessionEntity(
                 workoutId = workout.id,
                 workoutName = workout.name,
                 startedAt = System.currentTimeMillis()
             )
         )
+    }
 
     suspend fun recordSet(
         sessionId: Long,
