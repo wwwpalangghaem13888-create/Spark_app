@@ -11,6 +11,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -65,7 +66,7 @@ class GymSessionPersistenceTest {
             val recovered = reopenedDb.gymDao().getActiveSession()
             assertNotNull(recovered)
             assertEquals(sessionId, recovered?.id)
-            assertEquals(null, recovered?.endedAt)
+            assertNull(recovered?.endedAt)
         } finally {
             reopenedDb.close()
             context.deleteDatabase(databaseName)
