@@ -256,3 +256,17 @@ Current stage: **Stage 2 — structure and appearance** (the user confirmed on 2
 - The seven `ReminderServicesTest` unit tests are included in the `testDebugUnitTest` task, which passed in CI run 462. The first eight Stage 1 checklist items are now checked with source evidence and green CI compilation/unit-test evidence.
 - The final Stage 1 item remains open: the exact cause of delayed/missing notifications has not been proven, and CI cannot establish physical-device delivery behavior under Redmi/HyperOS background restrictions. Do not mark notifications as fully fixed based on source inspection alone.
 - No production code was changed in this audit. Continue with a repeatable physical-device notification test after the user installs the current Debug APK; record permission state, exact-alarm access, channel status, battery restriction state, scheduled trigger, and observed delivery.
+
+
+## 2026-12-19 — Stage 2 implementation completed; CI pending
+
+- Source implementation is on `spark-5.0-v2`; source-completion commit: `c85537e53cab4a2592dd94e0be86e341ab6ef308`.
+- Stage 2 implementation commits, in order: `d7a95f9`, `153be7e`, `7730d00`, `aa58704`, `b650f8a`, `23708d3`, `88f8bb6`, `1f310b6`, `24f34f5`, `156dbf7`, `c1cef1f`, `aa51ce9`, `12f6e32`, `db5c9bc`, and `c85537e`.
+- Implemented shared palette, typography, spacing, exact-size dimensions, semantic corner and elevation tokens; 72dp three-destination bottom navigation; localized top-level navigation labels; light/dark palettes; custom vector empty states; gradient cards and semantic surfaces.
+- Added fade/slide page transitions, lazy-list insert/remove/placement animations using keyed `Modifier.animateItem`, animated check feedback and haptics, animated dashboard/XP/challenge progress, animated metric values, card size transitions, press scaling, milestone celebration, and gym personal-record celebration based on a real estimated-1RM improvement.
+- App and system reduced-motion settings are combined through `LocalSparkMotionEnabled`. All authored tween durations use the 150–400ms design range; reduced motion disables them.
+- Source audit across the eight Compose screen files found zero direct dp/sp literals, zero raw hex colors, and zero numeric `RoundedCornerShape` literals. Dimension and corner values are centralized in `ui/theme/SparkTheme.kt`.
+- Compose Foundation/UI/icons were upgraded to 1.7.8 and Material3 to 1.3.2 to use the documented `Modifier.animateItem` API for both insertion and removal. No Room schema, entity, migration, repository, or backup code was changed by Stage 2.
+- GitHub Actions run [491](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50400157624), run ID `50400157624`, was automatically queued for the exact source-completion commit. Its status was `pending` at this checkpoint. Inspect every job, test result, and artifact; if it fails, diagnose logs, fix the cause, and rerun until green.
+- Stage 2 checklist boxes remain unchecked until the exact source commit has green CI evidence. Manual visual review of all screens in light/dark themes is still required; an automated build alone cannot establish visual correctness.
+- No protected branch was modified and no PR was merged. Stage 7 remains blocked until Stages 0–6 are fully evidenced.
