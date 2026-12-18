@@ -1,10 +1,13 @@
 package com.spark.habittracker
 
 import com.spark.habittracker.ui.theme.SparkDimensions
+import com.spark.habittracker.ui.theme.LocalSparkMotionEnabled
+import com.spark.habittracker.ui.theme.SparkMotion
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,6 +23,7 @@ import java.util.Locale
 
 @Composable
 fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, habits: List<HabitEntity>, modifier: Modifier = Modifier) {
+    val motionEnabled = LocalSparkMotionEnabled.current
     val goals by repository.observeGoals().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var editorOpen by remember { mutableStateOf(false) }
@@ -64,7 +68,11 @@ fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, hab
                 ) + repository.completedLinkedHabits(goal.id, startDate.toString(), endDate.toString())
             }
             val progress = goalProgressRatio(completed, goal.targetValue)
-            Card {
+            Card(modifier = Modifier.animateItem(
+                fadeInSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null,
+                placementSpec = if (motionEnabled) tween(SparkMotion.standardMillis) else null,
+                fadeOutSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null
+            )) {
                 Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp7)) {
                     Text(goal.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     if (goal.description.isNotBlank()) Text(goal.description, style = MaterialTheme.typography.bodySmall)

@@ -1,6 +1,8 @@
 package com.spark.habittracker
 
 import com.spark.habittracker.ui.theme.SparkDimensions
+import com.spark.habittracker.ui.theme.LocalSparkMotionEnabled
+import com.spark.habittracker.ui.theme.SparkMotion
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddTask
@@ -65,6 +68,7 @@ fun TaskListScreen(
     archivedTasks: List<TaskEntity>,
     productivityDao: ProductivityDao
 ) {
+    val motionEnabled = LocalSparkMotionEnabled.current
     var showArchived by remember { mutableStateOf(false) }
     var selectedSubtaskTaskId by remember { mutableStateOf<Long?>(null) }
     var search by remember { mutableStateOf("") }
@@ -123,6 +127,11 @@ fun TaskListScreen(
                 verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)
             ) {
                 items(visible, key = { it.id }) { task ->
+                    Box(Modifier.animateItem(
+                        fadeInSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null,
+                        placementSpec = if (motionEnabled) tween(SparkMotion.standardMillis) else null,
+                        fadeOutSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null
+                    )) {
                     TaskCard(
                         task = task,
                         onToggle = { onToggle(task, !task.completed) },
@@ -133,6 +142,7 @@ fun TaskListScreen(
                         onManageSubtasks = { selectedSubtaskTaskId = task.id },
                         onRestore = { onRestore(task) }
                     )
+                    }
                 }
             }
         }

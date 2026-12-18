@@ -124,9 +124,15 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                 }
             } else {
                 items(workouts, key = { it.id }) { workout ->
+                    Box(Modifier.animateItem(
+                        fadeInSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null,
+                        placementSpec = if (motionEnabled) tween(SparkMotion.standardMillis) else null,
+                        fadeOutSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null
+                    )) {
                     GymWorkoutCard(workout, repository,
                         onAddExercise = { exerciseWorkout = workout },
                         onStart = { scope.launch { repository.startSession(workout) } })
+                    }
                 }
             }
             item {
@@ -143,7 +149,11 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                 items(completedSessions, key = { "session-" + it.id }) { session ->
                     val sessionSets = allSets.filter { it.sessionId == session.id }
                     val volume = sessionSets.sumOf(::gymSetVolume)
-                    Card(shape = RoundedCornerShape(SparkDimensions.dp18), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Card(modifier = Modifier.animateItem(
+                        fadeInSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null,
+                        placementSpec = if (motionEnabled) tween(SparkMotion.standardMillis) else null,
+                        fadeOutSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null
+                    ), shape = RoundedCornerShape(SparkDimensions.dp18), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Row(Modifier.fillMaxWidth().padding(SparkDimensions.dp15), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
                                 Text(session.workoutName, fontWeight = FontWeight.SemiBold)
@@ -237,6 +247,7 @@ private fun GymWorkoutCard(workout: GymWorkoutEntity, repository: GymRepository,
 
 @Composable
 private fun GymActiveSession(repository: GymRepository, session: GymSessionEntity, allSets: List<GymSetEntity>, onFinish: () -> Unit) {
+    val motionEnabled = LocalSparkMotionEnabled.current
     val exercises by (session.workoutId?.let(repository::observeExercises) ?: flowOf(emptyList<GymExerciseEntity>()))
         .collectAsState(initial = emptyList())
     val sets by repository.observeSets(session.id).collectAsState(initial = emptyList())
@@ -296,6 +307,11 @@ private fun GymActiveSession(repository: GymRepository, session: GymSessionEntit
             item { Text(stringResource(R.string.gym_session_no_exercises), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         } else {
             items(exercises, key = { it.id }) { exercise ->
+                Box(Modifier.animateItem(
+                    fadeInSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null,
+                    placementSpec = if (motionEnabled) tween(SparkMotion.standardMillis) else null,
+                    fadeOutSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null
+                )) {
                 GymExerciseLogger(
                     exercise = exercise,
                     sessionId = session.id,
@@ -307,6 +323,7 @@ private fun GymActiveSession(repository: GymRepository, session: GymSessionEntit
                         remainingRest = restSeconds
                     }
                 )
+                }
             }
         }
     }

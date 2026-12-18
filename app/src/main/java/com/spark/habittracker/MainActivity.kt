@@ -623,7 +623,11 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
         item { Text("کارهای پیش رو", color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
         if (tasksDueToday.isEmpty()) item { Text("برای امروز کاری زمان‌بندی نشده است.", color = Muted, fontSize = SparkDimensions.sp12) }
         else items(tasksDueToday.take(3), key = { "task-" + it.id }) { task ->
-            Row(Modifier.then(if (motionEnabled) Modifier.animateItemPlacement() else Modifier).fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp14)).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.animateItem(
+                fadeInSpec = if (!reducedMotion) tween(SparkMotion.fastMillis) else null,
+                placementSpec = if (!reducedMotion) tween(SparkMotion.standardMillis) else null,
+                fadeOutSpec = if (!reducedMotion) tween(SparkMotion.fastMillis) else null
+            ).fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp14)).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = if (task.completed) Cyan else Muted)
                 Text(task.title, color = White, modifier = Modifier.weight(1f).padding(start = SparkDimensions.dp10))
                 Text(if (task.completed) "انجام شد" else taskPriorityLabel(task.priority), color = Muted, fontSize = SparkDimensions.sp10)
@@ -631,7 +635,11 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
         }
         item { Text("فهرست امروز", color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
         if (habits.isEmpty()) item { EmptyState() } else items(habits, key = { it.id }) { h ->
-            Box(Modifier.then(if (motionEnabled) Modifier.animateItemPlacement() else Modifier)) {
+            Box(Modifier.animateItem(
+                    fadeInSpec = if (!reducedMotion) tween(SparkMotion.fastMillis) else null,
+                    placementSpec = if (!reducedMotion) tween(SparkMotion.standardMillis) else null,
+                    fadeOutSpec = if (!reducedMotion) tween(SparkMotion.fastMillis) else null
+                )) {
                 HabitCard(h, h.id in done, streaks[h.id] ?: 0, reducedMotion, { onToggle(h, h.id in done) }, { onEdit(h) }, { onDelete(h) })
             }
         }
