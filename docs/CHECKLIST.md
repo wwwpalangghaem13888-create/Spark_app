@@ -37,14 +37,14 @@
 
 ## مرحله‌ی ۱: اعلان‌ها (قبل از هر قابلیت جدید)
 مشکل: اعلان‌ها گاهی نمیان و گاهی دیر میان.
-- [ ] POST_NOTIFICATIONS در زمان مناسب درخواست بشه + پیام راهنما در صورت رد.
-- [ ] یادآورهای ساعت‌دار با AlarmManager و setExactAndAllowWhileIdle (نه WorkManager).
-- [ ] SCHEDULE_EXACT_ALARM با canScheduleExactAlarms + راهنمایی کاربر به صفحه‌ی مجوز.
-- [ ] Receiver برای BOOT_COMPLETED، MY_PACKAGE_REPLACED، TIME_SET و TIMEZONE_CHANGED که همه‌ی یادآورها رو دوباره زمان‌بندی کنه.
-- [ ] بعد از هر اعلان، نوبت بعدی زمان‌بندی بشه.
-- [ ] Notification Channel با اهمیت مناسب.
-- [ ] راهنمای خاموش کردن بهینه‌سازی باتری، با توضیح مخصوص شیائومی، سامسونگ و هواوی.
-- [ ] صفحه‌ی «عیب‌یابی اعلان» در تنظیمات: وضعیت هر مجوز + دکمه‌ی اعلان آزمایشی.
+- [x] POST_NOTIFICATIONS در زمان مناسب درخواست بشه + پیام راهنما در صورت رد.
+- [x] یادآورهای ساعت‌دار با AlarmManager و setExactAndAllowWhileIdle (نه WorkManager).
+- [x] SCHEDULE_EXACT_ALARM با canScheduleExactAlarms + راهنمایی کاربر به صفحه‌ی مجوز.
+- [x] Receiver برای BOOT_COMPLETED، MY_PACKAGE_REPLACED، TIME_SET و TIMEZONE_CHANGED که همه‌ی یادآورها رو دوباره زمان‌بندی کنه.
+- [x] بعد از هر اعلان، نوبت بعدی زمان‌بندی بشه.
+- [x] Notification Channel با اهمیت مناسب.
+- [x] راهنمای خاموش کردن بهینه‌سازی باتری، با توضیح مخصوص شیائومی، سامسونگ و هواوی.
+- [x] صفحه‌ی «عیب‌یابی اعلان» در تنظیمات: وضعیت هر مجوز + دکمه‌ی اعلان آزمایشی.
 - [ ] علت دقیق مشکل (ثابت‌شده) + تستی که نشون بده حل شده.
 
 ## مرحله‌ی ۲: ساختار و ظاهر

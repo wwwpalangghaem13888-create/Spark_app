@@ -247,3 +247,12 @@ Current stage: **Stage 2 — structure and appearance** (the user confirmed on 2
 - Database history issue remains open: the authentic v8 source at commit `99747a1acf` had `exportSchema = false`; current v9 source has `exportSchema = true`, but no schema JSON is tracked under `app/schemas`. CI uploaded a schema artifact, but that does not satisfy the requirement to commit the authentic v8 schema. Do not fabricate or downgrade schema/database history.
 - The current CI run confirms migration 6→9 and 8→9, and gym backup round-trip, but does not prove phone-side update installation, physical-device notifications, or complete UI review.
 - No protected branch was changed and no PR was merged. Stage 7 remains blocked. Next: recover/verify the authentic v8 schema evidence and complete the remaining Stage 0 user-side install/data-integrity check; then continue the first open Stage 1–6 requirement.
+
+
+## 2026-12-19 — Stage 1 notification source audit
+
+- Reviewed `ReminderServices.kt`, `NotificationTroubleshootingScreen.kt`, `MainActivity.kt`, the production manifest, both locale resource files, and `ReminderServicesTest.kt`.
+- Verified contextual POST_NOTIFICATIONS flow, denial/settings guidance, exact-alarm permission detection, exact scheduling with inexact fallback, reboot/package/time/timezone rescheduling, recurring habit and focus scheduling, default-importance channel, manufacturer-specific battery guidance, and the troubleshooting/test-notification screen.
+- The seven `ReminderServicesTest` unit tests are included in the `testDebugUnitTest` task, which passed in CI run 462. The first eight Stage 1 checklist items are now checked with source evidence and green CI compilation/unit-test evidence.
+- The final Stage 1 item remains open: the exact cause of delayed/missing notifications has not been proven, and CI cannot establish physical-device delivery behavior under Redmi/HyperOS background restrictions. Do not mark notifications as fully fixed based on source inspection alone.
+- No production code was changed in this audit. Continue with a repeatable physical-device notification test after the user installs the current Debug APK; record permission state, exact-alarm access, channel status, battery restriction state, scheduled trigger, and observed delivery.

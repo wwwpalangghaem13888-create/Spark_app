@@ -154,3 +154,14 @@ Audit method: source-file and manifest inspection through the GitHub repository.
 - **Correction to earlier inventory:** The older sections above are a dated baseline. Current source has Gym entities and UI, and Room is version 9; the current facts in this section supersede stale statements that the Gym module was absent or the database remained at version 8.
 - **محدودیت QA:** CI proves emulator migration/backup behavior, not installation over the user's existing phone app, preservation of the user's live database, physical-device notification delivery, or visual QA across devices/locales/themes. Those remain separate acceptance checks.
 - **تصمیم:** Keep Stage 7 blocked. Continue only with the earliest open requirement in Stages 0–6; do not modify protected branches or merge a PR.
+
+
+## 15. Stage 1 notification implementation review (2026-12-19)
+
+- **ثابت‌شده در منبع:** Android 13+ notification permission is requested only after the user creates/configures a reminder, not immediately at app launch. The flow provides rationale and a route to app notification settings after denial or when notifications are disabled.
+- **ثابت‌شده در منبع:** Android 12+ exact-alarm access is checked with `canScheduleExactAlarms()`; reminders use `setExactAndAllowWhileIdle()` when allowed and fall back to `setAndAllowWhileIdle()` if access is unavailable or revoked (including `SecurityException`).
+- **ثابت‌شده در منبع:** The manifest declares `SCHEDULE_EXACT_ALARM`, `POST_NOTIFICATIONS`, and `RECEIVE_BOOT_COMPLETED`. `SparkBootReceiver` handles BOOT_COMPLETED, MY_PACKAGE_REPLACED, TIME_SET, TIMEZONE_CHANGED, and DATE_CHANGED, then re-schedules enabled reminders.
+- **ثابت‌شده در منبع:** Habit reminders calculate and schedule the next selected weekday after delivery; active focus reminders are rescheduled to their remaining duration; one-shot task reminders are disabled after delivery.
+- **ثابت‌شده در منبع:** Reminder channel uses `IMPORTANCE_DEFAULT`. The troubleshooting screen displays notification permission, channel, exact-alarm and battery status; offers settings shortcuts and a test notification; and selects Xiaomi/Redmi/POCO, Samsung, Huawei/Honor, or generic battery guidance.
+- **ثابت‌شده با CI:** `ReminderServicesTest` contains seven unit tests for weekday calculation, disabled/invalid reminders, exact-alarm policy, SecurityException fallback, exact scheduling success, and disabled notification channels. CI run 462 passed the unit-test task and assembled the app.
+- **نیازمند تأیید روی دستگاه واقعی:** CI does not prove physical delivery under Doze/OEM battery management. The exact reason for the user's earlier delayed/missing notifications is not yet established, and no repeatable Redmi/HyperOS delivery test has been recorded. Keep the final Stage 1 cause-and-fix item open until a physical-device test with recorded permission/channel/exact-alarm state and observed delivery timing is completed.
