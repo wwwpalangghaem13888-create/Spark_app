@@ -270,3 +270,12 @@ Current stage: **Stage 2 — structure and appearance** (the user confirmed on 2
 - GitHub Actions run [491](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50400157624), run ID `50400157624`, was automatically queued for the exact source-completion commit. Its status was `pending` at this checkpoint. Inspect every job, test result, and artifact; if it fails, diagnose logs, fix the cause, and rerun until green.
 - Stage 2 checklist boxes remain unchecked until the exact source commit has green CI evidence. Manual visual review of all screens in light/dark themes is still required; an automated build alone cannot establish visual correctness.
 - No protected branch was modified and no PR was merged. Stage 7 remains blocked until Stages 0–6 are fully evidenced.
+
+
+## 2026-12-19 — Stage 2 haptic refinement and final CI attempt
+
+- Final Stage 2 source refinement: commit `1e3fa2fea2357ee65e671842327f02dc1bb99350` changes habit-toggle haptics from the stronger long-press feedback to the subtler text-handle feedback.
+- Run [491](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50400157624) for source SHA `c85537e53cab4a2592dd94e0be86e341ab6ef308` was cancelled by the newer push. This is a concurrency cancellation, not a test failure.
+- Run [492](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50400426439) is the current validation for exact source SHA `1e3fa2fea2357ee65e671842327f02dc1bb99350`. Its build/unit job has started; wrapper validation, checkout, JDK setup, and Gradle setup passed. The Gradle test/build step is still running; there are no final job results or artifacts yet.
+- Job logs are not downloadable while the job is still running. Do not infer a build failure from the unavailable in-progress log archive.
+- Stage 2 checklist boxes remain unchecked until run 492 completes successfully and manual visual review of both themes is recorded. If CI fails, inspect the completed job logs, fix the root cause, and rerun.
