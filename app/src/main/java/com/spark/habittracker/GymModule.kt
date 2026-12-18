@@ -238,7 +238,7 @@ private fun GymVolumeChart(allSets: List<GymSetEntity>, sessions: List<GymSessio
                     val height = animatedHeight.value * chartHeight
                     val left = index * (barWidth + gap)
                     drawRoundRect(
-                        color = if (index == 6) secondary.copy(alpha = 0.9f) else primary.copy(alpha = if (value > 0) 0.78f else 0.14f),
+                        color = if (index == 6) secondary.copy(alpha = 0.9f) else primary.copy(alpha = if (days[index] > 0.0) 0.78f else 0.14f),
                         topLeft = Offset(left, chartHeight - height),
                         size = androidx.compose.ui.geometry.Size(barWidth, height.coerceAtLeast(5.dp.toPx())),
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(7.dp.toPx())
