@@ -29,6 +29,12 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -45,6 +51,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.spark.habittracker.ui.theme.LocalSparkPalette
 import com.spark.habittracker.ui.theme.SparkTheme
+import com.spark.habittracker.ui.theme.SparkSpacing
+import com.spark.habittracker.ui.theme.SparkCorners
+import com.spark.habittracker.ui.theme.SparkMotion
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
@@ -293,7 +302,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
         },
         bottomBar = {
             NavigationBar(
-                modifier = Modifier.height(72.dp),
+                modifier = Modifier.height(SparkSpacing.navBarHeight),
                 containerColor = Panel,
                 tonalElevation = 0.dp
             ) {
@@ -305,7 +314,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                     val selected = section == item.third
                     val iconScale by animateFloatAsState(
                         targetValue = if (selected) 1.06f else 1f,
-                        animationSpec = tween(180, easing = FastOutSlowInEasing),
+                        animationSpec = tween(SparkMotion.fastMillis, easing = FastOutSlowInEasing),
                         label = "bottom-nav-icon-scale"
                     )
                     NavigationBarItem(
@@ -322,7 +331,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                             Text(
                                 item.first,
                                 maxLines = 1,
-                                fontSize = 11.sp,
+                                fontSize = MaterialTheme.typography.labelMedium.fontSize,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                             )
                         },
@@ -354,10 +363,10 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                     targetState = destination,
                     transitionSpec = {
                         if (settings.reducedMotion) {
-                            fadeIn(tween(100)) togetherWith fadeOut(tween(100))
+                            fadeIn(tween(SparkMotion.fastMillis)) togetherWith fadeOut(tween(SparkMotion.fastMillis))
                         } else {
-                            (fadeIn(tween(240, easing = FastOutSlowInEasing)) + slideInHorizontally { it / 14 }) togetherWith
-                                (fadeOut(tween(170)) + slideOutHorizontally { -it / 18 })
+                            (fadeIn(tween(SparkMotion.standardMillis, easing = FastOutSlowInEasing)) + slideInHorizontally { it / 14 }) togetherWith
+                                (fadeOut(tween(SparkMotion.fastMillis)) + slideOutHorizontally { -it / 18 })
                         }
                     },
                     label = "spark-page-transition"
@@ -524,6 +533,7 @@ private suspend fun recordTaskCompletionAndSyncReminder(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Float, streaks: Map<Long, Int>, reducedMotion: Boolean, tasks: List<TaskEntity>, taskHistory: List<TaskCompletionEntity>, focusSessions: List<FocusSessionEntity>, onNavigate: (SparkDestination) -> Unit, onToggle: (HabitEntity, Boolean) -> Unit, onEdit: (HabitEntity) -> Unit, onDelete: (HabitEntity) -> Unit) {
     val today = LocalDate.now()
     val tasksDueToday = tasks.filter { it.dueDate == today.toString() }
@@ -538,21 +548,21 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
     )
     val percentage = (animatedProgress * 100f).roundToInt().coerceIn(0, 100)
     val completedCount = done.intersect(habits.map { it.id }.toSet()).size
-    LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ink, Color(0xFF130D27), Ink))), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ink, Panel, Ink))), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(listOf(Color(0xFF241644), Panel, Color(0xFF17112D)))).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(listOf(LocalSparkPalette.current.cardGradientStart, Panel, LocalSparkPalette.current.cardGradientEnd))).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(116.dp), contentAlignment = Alignment.Center) {
                     val palette = LocalSparkPalette.current
                     Canvas(Modifier.fillMaxSize()) {
                         drawCircle(palette.surfaceAlt, style = Stroke(10.dp.toPx()))
                         drawArc(
-                            brush = Brush.sweepGradient(listOf(palette.accentLight, palette.accent, Color(0xFF5420C5), palette.accentLight)),
+                            brush = Brush.sweepGradient(listOf(palette.accentLight, palette.accent, palette.secondary, palette.accentLight)),
                             startAngle = -90f,
                             sweepAngle = 360f * animatedProgress,
                             useCenter = false,
                             style = Stroke(10.dp.toPx(), cap = StrokeCap.Round)
                         )
-                        drawCircle(Color(0x558B45FF), radius = size.minDimension * 0.34f)
+                        drawCircle(palette.accent.copy(alpha = 0.16f), radius = size.minDimension * 0.34f)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("$percentage٪", color = White, fontSize = 25.sp, fontWeight = FontWeight.Black)
@@ -602,30 +612,39 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
         item { Text("کارهای پیش رو", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
         if (tasksDueToday.isEmpty()) item { Text("برای امروز کاری زمان‌بندی نشده است.", color = Muted, fontSize = 12.sp) }
         else items(tasksDueToday.take(3), key = { "task-" + it.id }) { task ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.animateItemPlacement().fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Panel).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = if (task.completed) Cyan else Muted)
                 Text(task.title, color = White, modifier = Modifier.weight(1f).padding(start = 10.dp))
                 Text(if (task.completed) "انجام شد" else taskPriorityLabel(task.priority), color = Muted, fontSize = 10.sp)
             }
         }
         item { Text("فهرست امروز", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
-        if (habits.isEmpty()) item { EmptyState() } else items(habits, key = { it.id }) { h -> HabitCard(h, h.id in done, streaks[h.id] ?: 0, reducedMotion, { onToggle(h, h.id in done) }, { onEdit(h) }, { onDelete(h) }) }
+        if (habits.isEmpty()) item { EmptyState() } else items(habits, key = { it.id }) { h ->
+            Box(Modifier.animateItemPlacement()) {
+                HabitCard(h, h.id in done, streaks[h.id] ?: 0, reducedMotion, { onToggle(h, h.id in done) }, { onEdit(h) }, { onDelete(h) })
+            }
+        }
     }
 }
 
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier) {
+    AnimatedContent(targetState = value, label = "metric-value") { animatedValue ->
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(Panel).animateContentSize().padding(13.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = Cyan, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text(animatedValue, color = Cyan, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Text(label, color = Muted, fontSize = 11.sp)
+    }
     }
 }
 
 @Composable
 private fun QuickActionCard(label: String, icon: ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(if (pressed) 0.97f else 1f, animationSpec = tween(SparkMotion.pressMillis), label = "quick-action-press")
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Panel)
-            .clickable(onClick = onClick).padding(horizontal = 13.dp, vertical = 14.dp),
+        modifier.fillMaxWidth().graphicsLayer(scaleX = pressScale, scaleY = pressScale).clip(SparkCorners.medium).background(Panel)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick).padding(horizontal = 13.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
@@ -645,6 +664,7 @@ private fun EmptyState() {
 
 @Composable
 private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, reducedMotion: Boolean, toggle: () -> Unit, edit: () -> Unit, delete: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
     val palette = LocalSparkPalette.current
     var menu by remember { mutableStateOf(false) }
     val checkScale by animateFloatAsState(
@@ -653,11 +673,11 @@ private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, reducedMo
         label = "habit-check-bounce"
     )
     Row(Modifier.fillMaxWidth().animateContentSize().clip(RoundedCornerShape(16.dp)).background(Panel).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(28.dp).scale(checkScale).clip(CircleShape).background(if (completed) Violet else Color.Transparent).clickable(onClick = toggle), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(28.dp).scale(checkScale).clip(CircleShape).background(if (completed) Violet else Color.Transparent).clickable { haptic.performHapticFeedback(HapticFeedbackType.LongPress); toggle() }, contentAlignment = Alignment.Center) {
             if (completed) Icon(Icons.Default.Check, null, tint = Ink) else Canvas(Modifier.fillMaxSize()) { drawCircle(palette.muted, style = Stroke(1.5.dp.toPx())) }
         }
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f).clickable(onClick = toggle)) {
+        Column(Modifier.weight(1f).clickable { haptic.performHapticFeedback(HapticFeedbackType.LongPress); toggle() }) {
             Text(h.title, color = if (completed) Muted else White, fontWeight = FontWeight.SemiBold, textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None)
             Text(listOf(h.category, h.note, h.reminderTime).filter { it.isNotBlank() }.joinToString(" • "), color = Muted, fontSize = 11.sp, maxLines = 2)
             if (streak > 0) Text("🔥 $streak روز زنجیره", color = Cyan, fontSize = 10.sp)
@@ -1022,12 +1042,12 @@ private fun HabitEditor(
                                 colors = FilterChipDefaults.filterChipColors(
                                     containerColor = Color.Transparent,
                                     labelColor = Muted,
-                                    selectedContainerColor = Color(0xFF1976D2),
+                                    selectedContainerColor = LocalSparkPalette.current.accent,
                                     selectedLabelColor = Color.White
                                 ),
                                 border = BorderStroke(
                                     1.dp,
-                                    if (selected) Color(0xFF1976D2) else Muted.copy(alpha = 0.65f)
+                                    if (selected) LocalSparkPalette.current.accent else Muted.copy(alpha = 0.65f)
                                 )
                             )
                         }
@@ -1059,7 +1079,7 @@ private fun HabitEditor(
                         border = BorderStroke(1.dp, Muted.copy(alpha = 0.55f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = White)
                     ) {
-                        Icon(Icons.Default.Schedule, contentDescription = null, tint = Color(0xFF42A5F5))
+                        Icon(Icons.Default.Schedule, contentDescription = null, tint = LocalSparkPalette.current.secondary)
                         Spacer(Modifier.width(8.dp))
                         Text(
                             selectedTime ?: "انتخاب ساعت",
@@ -1068,7 +1088,7 @@ private fun HabitEditor(
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(Modifier.weight(1f))
-                        Text("تنظیم", color = Color(0xFF64B5F6), fontSize = 12.sp)
+                        Text("تنظیم", color = LocalSparkPalette.current.secondary, fontSize = 12.sp)
                     }
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }

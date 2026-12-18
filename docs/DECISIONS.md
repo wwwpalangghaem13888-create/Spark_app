@@ -73,3 +73,5 @@ All decisions below apply only to `spark-5.0-v2`. Protected branches `main`, `sp
 | 2026-12-18 | Render Gym session durations through localized resources instead of Persian-only literals. | The duration formatter is used by both active-session and history UI; Android resource resolution now selects matching Persian or English labels. The change is limited to presentation and does not alter stored timestamps or duration calculations. CI run 450 is pending for the source commit. |
 
 | 2026-12-18 | Use localized resources for the three primary navigation labels and increase their text size to 11sp. | The bottom navigation is a persistent top-level control; resource-backed labels are required for Persian/English parity, and 9sp was too small for reliable readability. The code/resource commits are recorded in docs/PROGRESS.md; CI for the source commit is still pending. |
+
+| 2026-12-19 | Centralize Spark visual tokens and keep Stage 2 presentation-only. | Shared palette, spacing, corner, typography, and motion tokens reduce visual drift across screens. Stage 2 must not change Room schema, persisted entities, or backup compatibility. |
