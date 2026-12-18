@@ -94,4 +94,5 @@
     <string name="nav_gym">Gym</string>
     <string name="nav_settings_profile">Settings &amp; Profile</string>
     <string name="empty_state_illustration_description">Empty habits illustration</string>
+    <string name="gym_personal_record_title">New personal record</string>
 </resources>

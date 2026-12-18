@@ -348,6 +348,7 @@ private fun GymExerciseLogger(
     var rpe by remember(exercise.id, sessionId) { mutableStateOf("") }
     var rir by remember(exercise.id, sessionId) { mutableStateOf("") }
     val previousBest = previousSets.filterNot { it.isWarmup }.maxOfOrNull { it.weightKg }
+    var showRecordCelebration by remember(exercise.id, sessionId) { mutableStateOf(false) }
     Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = SparkCorners.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp15), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
@@ -393,7 +394,15 @@ private fun GymExerciseLogger(
                     val parsedRir = rir.toIntOrNull()
                     if (parsedWeight != null && parsedReps != null &&
                         (rpe.isBlank() || parsedRpe != null) && (rir.isBlank() || parsedRir != null)) {
+                        val previousBestEstimate = (previousSets + currentSets)
+                            .filterNot { it.isWarmup }
+                            .mapNotNull { estimateGymOneRepMax(it.weightKg, it.reps) }
+                            .maxOrNull()
+                        val newEstimate = estimateGymOneRepMax(parsedWeight, parsedReps)
                         scope.launch { onAddSet(parsedWeight, parsedReps, parsedRpe, parsedRir) }
+                        if (newEstimate != null && previousBestEstimate != null && newEstimate > previousBestEstimate) {
+                            showRecordCelebration = true
+                        }
                         weight = ""; reps = ""; rpe = ""; rir = ""
                     }
                 },
@@ -405,6 +414,13 @@ private fun GymExerciseLogger(
                 Text(stringResource(R.string.gym_add_set))
             }
         }
+    }
+    if (showRecordCelebration) {
+        SparkCelebrationOverlay(
+            heading = stringResource(R.string.gym_personal_record_title),
+            title = exercise.name,
+            onDismiss = { showRecordCelebration = false }
+        )
     }
 }
 

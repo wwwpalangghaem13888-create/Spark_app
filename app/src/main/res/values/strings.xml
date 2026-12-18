@@ -94,4 +94,5 @@
     <string name="nav_gym">باشگاه</string>
     <string name="nav_settings_profile">تنظیمات و پروفایل</string>
     <string name="empty_state_illustration_description">تصویرسازی حالت خالی عادت‌ها</string>
+    <string name="gym_personal_record_title">رکورد شخصی جدید</string>
 </resources>
