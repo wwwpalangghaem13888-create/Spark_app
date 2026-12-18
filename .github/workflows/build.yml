@@ -44,6 +44,15 @@ jobs:
       - name: Run unit tests and assemble debug and release APKs
         run: ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
 
+      - name: Upload Room schema snapshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: Spark-room-schemas
+          path: app/schemas/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v6
         with:
