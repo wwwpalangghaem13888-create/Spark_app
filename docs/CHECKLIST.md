@@ -28,11 +28,11 @@
 - [ ] پشتیبان‌گیری و بازیابی همه‌ی داده‌های جدید رو هم شامل بشه.
 
 ## مرحله‌ی ۰: آماده‌سازی و شناخت
-- [ ] Gradle Wrapper با اعتبارسنجی رسمی، distributionSha256Sum و networkTimeout کافی.
-- [ ] timeout-minutes برای job‌ها و concurrency با cancel-in-progress.
-- [ ] ارتقای ابزارها (Gradle، AGP، Kotlin، KSP، Room) با مستند کامل در docs/BUILD_TOOLCHAIN.md.
-- [ ] CI کامل سبز: Unit Test، ساخت APK و تست Emulator شامل مهاجرت ۶ به ۸.
-- [ ] docs/AUDIT.md: فهرست کامل قابلیت‌های فعلی، ساختار دیتابیس، باگ‌ها با برچسب ثابت‌شده/فرضیه.
+- [x] Gradle Wrapper با اعتبارسنجی رسمی، distributionSha256Sum و networkTimeout کافی.
+- [x] timeout-minutes برای job‌ها و concurrency با cancel-in-progress.
+- [x] ارتقای ابزارها (Gradle، AGP، Kotlin، KSP، Room) با مستند کامل در docs/BUILD_TOOLCHAIN.md.
+- [x] CI کامل سبز: Unit Test، ساخت APK و تست Emulator شامل مهاجرت ۶ به ۸.
+- [x] docs/AUDIT.md: فهرست کامل قابلیت‌های فعلی، ساختار دیتابیس، باگ‌ها با برچسب ثابت‌شده/فرضیه.
 - [ ] لینک APK برای تست کاربر روی گوشی، نصب روی نسخه‌ی فعلی بدون پاک کردن.
 
 ## مرحله‌ی ۱: اعلان‌ها (قبل از هر قابلیت جدید)
