@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -72,7 +73,7 @@ fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, hab
                 ) + repository.completedLinkedHabits(goal.id, startDate.toString(), endDate.toString())
             }
             val progress = goalProgressRatio(completed, goal.targetValue)
-            Card(modifier = Modifier.animateItem(
+            Card(modifier = Modifier.animateContentSize().animateItem(
                 fadeInSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null,
                 placementSpec = if (motionEnabled) tween(SparkMotion.standardMillis) else null,
                 fadeOutSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null

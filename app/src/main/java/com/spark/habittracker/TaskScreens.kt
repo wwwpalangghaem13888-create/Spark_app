@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddTask
@@ -170,7 +171,7 @@ private fun TaskCard(
     var confirmDelete by remember { mutableStateOf(false) }
     val overdue = taskIsOverdue(task, LocalDate.now())
     Row(
-        Modifier.fillMaxWidth().padding(SparkDimensions.dp2),
+        Modifier.fillMaxWidth().animateContentSize().padding(SparkDimensions.dp2),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onToggle) {
