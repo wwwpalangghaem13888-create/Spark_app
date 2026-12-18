@@ -82,7 +82,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                     verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = RoundedCornerShape(SparkDimensions.dp15), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)) {
+                        Surface(shape = SparkCorners.smallCard, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)) {
                             Icon(Icons.Default.FitnessCenter, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(SparkDimensions.dp12).size(SparkDimensions.dp27))
                         }
                         Spacer(Modifier.size(SparkDimensions.dp12))
@@ -197,7 +197,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
 
 @Composable
 private fun GymSummaryMetric(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f), RoundedCornerShape(SparkDimensions.dp15)).padding(horizontal = SparkDimensions.dp10, vertical = SparkDimensions.dp11),
+    Column(modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f), SparkCorners.smallCard).padding(horizontal = SparkDimensions.dp10, vertical = SparkDimensions.dp11),
         verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
         Text(value, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17, color = MaterialTheme.colorScheme.primary, maxLines = 1)
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
