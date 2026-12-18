@@ -90,4 +90,7 @@
     <string name="gym_day_friday">Friday</string>
     <string name="gym_duration_minutes">%1$d min</string>
     <string name="gym_duration_hours_minutes">%1$d hr %2$d min</string>
+    <string name="nav_habits">Habits</string>
+    <string name="nav_gym">Gym</string>
+    <string name="nav_settings_profile">Settings &amp; Profile</string>
 </resources>
