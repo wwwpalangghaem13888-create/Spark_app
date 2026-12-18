@@ -431,7 +431,12 @@ private fun formatGymDate(timestamp: Long): String =
     Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("yyyy/MM/dd", Locale.ROOT))
 
+@Composable
 private fun formatGymDuration(startedAt: Long, endedAt: Long): String {
     val minutes = ((endedAt - startedAt) / 60_000L).coerceAtLeast(0)
-    return if (minutes < 60) "$minutes دقیقه" else "${minutes / 60} ساعت ${minutes % 60} دقیقه"
+    return if (minutes < 60) {
+        stringResource(R.string.gym_duration_minutes, minutes.toInt())
+    } else {
+        stringResource(R.string.gym_duration_hours_minutes, (minutes / 60).toInt(), (minutes % 60).toInt())
+    }
 }
