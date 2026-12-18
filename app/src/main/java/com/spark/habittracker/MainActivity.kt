@@ -643,6 +643,7 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
 
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier) {
+    val motionEnabled = LocalSparkMotionEnabled.current
     AnimatedContent(
         targetState = value,
         transitionSpec = { if (motionEnabled) fadeIn(tween(SparkMotion.fastMillis)) togetherWith fadeOut(tween(SparkMotion.fastMillis)) else fadeIn(tween(0)) togetherWith fadeOut(tween(0)) },
