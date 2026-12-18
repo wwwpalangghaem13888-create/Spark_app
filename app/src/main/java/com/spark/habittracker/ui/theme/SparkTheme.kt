@@ -105,8 +105,14 @@ object SparkMotion {
     const val fastMillis = 180
     const val standardMillis = 240
     const val slowMillis = 320
-    const val progressMillis = 900
-    const val celebrationMillis = 1400
+    const val progressMillis = 360
+    const val celebrationMillis = 360
+}
+
+object SparkElevation {
+    val card = 2.dp
+    val raised = 6.dp
+    val overlay = 12.dp
 }
 
 data class SparkPalette(

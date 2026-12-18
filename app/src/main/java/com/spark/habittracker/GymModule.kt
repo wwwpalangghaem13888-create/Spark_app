@@ -1,8 +1,15 @@
 package com.spark.habittracker
 
 import com.spark.habittracker.ui.theme.SparkDimensions
+import com.spark.habittracker.ui.theme.LocalSparkMotionEnabled
+import com.spark.habittracker.ui.theme.SparkMotion
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -37,6 +44,7 @@ import java.util.Locale
 
 @Composable
 fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
+    val motionEnabled = LocalSparkMotionEnabled.current
     val workouts by repository.observeWorkouts().collectAsState(initial = emptyList())
     val sessions by repository.observeSessions().collectAsState(initial = emptyList())
     val allSets by repository.observeAllSets().collectAsState(initial = emptyList())
@@ -271,7 +279,11 @@ private fun GymActiveSession(repository: GymRepository, session: GymSessionEntit
                         label = { Text(seconds.toString() + "s") })
                 }
             }
-            AnimatedVisibility(remainingRest > 0) {
+            AnimatedVisibility(
+                visible = remainingRest > 0,
+                enter = if (motionEnabled) fadeIn(tween(SparkMotion.fastMillis)) else EnterTransition.None,
+                exit = if (motionEnabled) fadeOut(tween(SparkMotion.fastMillis)) else ExitTransition.None
+            ) {
                 Column(Modifier.fillMaxWidth().padding(top = SparkDimensions.dp8), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)) {
                     Text(remainingRest.toString() + "s", style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)

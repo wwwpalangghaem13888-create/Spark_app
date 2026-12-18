@@ -65,6 +65,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import com.spark.habittracker.ui.theme.SparkElevation
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
@@ -547,14 +549,14 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
         .sumOf { it.actualDurationSeconds.coerceAtLeast(0) } / 60
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 1100, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = if (reducedMotion) 0 else SparkMotion.progressMillis, easing = FastOutSlowInEasing),
         label = "daily-progress"
     )
     val percentage = (animatedProgress * 100f).roundToInt().coerceIn(0, 100)
     val completedCount = done.intersect(habits.map { it.id }.toSet()).size
     LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Ink, Panel, Ink))), contentPadding = PaddingValues(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
         item {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(SparkDimensions.dp24)).background(Brush.linearGradient(listOf(LocalSparkPalette.current.cardGradientStart, Panel, LocalSparkPalette.current.cardGradientEnd))).padding(SparkDimensions.dp18), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().shadow(SparkElevation.card, SparkCorners.large).clip(RoundedCornerShape(SparkDimensions.dp24)).background(Brush.linearGradient(listOf(LocalSparkPalette.current.cardGradientStart, Panel, LocalSparkPalette.current.cardGradientEnd))).padding(SparkDimensions.dp18), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(SparkDimensions.dp116), contentAlignment = Alignment.Center) {
                     val palette = LocalSparkPalette.current
                     Canvas(Modifier.fillMaxSize()) {
@@ -638,7 +640,7 @@ private fun Metric(label: String, value: String, modifier: Modifier) {
         transitionSpec = { if (motionEnabled) fadeIn(tween(SparkMotion.fastMillis)) togetherWith fadeOut(tween(SparkMotion.fastMillis)) else fadeIn(tween(0)) togetherWith fadeOut(tween(0)) },
         label = "metric-value"
     ) { animatedValue ->
-    Column(modifier.clip(RoundedCornerShape(SparkDimensions.dp16)).background(Panel).animateContentSize().padding(SparkDimensions.dp13), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.shadow(SparkElevation.card, SparkCorners.medium).clip(RoundedCornerShape(SparkDimensions.dp16)).background(Panel).animateContentSize().padding(SparkDimensions.dp13), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(animatedValue, color = Cyan, fontSize = SparkDimensions.sp21, fontWeight = FontWeight.Bold)
         Text(label, color = Muted, fontSize = SparkDimensions.sp11)
     }
@@ -823,6 +825,7 @@ private fun ProgressHub(
     onSettingsChange: (UserSettingsEntity) -> Unit,
     onOpenNotificationDiagnostics: () -> Unit
 ) {
+    val motionEnabled = LocalSparkMotionEnabled.current
     val today = LocalDate.now()
     val completedLogs = completedHabitLogsThroughDate(allLogs, today)
     val taskRewards = countUniqueTaskRewards(taskHistory, today)
@@ -851,6 +854,9 @@ private fun ProgressHub(
     val weeklyDone = weeklyHabitDone + weeklyTaskDone
     val weeklyTarget = 10
     val weeklyProgress = (weeklyDone.toFloat() / weeklyTarget).coerceIn(0f, 1f)
+    val animatedXpProgress by animateFloatAsState(xpInLevel / 100f, animationSpec = tween(if (motionEnabled) SparkMotion.progressMillis else 0), label = "xp-progress")
+    val animatedChallengeProgress by animateFloatAsState(challengeProgress, animationSpec = tween(if (motionEnabled) SparkMotion.progressMillis else 0), label = "challenge-progress")
+    val animatedWeeklyProgress by animateFloatAsState(weeklyProgress, animationSpec = tween(if (motionEnabled) SparkMotion.progressMillis else 0), label = "weekly-progress")
     val milestones = listOf(1 to "اولین جرقه", 10 to "ده قدم", 30 to "پیوستگی", 100 to "صد ثبت موفق")
     val recentStart = today.minusDays(6)
     val previousStart = today.minusDays(13)
@@ -874,7 +880,7 @@ private fun ProgressHub(
                 }
                 Spacer(Modifier.height(SparkDimensions.dp12))
                 Box(Modifier.fillMaxWidth().height(SparkDimensions.dp9).clip(CircleShape).background(PanelAlt)) {
-                    Box(Modifier.fillMaxWidth(xpInLevel / 100f).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(Violet, Cyan))))
+                    Box(Modifier.fillMaxWidth(animatedXpProgress).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(Violet, Cyan))))
                 }
                 Text("$xpInLevel از ۱۰۰ XP تا سطح بعدی", color = Muted, fontSize = SparkDimensions.sp11, modifier = Modifier.padding(top = SparkDimensions.dp6))
                 Text("هر تکمیل یکتای عادت یا کار در روز = ۱۰ XP. امتیازها از سوابق ذخیره‌شده محاسبه می‌شوند.", color = Muted, fontSize = SparkDimensions.sp10)
@@ -886,7 +892,7 @@ private fun ProgressHub(
                 Spacer(Modifier.height(SparkDimensions.dp6))
                 Text(if (challengeTarget == 0) "برای شروع، یک عادت یا کار ثبت کن." else "تکمیل $challengeTarget فعالیت امروز", color = Muted, fontSize = SparkDimensions.sp12)
                 Spacer(Modifier.height(SparkDimensions.dp10))
-                LinearProgressIndicator(progress = challengeProgress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp8).clip(CircleShape), color = Cyan, trackColor = PanelAlt)
+                LinearProgressIndicator(progress = animatedChallengeProgress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp8).clip(CircleShape), color = Cyan, trackColor = PanelAlt)
                 Text(if (challengeTarget == 0) "بدون فعالیت برنامه‌ریزی‌شده" else "$challengeDone از $challengeTarget", color = Cyan, fontSize = SparkDimensions.sp12, modifier = Modifier.padding(top = SparkDimensions.dp6))
             }
         }
@@ -895,7 +901,7 @@ private fun ProgressHub(
                 Text("چالش هفتگی", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
                 Text("هدف: ۱۰ تکمیل یکتای عادت یا کار در هفت روز اخیر", color = Muted, fontSize = SparkDimensions.sp11)
                 Spacer(Modifier.height(SparkDimensions.dp9))
-                LinearProgressIndicator(progress = weeklyProgress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp8).clip(CircleShape), color = Violet, trackColor = PanelAlt)
+                LinearProgressIndicator(progress = animatedWeeklyProgress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp8).clip(CircleShape), color = Violet, trackColor = PanelAlt)
                 Text("$weeklyDone از $weeklyTarget فعالیت", color = Cyan, fontSize = SparkDimensions.sp12, modifier = Modifier.padding(top = SparkDimensions.dp6))
             }
         }
