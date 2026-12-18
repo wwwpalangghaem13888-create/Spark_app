@@ -2,6 +2,18 @@ package com.spark.habittracker
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.geometry.Offset
+import java.util.Calendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -83,6 +95,9 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                         GymSummaryMetric(stringResource(R.string.gym_estimated_max), bestEstimatedMax?.let(::formatGymNumber) ?: "—", Modifier.weight(1f))
                     }
                 }
+            }
+            item {
+                GymVolumeChart(allSets = allSets, sessions = sessions)
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -171,6 +186,66 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun GymVolumeChart(allSets: List<GymSetEntity>, sessions: List<GymSessionEntity>) {
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val days = remember(allSets, sessions) {
+        val calendar = Calendar.getInstance()
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        val end = calendar.timeInMillis + 86_400_000L
+        val start = end - 7L * 86_400_000L
+        (0..6).map { index ->
+            val from = start + index * 86_400_000L
+            val to = from + 86_400_000L
+            allSets.filter { it.createdAt in from until to }.sumOf(::gymSetVolume)
+        }
+    }
+    val maxVolume = (days.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
+    val total = days.sum()
+    val completed = sessions.count { it.endedAt != null && it.startedAt >= System.currentTimeMillis() - 7L * 86_400_000L }
+    Card(
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("حجم تمرین این هفته", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("$completed جلسه تکمیل‌شده", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(formatGymNumber(total) + " kg", style = MaterialTheme.typography.titleLarge,
+                    color = primary, fontWeight = FontWeight.Black)
+            }
+            Canvas(Modifier.fillMaxWidth().height(104.dp)) {
+                val gap = 9.dp.toPx()
+                val barWidth = (size.width - gap * 6f) / 7f
+                val chartHeight = size.height - 4.dp.toPx()
+                days.forEachIndexed { index, value ->
+                    val height = (value / maxVolume).toFloat() * chartHeight
+                    val left = index * (barWidth + gap)
+                    drawRoundRect(
+                        color = if (index == 6) secondary.copy(alpha = 0.9f) else primary.copy(alpha = if (value > 0) 0.78f else 0.14f),
+                        topLeft = Offset(left, chartHeight - height),
+                        size = androidx.compose.ui.geometry.Size(barWidth, height.coerceAtLeast(5.dp.toPx())),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(7.dp.toPx())
+                    )
+                }
+                drawLine(primary.copy(alpha = 0.14f), Offset(0f, chartHeight), Offset(size.width, chartHeight), strokeWidth = 1.dp.toPx())
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                listOf("۷ روز پیش", "۶", "۵", "۴", "۳", "۲", "امروز").forEach {
+                    Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun GymSummaryMetric(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f), RoundedCornerShape(15.dp)).padding(horizontal = 10.dp, vertical = 11.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -182,6 +257,7 @@ private fun GymSummaryMetric(label: String, value: String, modifier: Modifier = 
 @Composable
 private fun GymWorkoutCard(workout: GymWorkoutEntity, repository: GymRepository, onAddExercise: () -> Unit, onStart: () -> Unit) {
     val exercises by repository.observeExercises(workout.id).collectAsState(initial = emptyList())
+    val haptic = LocalHapticFeedback.current
     Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -210,12 +286,12 @@ private fun GymWorkoutCard(workout: GymWorkoutEntity, repository: GymRepository,
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onAddExercise, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onAddExercise() }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.Add, null)
                     Spacer(Modifier.size(5.dp))
                     Text(stringResource(R.string.gym_add_exercise))
                 }
-                Button(onClick = onStart, enabled = exercises.isNotEmpty(), modifier = Modifier.weight(1f)) {
+                Button(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onStart() }, enabled = exercises.isNotEmpty(), modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.PlayArrow, null)
                     Spacer(Modifier.size(5.dp))
                     Text(stringResource(R.string.gym_start_workout))
@@ -307,6 +383,7 @@ private fun GymExerciseLogger(
     onAddSet: suspend (Double, Int, Double?, Int?) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     var weight by remember(exercise.id, sessionId) { mutableStateOf("") }
     var reps by remember(exercise.id, sessionId) { mutableStateOf("") }
     var rpe by remember(exercise.id, sessionId) { mutableStateOf("") }
@@ -357,6 +434,7 @@ private fun GymExerciseLogger(
                     val parsedRir = rir.toIntOrNull()
                     if (parsedWeight != null && parsedReps != null &&
                         (rpe.isBlank() || parsedRpe != null) && (rir.isBlank() || parsedRir != null)) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         scope.launch { onAddSet(parsedWeight, parsedReps, parsedRpe, parsedRir) }
                         weight = ""; reps = ""; rpe = ""; rir = ""
                     }
