@@ -327,10 +327,15 @@ private fun GymActiveSession(repository: GymRepository, session: GymSessionEntit
     }
     LaunchedEffect(restUntilEpochMillis) {
         if (restUntilEpochMillis > 0L) {
-            val waitMillis = (restUntilEpochMillis - System.currentTimeMillis()).coerceAtLeast(0L)
-            delay(waitMillis)
-            if (restUntilEpochMillis > 0L && System.currentTimeMillis() >= restUntilEpochMillis) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (waitMillis > 0L) {
+                delay(waitMillis)
+                if (restUntilEpochMillis > 0L && System.currentTimeMillis() >= restUntilEpochMillis) {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    restUntilEpochMillis = 0L
+                    now = System.currentTimeMillis()
+                }
+            } else {
+                // A restored, already-expired timer is cleared silently.
                 restUntilEpochMillis = 0L
                 now = System.currentTimeMillis()
             }
@@ -427,6 +432,7 @@ private fun GymExerciseLogger(
     var rpe by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
     var rir by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
     val previousBest = previousSets.filterNot { it.isWarmup }.maxOfOrNull { it.weightKg }
     Card(modifier = Modifier.fillMaxWidth().animateContentSize(), shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -480,6 +486,7 @@ private fun GymExerciseLogger(
                     modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_rir)) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             }
+            SnackbarHost(hostState = snackbarHostState)
             Button(
                 onClick = {
                     val parsedWeight = weight.toDoubleOrNull()
@@ -496,6 +503,12 @@ private fun GymExerciseLogger(
                             try {
                                 onAddSet(parsedWeight, parsedReps, parsedRpe, parsedRir)
                                 weight = ""; reps = ""; rpe = ""; rir = ""
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                snackbarHostState.showSnackbar(
+                                    error.localizedMessage ?: "ثبت ست انجام نشد؛ اطلاعات واردشده حفظ شد."
+                                )
                             } finally {
                                 saving = false
                             }
