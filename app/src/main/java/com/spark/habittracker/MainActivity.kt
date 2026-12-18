@@ -298,9 +298,9 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                 tonalElevation = 0.dp
             ) {
                 listOf(
-                    Triple("عادت‌ها", Icons.Default.Home, SparkSection.HABITS),
-                    Triple("باشگاه", Icons.Default.FitnessCenter, SparkSection.GYM),
-                    Triple("تنظیمات و پروفایل", Icons.Default.Settings, SparkSection.SETTINGS)
+                    Triple(stringResource(R.string.nav_habits), Icons.Default.Home, SparkSection.HABITS),
+                    Triple(stringResource(R.string.nav_gym), Icons.Default.FitnessCenter, SparkSection.GYM),
+                    Triple(stringResource(R.string.nav_settings_profile), Icons.Default.Settings, SparkSection.SETTINGS)
                 ).forEach { item ->
                     val selected = section == item.third
                     val iconScale by animateFloatAsState(
@@ -322,7 +322,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                             Text(
                                 item.first,
                                 maxLines = 1,
-                                fontSize = 9.sp,
+                                fontSize = 11.sp,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                             )
                         },
