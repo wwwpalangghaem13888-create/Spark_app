@@ -197,3 +197,10 @@ Current stage: **Stage 2 — structure and appearance** (the user confirmed on 2
 - GitHub Actions has not yet exposed a run for commit `0ccf191f06f48dc09ea4c1f804321a5c4758cc76` at the time of this audit, despite the source path being included by the workflow push filter. Therefore the change is pending CI and is not marked complete. Do not use the prior green run as evidence for this new commit.
 - Existing open PRs #1, #3, #4, #5, and #8 were checked; none is verified as the required `spark-5.0-v2` → `main` delivery PR. No PR was merged or modified.
 - No Stage 3–7 implementation was started in this run. Next: obtain a CI run for `0ccf191f`; inspect compile/unit/APK and emulator results; then continue Stage 2 by migrating hard-coded visible strings and centralizing remaining UI tokens. Do not begin Stage 3 until every Stage 2 item has green-CI evidence and required manual review.
+
+
+## 2026-12-18 — Gym duration localization
+- Added matching Persian and English resources for workout-duration labels and replaced the Persian-only duration formatter in `GymModule.kt` with locale-resolved `stringResource` calls.
+- Source commit: `db1952aa154dd2374e8d1f64abc245c780573f63`. Resource commits: `692a8abb20c43812798684d4d67bad6cfbfcc136` (Persian) and `b8860fad7545d56728b6d75712315da610b86482` (English).
+- CI run [50247960338](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50247960338), run 450, is in progress for the exact source commit. The earlier resource-only run 449 was cancelled by the subsequent push; it is not treated as a test result.
+- No database, migration, backup format, tests, protected branches, or PR merge state changed. Stage 2 remains incomplete; Stage 7 remains prohibited until all Stage 0–6 checklist items are evidenced.
