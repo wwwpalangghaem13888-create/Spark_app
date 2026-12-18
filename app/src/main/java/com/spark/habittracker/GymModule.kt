@@ -97,7 +97,13 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                 }
             }
             item {
-                GymVolumeChart(allSets = allSets, sessions = sessions)
+                AnimatedVisibility(
+                    visible = true,
+                    enter = fadeIn() + slideInVertically(initialOffsetY = { it / 7 }),
+                    exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 10 })
+                ) {
+                    GymVolumeChart(allSets = allSets, sessions = sessions)
+                }
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -187,8 +193,8 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
 
 @Composable
 private fun GymVolumeChart(allSets: List<GymSetEntity>, sessions: List<GymSessionEntity>) {
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.secondary
+    val primary = Color(0xFF19BDB2)
+    val secondary = Color(0xFF7BE0D4)
     val days = remember(allSets, sessions) {
         val calendar = Calendar.getInstance()
         calendar.set(Calendar.HOUR_OF_DAY, 0)
