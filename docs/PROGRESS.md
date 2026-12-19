@@ -3,7 +3,7 @@
 Last updated: 2026-12-19  
 Working branch: `spark-5.0-v2`  
 Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
-Current stage: **Stage 0–1 verification gates** (the current checklist keeps the in-place APK/data-integrity check and physical-device notification/root-cause check pending; Stages 2–6 remain incomplete, and Stage 7 is blocked)
+Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-place update/data-integrity gate confirmed by user on 2026-12-19; Stage 1 root-cause evidence remains pending; Stages 2–6 remain incomplete, and Stage 7 is blocked)
 
 ## Current checkpoint
 - Latest application source commit validated by CI: `1df37f34b27f618c3744f8121b0ce5a2fe9f8449` (`fix(reminders): separate next schedule from last delivery diagnostics`). Subsequent branch commits in this checkpoint are documentation-only.
@@ -82,7 +82,7 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 
 ## Blockers / user-dependent items
 - No API key, paid account, or user secret is required for current Stage 0.
-- Manual APK installation/data-integrity confirmation is user-performed; keep it marked pending until the user reports the result.
+- Manual APK installation/data-integrity confirmation was completed by the user on 2026-12-19: the app updated successfully over the existing installation and all existing information remained intact. Stage 0 manual gate is closed.
 - Signing a production release would require user-owned signing credentials. Do not block unsigned CI builds or other work on this.
 - The user re-supplied and confirmed the complete canonical checklist on 2026-12-11. `docs/CHECKLIST.md` is the authoritative text; its stages 0–7, including Stage 2, were checked against the file.
 
@@ -439,3 +439,12 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - Run [509](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50451906615) was cancelled by the subsequent branch push under the configured same-branch CI concurrency policy. This is not a test failure. Run [501](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50447295342) remains the latest fully green completed run for app source tests and four emulator instrumentation tests, but it predates the new v8+v9 schema assertion.
 - **Manual gates remain open:** Stage 0 requires installing a current green CI Debug APK over the existing installation and confirming data preservation. Stage 1 requires a controlled physical-device reminder test with the diagnostic screen to establish the actual cause of delayed/missing notifications. These cannot be honestly closed by CI alone.
 - Stage 2 implementation is not accepted as complete. Stage 7 remains blocked until all earlier stages are complete. No protected branch was modified and no PR was merged.
+
+
+## 2026-12-19 — User confirmation: Stage 0 in-place update passed
+
+- The user explicitly confirmed that the current application update installed successfully over the existing installation and that all existing information remained intact and in place. This closes the Stage 0 manual in-place update/data-integrity gate; no uninstall or data clearing was required.
+- The user also confirmed that the signing is correct. The successful in-place update is evidence that the tested APK's signing identity was accepted by the installed app on this device. This does **not** resolve the separate repository-security finding that a Debug keystore and build credentials are present in the public Git history; treat that exposure as a security-hardening issue, not as a failed update-compatibility test.
+- Checklist item Stage 0, line 36, was marked complete based on the user's direct device confirmation.
+- Current CI run [510](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50452085909) targets source SHA `90db18a566f80c8dd57a2cd8115ef97b94622b75`. The dual Room v8/v9 schema verification, Gradle setup, unit tests, Debug APK build, unsigned Release APK build, and artifact uploads passed. The database migration instrumentation job was still running at the time of this update; no final overall CI conclusion is claimed.
+- Stage 1 remains open: source implementation and automated coverage exist, but the actual cause of delayed/missing notifications has not yet been established with controlled physical-device diagnostic evidence. Continue with Stage 1; do not begin Stage 2 until this gate is closed.
