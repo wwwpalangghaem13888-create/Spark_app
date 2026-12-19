@@ -85,11 +85,11 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(Modifier.weight(1f)) {
                             Text(task.title, style = MaterialTheme.typography.bodyLarge)
-                            Text(task.dueDate?.let { "موعد: $it" } ?: stringResource(R.string.weekly_no_due),
+                            Text(task.dueDate?.let { stringResource(R.string.weekly_due_prefix, it) } ?: stringResource(R.string.weekly_no_due),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             val taskDates = plansByTask[task.id].orEmpty().map { it.plannedDate }.distinct().sorted()
-                            if (taskDates.isNotEmpty()) Text("جلسه‌های این هفته: " + taskDates.joinToString("، "),
+                            if (taskDates.isNotEmpty()) Text(stringResource(R.string.weekly_sessions, taskDates.joinToString(", ")),
                                 style = MaterialTheme.typography.labelSmall)
                         }
                         Button(onClick = { selectedTask = task }) { Text(if (plansByTask[task.id].isNullOrEmpty()) stringResource(R.string.weekly_set_day) else stringResource(R.string.weekly_add_session)) }
@@ -168,7 +168,7 @@ private fun PlannedTaskRow(task: TaskEntity, plan: TaskPlanEntity, weekStart: Lo
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             (0L..6L).forEach { offset ->
                 val date = weekStart.plusDays(offset)
-                DropdownMenuItem(text = { Text(plannerDayNames[offset.toInt()] + " · " + date) },
+                DropdownMenuItem(text = { Text(dayNames[offset.toInt()] + " · " + date) },
                     onClick = { expanded = false; if (date.toString() != plan.plannedDate) onMove(date) })
             }
             DropdownMenuItem(text = { Text(stringResource(R.string.weekly_remove)) }, onClick = { expanded = false; onRemove() })
@@ -183,7 +183,7 @@ private fun ScheduleTaskDialog(task: TaskEntity, weekStart: LocalDate, dayNames:
     var estimate by remember(task.id) { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("برنامه‌ریزی: ${task.title}") },
+        title = { Text(stringResource(R.string.weekly_schedule_task, task.title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 Text(stringResource(R.string.weekly_choose_day_hint))
