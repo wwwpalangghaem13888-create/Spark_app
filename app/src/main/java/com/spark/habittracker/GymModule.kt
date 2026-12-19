@@ -18,6 +18,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import java.util.Calendar
 import androidx.compose.animation.animateContentSize
@@ -32,6 +33,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
@@ -57,12 +62,33 @@ import java.util.Locale
 @Composable
 fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
     val motionEnabled = LocalSparkMotionEnabled.current
+    val context = LocalContext.current
+    LaunchedEffect(repository) {
+        val preferences = context.getSharedPreferences("spark_gym_setup", 0)
+        if (!preferences.getBoolean("starter_plan_created", false)) {
+            repository.createStarterPlan(
+                listOf(
+                    "SATURDAY" to context.getString(R.string.gym_default_upper_a),
+                    "MONDAY" to context.getString(R.string.gym_default_lower_a),
+                    "TUESDAY" to context.getString(R.string.gym_default_upper_b),
+                    "THURSDAY" to context.getString(R.string.gym_default_lower_b)
+                )
+            )
+            preferences.edit().putBoolean("starter_plan_created", true).apply()
+        }
+    }
     val workouts by repository.observeWorkouts().collectAsState(initial = emptyList())
     val sessions by repository.observeSessions().collectAsState(initial = emptyList())
     val allSets by repository.observeAllSets().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var addWorkoutOpen by remember { mutableStateOf(false) }
+    var editingWorkout by remember { mutableStateOf<GymWorkoutEntity?>(null) }
     var exerciseWorkout by remember { mutableStateOf<GymWorkoutEntity?>(null) }
+    var editingExercise by remember { mutableStateOf<GymExerciseEntity?>(null) }
+    var deletingExercise by remember { mutableStateOf<GymExerciseEntity?>(null) }
+    var actionError by remember { mutableStateOf<String?>(null) }
+    var expandedHistoryIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    val genericSaveError = stringResource(R.string.gym_set_save_error)
     val activeSession = sessions.firstOrNull { it.endedAt == null }
     val totalVolume = allSets.sumOf(::gymSetVolume)
     val bestEstimatedMax = allSets.filterNot { it.isWarmup }
@@ -70,6 +96,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
 
     if (activeSession != null) {
         GymActiveSession(repository, activeSession, allSets, sessions) {
+            GymRestTimerScheduler.cancel(context, activeSession.id)
             scope.launch { repository.finishSession(activeSession) }
         }
     } else {
@@ -109,6 +136,9 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
             item {
                 GymVolumeChart(allSets = allSets, sessions = sessions)
             }
+            actionError?.let { error ->
+                item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -145,9 +175,17 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                         placementSpec = if (motionEnabled) tween(SparkMotion.standardMillis) else null,
                         fadeOutSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null
                     )) {
-                    GymWorkoutCard(workout, repository,
+                    GymWorkoutCard(
+                        workout = workout,
+                        repository = repository,
+                        allSets = allSets,
+                        allSessions = sessions,
                         onAddExercise = { exerciseWorkout = workout },
-                        onStart = { scope.launch { repository.startSession(workout) } })
+                        onEditWorkout = { editingWorkout = workout },
+                        onEditExercise = { editingExercise = it },
+                        onDeleteExercise = { deletingExercise = it },
+                        onStart = { scope.launch { repository.startSession(workout) } }
+                    )
                     }
                 }
             }
@@ -158,7 +196,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                     Text(stringResource(R.string.gym_history), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
             }
-            val completedSessions = sessions.filter { it.endedAt != null }.take(8)
+            val completedSessions = sessions.filter { it.endedAt != null }
             if (completedSessions.isEmpty()) {
                 item { Text(stringResource(R.string.gym_history_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
             } else {
@@ -170,15 +208,53 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                         placementSpec = if (motionEnabled) tween(SparkMotion.standardMillis) else null,
                         fadeOutSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null
                     ), shape = SparkCorners.card, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                        Row(Modifier.fillMaxWidth().padding(SparkDimensions.dp15), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
-                                Text(session.workoutName, fontWeight = FontWeight.SemiBold)
-                                Text(formatGymDate(session.startedAt), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-                                Text(sessionSets.size.toString() + " " + stringResource(R.string.gym_sets) + " • " + formatGymNumber(volume) + " kg",
-                                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                        Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp15),
+                            verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
+                                    Text(session.workoutName, fontWeight = FontWeight.SemiBold)
+                                    Text(formatGymDate(session.startedAt), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                                    Text(sessionSets.size.toString() + " " + stringResource(R.string.gym_sets) + " • " + formatGymNumber(volume) + " kg",
+                                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                }
+                                Text(formatGymDuration(session.startedAt, session.endedAt ?: session.startedAt),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                                IconButton(onClick = {
+                                    expandedHistoryIds = if (session.id in expandedHistoryIds) {
+                                        expandedHistoryIds - session.id
+                                    } else {
+                                        expandedHistoryIds + session.id
+                                    }
+                                }) {
+                                    Icon(
+                                        if (session.id in expandedHistoryIds) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                        contentDescription = stringResource(
+                                            if (session.id in expandedHistoryIds) R.string.gym_collapse_history else R.string.gym_expand_history
+                                        )
+                                    )
+                                }
                             }
-                            Text(formatGymDuration(session.startedAt, session.endedAt ?: session.startedAt),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                            if (session.id in expandedHistoryIds) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                sessionSets.groupBy { it.exerciseName }.forEach { (exerciseName, movementSets) ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
+                                        Text(exerciseName, fontWeight = FontWeight.SemiBold,
+                                            style = MaterialTheme.typography.bodySmall)
+                                        movementSets.sortedBy { it.setNumber }.forEach { set ->
+                                            val effort = listOfNotNull(
+                                                set.rpe?.let { "RPE ${formatGymNumber(it)}" },
+                                                set.rir?.let { "RIR $it" }
+                                            ).joinToString(" · ")
+                                            Text(
+                                                "#${set.setNumber}  ${formatGymNumber(set.weightKg)} kg × ${set.reps}" +
+                                                    if (effort.isBlank()) "" else " · $effort",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -188,20 +264,73 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
 
     if (addWorkoutOpen) {
         GymWorkoutDialog(
+            initial = null,
             onDismiss = { addWorkoutOpen = false },
             onSave = { name, day ->
-                scope.launch { repository.createWorkout(name, day, workouts.size) }
+                scope.launch {
+                    runCatching { repository.createWorkout(name, day, workouts.size) }
+                        .onFailure { actionError = it.localizedMessage ?: genericSaveError }
+                }
                 addWorkoutOpen = false
+            }
+        )
+    }
+    editingWorkout?.let { workout ->
+        GymWorkoutDialog(
+            initial = workout,
+            onDismiss = { editingWorkout = null },
+            onSave = { name, day ->
+                scope.launch {
+                    runCatching { repository.updateWorkout(workout, name, day) }
+                        .onFailure { actionError = it.localizedMessage ?: genericSaveError }
+                }
+                editingWorkout = null
             }
         )
     }
     exerciseWorkout?.let { workout ->
         GymExerciseDialog(
+            initial = null,
             onDismiss = { exerciseWorkout = null },
             onSave = { name, muscle ->
-                scope.launch { repository.addExercise(workout.id, name, muscle) }
+                scope.launch {
+                    runCatching { repository.addExercise(workout.id, name, muscle) }
+                        .onFailure { actionError = it.localizedMessage ?: genericSaveError }
+                }
                 exerciseWorkout = null
             }
+        )
+    }
+    editingExercise?.let { exercise ->
+        GymExerciseDialog(
+            initial = exercise,
+            onDismiss = { editingExercise = null },
+            onSave = { name, muscle ->
+                scope.launch {
+                    runCatching { repository.updateExercise(exercise, name, muscle) }
+                        .onFailure { actionError = it.localizedMessage ?: genericSaveError }
+                }
+                editingExercise = null
+            }
+        )
+    }
+    deletingExercise?.let { exercise ->
+        AlertDialog(
+            onDismissRequest = { deletingExercise = null },
+            title = { Text(stringResource(R.string.gym_delete_exercise_title)) },
+            text = { Text(stringResource(R.string.gym_delete_exercise_body, exercise.name)) },
+            confirmButton = {
+                Button(onClick = {
+                    scope.launch {
+                        runCatching { repository.deleteExercise(exercise) }
+                            .onFailure { actionError = it.localizedMessage ?: genericSaveError }
+                    }
+                    deletingExercise = null
+                }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                    Text(stringResource(R.string.gym_delete))
+                }
+            },
+            dismissButton = { TextButton(onClick = { deletingExercise = null }) { Text(stringResource(R.string.gym_cancel)) } }
         )
     }
 }
@@ -289,7 +418,17 @@ private fun GymSummaryMetric(label: String, value: String, modifier: Modifier = 
 }
 
 @Composable
-private fun GymWorkoutCard(workout: GymWorkoutEntity, repository: GymRepository, onAddExercise: () -> Unit, onStart: () -> Unit) {
+private fun GymWorkoutCard(
+    workout: GymWorkoutEntity,
+    repository: GymRepository,
+    allSets: List<GymSetEntity>,
+    allSessions: List<GymSessionEntity>,
+    onAddExercise: () -> Unit,
+    onEditWorkout: () -> Unit,
+    onEditExercise: (GymExerciseEntity) -> Unit,
+    onDeleteExercise: (GymExerciseEntity) -> Unit,
+    onStart: () -> Unit
+) {
     val exercises by repository.observeExercises(workout.id).collectAsState(initial = emptyList())
     Card(modifier = Modifier.fillMaxWidth().animateContentSize(tween(SparkMotion.standardMillis)), shape = SparkCorners.hero,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -298,6 +437,9 @@ private fun GymWorkoutCard(workout: GymWorkoutEntity, repository: GymRepository,
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
                     Text(workout.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(gymDayLabel(workout.dayOfWeek), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
+                IconButton(onClick = onEditWorkout, modifier = Modifier.size(SparkDimensions.dp34)) {
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.gym_edit_workout), tint = MaterialTheme.colorScheme.primary)
                 }
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
                     Text(exercises.size.toString(), modifier = Modifier.padding(horizontal = SparkDimensions.dp12, vertical = SparkDimensions.dp7),
@@ -315,7 +457,18 @@ private fun GymWorkoutCard(workout: GymWorkoutEntity, repository: GymRepository,
                             Text(exercise.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                             Text(exercise.muscleGroup, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        IconButton(onClick = { onEditExercise(exercise) }, modifier = Modifier.size(SparkDimensions.dp34)) {
+                            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.gym_edit_exercise), tint = MaterialTheme.colorScheme.primary)
+                        }
+                        IconButton(onClick = { onDeleteExercise(exercise) }, modifier = Modifier.size(SparkDimensions.dp34)) {
+                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.gym_delete_exercise_title), tint = MaterialTheme.colorScheme.error)
+                        }
                     }
+                    val nameCount = exercises.count { it.name.trim().equals(exercise.name.trim(), ignoreCase = true) }
+                    val trendPoints = if (nameCount == 1) {
+                        gymExerciseTrendPoints(exercise.name, workout.id, allSessions, allSets)
+                    } else emptyList()
+                    if (trendPoints.isNotEmpty()) GymExerciseTrendCard(trendPoints)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
@@ -344,26 +497,30 @@ private fun GymActiveSession(
 ) {
     val motionEnabled = LocalSparkMotionEnabled.current
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     val exercises by (session.workoutId?.let(repository::observeExercises) ?: flowOf(emptyList<GymExerciseEntity>()))
         .collectAsState(initial = emptyList())
     val sets by repository.observeSets(session.id).collectAsState(initial = emptyList())
     var now by remember(session.id) { mutableLongStateOf(System.currentTimeMillis()) }
     var restSeconds by rememberSaveable(session.id) { mutableIntStateOf(90) }
-    var restUntilEpochMillis by rememberSaveable(session.id) { mutableLongStateOf(0L) }
+    var restUntilEpochMillis by rememberSaveable(session.id) {
+        mutableLongStateOf(GymRestTimerScheduler.restoredDeadline(context, session.id))
+    }
     LaunchedEffect(session.id) {
         while (true) { now = System.currentTimeMillis(); delay(1000) }
     }
-    LaunchedEffect(restUntilEpochMillis) {
-        if (restUntilEpochMillis > 0L) {
-            val waitMillis = (restUntilEpochMillis - System.currentTimeMillis()).coerceAtLeast(0L)
-            if (waitMillis > 0L) {
-                delay(waitMillis)
-                if (restUntilEpochMillis > 0L && System.currentTimeMillis() >= restUntilEpochMillis) {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    restUntilEpochMillis = 0L
-                    now = System.currentTimeMillis()
-                }
-            } else {
+    LaunchedEffect(restUntilEpochMillis, session.id) {
+        if (restUntilEpochMillis > System.currentTimeMillis()) {
+            GymRestTimerScheduler.schedule(context, session.id, restUntilEpochMillis)
+            delay(restUntilEpochMillis - System.currentTimeMillis())
+            if (restUntilEpochMillis > 0L && System.currentTimeMillis() >= restUntilEpochMillis) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                restUntilEpochMillis = 0L
+                now = System.currentTimeMillis()
+            }
+        } else {
+            GymRestTimerScheduler.cancel(context, session.id)
+            if (restUntilEpochMillis > 0L) {
                 restUntilEpochMillis = 0L
                 now = System.currentTimeMillis()
             }
@@ -380,6 +537,14 @@ private fun GymActiveSession(
     }
     val duplicateNames = remember(exercises) {
         exercises.groupingBy { it.name.trim().lowercase(Locale.ROOT) }.eachCount().filterValues { it > 1 }.keys
+    }
+    val trendSets = remember(allSets, sets, session.id) {
+        (allSets.filterNot { it.sessionId == session.id } + sets).distinctBy { it.id }
+    }
+    val exerciseTrends = remember(exercises, trendSets, allSessions, session.workoutId) {
+        exercises.associate { exercise ->
+            exercise.id to gymExerciseTrendPoints(exercise.name, session.workoutId ?: -1L, allSessions, trendSets)
+        }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(SparkDimensions.dp18),
         verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp12)) {
@@ -406,12 +571,17 @@ private fun GymActiveSession(
             }
         }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.gym_rest_timer), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp4)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.gym_rest_timer), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 listOf(60, 90, 120).forEach { seconds ->
                     FilterChip(selected = restSeconds == seconds, onClick = { restSeconds = seconds },
                         label = { Text(stringResource(R.string.gym_seconds_short, seconds)) })
+                    }
                 }
+                Text(stringResource(R.string.gym_rest_background_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             AnimatedVisibility(remainingRest > 0,
                 enter = if (motionEnabled) fadeIn(tween(SparkMotion.fastMillis)) else EnterTransition.None,
@@ -448,6 +618,7 @@ private fun GymActiveSession(
                     GymExerciseLogger(
                         exercise = exercise, sessionId = session.id,
                         currentSets = sets.filter { it.exerciseName.equals(exercise.name, ignoreCase = true) },
+                        trendPoints = exerciseTrends[exercise.id].orEmpty(),
                         previousSets = if (ambiguous) emptyList() else allSets.filter {
                             it.sessionId == previousSessionId && it.exerciseName.equals(exercise.name, ignoreCase = true)
                         },
@@ -470,6 +641,7 @@ private fun GymActiveSession(
 private fun GymExerciseLogger(
     exercise: GymExerciseEntity, sessionId: Long,
     currentSets: List<GymSetEntity>, previousSets: List<GymSetEntity>,
+    trendPoints: List<GymExerciseTrendPoint>,
     historyIsAmbiguous: Boolean,
     onAddSet: suspend (Double, Int, Double?, Int?) -> Unit
 ) {
@@ -528,6 +700,9 @@ private fun GymExerciseLogger(
                         }
                     }
                 }
+            }
+            if (!historyIsAmbiguous && trendPoints.isNotEmpty()) {
+                GymExerciseTrendCard(trendPoints)
             }
             currentSets.forEach { set ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -609,13 +784,75 @@ private fun GymExerciseLogger(
     }
 }
 
+
 @Composable
-private fun GymWorkoutDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var day by remember { mutableStateOf("SATURDAY") }
+private fun GymExerciseTrendCard(points: List<GymExerciseTrendPoint>) {
+    if (points.isEmpty()) return
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = SparkCorners.card,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(SparkDimensions.dp12),
+            verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)
+        ) {
+            Text(stringResource(R.string.gym_exercise_progress), fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelLarge)
+            GymMetricTrend(
+                title = stringResource(R.string.gym_max_weight),
+                values = points.map { it.maxWeightKg }
+            )
+            GymMetricTrend(
+                title = stringResource(R.string.gym_total_volume),
+                values = points.map { it.totalVolumeKg }
+            )
+            GymMetricTrend(
+                title = stringResource(R.string.gym_estimated_1rm),
+                values = points.map { it.estimatedOneRepMaxKg ?: 0.0 }
+            )
+        }
+    }
+}
+
+@Composable
+private fun GymMetricTrend(title: String, values: List<Double>) {
+    val latest = values.lastOrNull() ?: 0.0
+    val maximum = (values.maxOrNull() ?: 0.0).coerceAtLeast(0.001)
+    val primary = MaterialTheme.colorScheme.primary
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp2)) {
+            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(formatGymNumber(latest) + " kg", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        }
+        Canvas(Modifier.weight(1.5f).height(SparkDimensions.dp34)) {
+            val gap = SparkDimensions.dp5.toPx()
+            val barWidth = ((size.width - gap * (values.size - 1).coerceAtLeast(0)) / values.size).coerceAtLeast(1f)
+            values.forEachIndexed { index, value ->
+                val height = (value / maximum).toFloat().coerceIn(0f, 1f) * size.height
+                drawRoundRect(
+                    color = primary.copy(alpha = if (index == values.lastIndex) 1f else 0.48f),
+                    topLeft = Offset(index * (barWidth + gap), size.height - height),
+                    size = androidx.compose.ui.geometry.Size(barWidth, height.coerceAtLeast(SparkDimensions.dp3.toPx())),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(SparkDimensions.dp4.toPx())
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GymWorkoutDialog(
+    initial: GymWorkoutEntity?,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit
+) {
+    var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
+    var day by remember(initial) { mutableStateOf(initial?.dayOfWeek ?: "SATURDAY") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.gym_add_workout)) },
+        title = { Text(stringResource(if (initial == null) R.string.gym_add_workout else R.string.gym_edit_workout)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.gym_workout_name)) }, singleLine = true)
@@ -631,12 +868,16 @@ private fun GymWorkoutDialog(onDismiss: () -> Unit, onSave: (String, String) -> 
 }
 
 @Composable
-private fun GymExerciseDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var muscle by remember { mutableStateOf("") }
+private fun GymExerciseDialog(
+    initial: GymExerciseEntity?,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit
+) {
+    var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
+    var muscle by remember(initial) { mutableStateOf(initial?.muscleGroup.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.gym_add_exercise)) },
+        title = { Text(stringResource(if (initial == null) R.string.gym_add_exercise else R.string.gym_edit_exercise)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.gym_exercise_name)) }, singleLine = true)

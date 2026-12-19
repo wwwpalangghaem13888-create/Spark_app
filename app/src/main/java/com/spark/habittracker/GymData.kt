@@ -98,8 +98,17 @@ interface GymDao {
     @Insert
     suspend fun insertWorkout(workout: GymWorkoutEntity): Long
 
+    @Transaction
+    suspend fun insertStarterPlanIfEmpty(workouts: List<GymWorkoutEntity>) {
+        if (getAllWorkouts().isNotEmpty()) return
+        workouts.forEach { insertWorkout(it) }
+    }
+
     @Update
     suspend fun updateWorkout(workout: GymWorkoutEntity)
+
+    @Query("SELECT COUNT(*) FROM gym_sessions WHERE workoutId = :workoutId")
+    suspend fun countSessionsForWorkout(workoutId: Long): Int
 
     @Delete
     suspend fun deleteWorkout(workout: GymWorkoutEntity)
@@ -112,6 +121,32 @@ interface GymDao {
 
     @Insert
     suspend fun insertExercise(exercise: GymExerciseEntity): Long
+
+    @Update
+    suspend fun updateExercise(exercise: GymExerciseEntity)
+
+    @Query("SELECT COUNT(*) FROM gym_exercises WHERE workoutId = :workoutId AND lower(trim(name)) = lower(trim(:name)) AND id != :excludedId")
+    suspend fun countExerciseNameExcept(workoutId: Long, name: String, excludedId: Long): Int
+
+    @Query("""
+        UPDATE gym_sets SET exerciseName = :newName
+        WHERE lower(trim(exerciseName)) = lower(trim(:oldName))
+          AND sessionId IN (SELECT id FROM gym_sessions WHERE workoutId = :workoutId)
+    """)
+    suspend fun renameExerciseHistory(workoutId: Long, oldName: String, newName: String)
+
+    @Transaction
+    suspend fun updateExerciseIfUnique(exercise: GymExerciseEntity) {
+        val previous = requireNotNull(getAllExercises().firstOrNull { it.id == exercise.id }) { "Exercise no longer exists." }
+        val oldNameWasUnique = countExerciseName(exercise.workoutId, previous.name) == 1
+        require(countExerciseNameExcept(exercise.workoutId, exercise.name, exercise.id) == 0) {
+            "This exercise already exists in the selected workout."
+        }
+        updateExercise(exercise)
+        if (oldNameWasUnique && !previous.name.equals(exercise.name, ignoreCase = true)) {
+            renameExerciseHistory(exercise.workoutId, previous.name, exercise.name)
+        }
+    }
 
     @Delete
     suspend fun deleteExercise(exercise: GymExerciseEntity)
@@ -191,11 +226,29 @@ class GymRepository internal constructor(private val dao: GymDao) {
     }
 
     suspend fun createStarterPlan(workouts: List<Pair<String, String>>) {
-        if (dao.getAllWorkouts().isNotEmpty()) return
-        require(workouts.size == 4 && workouts.all { it.first in GYM_WEEKDAYS && it.second.isNotBlank() })
-        workouts.forEachIndexed { index, (day, name) ->
-            dao.insertWorkout(GymWorkoutEntity(name = name.trim(), dayOfWeek = day, position = index))
+        require(
+            workouts.size == 4 &&
+                workouts.all { it.first in GYM_WEEKDAYS && it.second.isNotBlank() } &&
+                workouts.map { it.first }.distinct().size == 4
+        )
+        dao.insertStarterPlanIfEmpty(
+            workouts.mapIndexed { index, (day, name) ->
+                GymWorkoutEntity(name = name.trim(), dayOfWeek = day, position = index)
+            }
+        )
+    }
+
+    suspend fun updateWorkout(workout: GymWorkoutEntity, name: String, dayOfWeek: String) {
+        require(workout.id > 0L && name.isNotBlank())
+        require(dayOfWeek in GYM_WEEKDAYS)
+        dao.updateWorkout(workout.copy(name = name.trim(), dayOfWeek = dayOfWeek, updatedAt = System.currentTimeMillis()))
+    }
+
+    suspend fun deleteWorkout(workout: GymWorkoutEntity) {
+        require(dao.countSessionsForWorkout(workout.id) == 0) {
+            "A workout with session history cannot be deleted. Edit its name or keep it to preserve history."
         }
+        dao.deleteWorkout(workout)
     }
 
     suspend fun addExercise(workoutId: Long, name: String, muscleGroup: String): Long {
@@ -209,6 +262,11 @@ class GymRepository internal constructor(private val dao: GymDao) {
                 position = position
             )
         )
+    }
+
+    suspend fun updateExercise(exercise: GymExerciseEntity, name: String, muscleGroup: String) {
+        require(exercise.id > 0L && exercise.workoutId > 0L && name.isNotBlank())
+        dao.updateExerciseIfUnique(exercise.copy(name = name.trim(), muscleGroup = muscleGroup.trim().ifBlank { "عمومی" }))
     }
 
     suspend fun deleteExercise(exercise: GymExerciseEntity) = dao.deleteExercise(exercise)
@@ -268,3 +326,45 @@ fun estimateGymOneRepMax(weightKg: Double, reps: Int): Double? =
     if (!weightKg.isFinite() || weightKg <= 0.0 || reps !in 1..12) null
     else if (reps == 1) weightKg
     else weightKg * (1.0 + reps / 30.0)
+
+fun shouldRestoreGymRestTimer(deadlineEpochMillis: Long, nowEpochMillis: Long): Boolean =
+    deadlineEpochMillis > nowEpochMillis
+
+data class GymExerciseTrendPoint(
+    val sessionId: Long,
+    val startedAt: Long,
+    val maxWeightKg: Double,
+    val totalVolumeKg: Double,
+    val estimatedOneRepMaxKg: Double?
+)
+
+fun gymExerciseTrendPoints(
+    exerciseName: String,
+    workoutId: Long,
+    sessions: List<GymSessionEntity>,
+    sets: List<GymSetEntity>,
+    limit: Int = 7
+): List<GymExerciseTrendPoint> {
+    if (exerciseName.isBlank() || workoutId <= 0L || limit <= 0) return emptyList()
+    return sessions
+        .filter { it.workoutId == workoutId }
+        .sortedBy { it.startedAt }
+        .takeLast(limit)
+        .mapNotNull { session ->
+            val movementSets = sets.filter {
+                it.sessionId == session.id &&
+                    it.exerciseName.equals(exerciseName.trim(), ignoreCase = true) &&
+                    !it.isWarmup
+            }
+            if (movementSets.isEmpty()) return@mapNotNull null
+            GymExerciseTrendPoint(
+                sessionId = session.id,
+                startedAt = session.startedAt,
+                maxWeightKg = movementSets.maxOf { it.weightKg },
+                totalVolumeKg = movementSets.sumOf(::gymSetVolume),
+                estimatedOneRepMaxKg = movementSets.mapNotNull {
+                    estimateGymOneRepMax(it.weightKg, it.reps)
+                }.maxOrNull()
+            )
+        }
+}

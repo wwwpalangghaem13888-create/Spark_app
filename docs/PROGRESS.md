@@ -415,3 +415,14 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - Added an emulator regression test proving exercise-name uniqueness is case-insensitive and ignores surrounding whitespace, and that a rejected duplicate does not create another row.
 - The merge preserves the latest base-branch Room v8 schema snapshot, schema-recovery workflow, XP documentation, checklist changes, reminder diagnostics, and CI schema verification. No Room entity, schema version, migration, or backup serialization was changed by the gym work.
 - Validation must be recorded against the exact two-parent merge commit. The earlier CI run for the pre-merge feature head is not sufficient evidence for this final tree. Physical-device checks remain separate and unclaimed.
+
+
+## 2026-12-19 — Stage 4 Gym module completion implementation
+
+- Seed the four-day starter plan once, transactionally, with localized day-plan names. Existing user plans are never overwritten.
+- Added editing for workout names/days and exercise names/muscle groups, plus confirmed exercise removal. Workout deletion is blocked when session history exists so historical links are not silently detached.
+- Session history now displays all completed sessions rather than truncating the visible list to eight.
+- Added per-exercise trend charts for maximum working-set weight, total working-set volume, and estimated 1RM across the latest seven sessions of the same workout. Warmups and ambiguous legacy duplicate movement names are excluded from misleading comparisons.
+- Rest timers now persist their absolute deadline in app-private preferences and schedule an AlarmManager completion broadcast. Exact alarms are used only when Android allows them; otherwise the supported inexact fallback is used. Completion posts a notification through a dedicated sound/vibration channel, the active screen provides haptic feedback, and pending timers are restored after reboot, app replacement, time changes, and exact-alarm permission changes.
+- No Room entity, schema version, migration, or backup serialization change is introduced.
+- Regression coverage added for starter-plan idempotency, workout/exercise editing and uniqueness, history-preserving deletion guard, metric validation, timer deadline restoration, and per-exercise trend calculations. CI on the final stage commit remains the acceptance gate; physical-device notification behavior must still be checked separately.

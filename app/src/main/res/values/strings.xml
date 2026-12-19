@@ -127,4 +127,11 @@
     <string name="gym_progress_no_change">بدون تغییر</string>
     <string name="gym_set_save_error">ثبت ست انجام نشد؛ اطلاعات واردشده حفظ شد.</string>
     <string name="gym_set_saving">در حال ثبت…</string>
+    <string name="gym_default_upper_a">بالاتنه A</string>
+    <string name="gym_default_lower_a">پایین‌تنه A</string>
+    <string name="gym_default_upper_b">بالاتنه B</string>
+    <string name="gym_default_lower_b">پایین‌تنه B</string>
+    <string name="gym_rest_background_hint">برای هشدار در پس‌زمینه، اعلان‌های Spark باید فعال باشند. زمان‌بندی دقیق به مجوز و محدودیت‌های Android بستگی دارد.</string>
+    <string name="gym_expand_history">نمایش جزئیات جلسه</string>
+    <string name="gym_collapse_history">بستن جزئیات جلسه</string>
 </resources>
