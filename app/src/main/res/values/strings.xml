@@ -131,7 +131,7 @@
     <string name="gym_default_lower_a">پایین‌تنه A</string>
     <string name="gym_default_upper_b">بالاتنه B</string>
     <string name="gym_default_lower_b">پایین‌تنه B</string>
-    <string name="gym_rest_background_hint">برای هشدار در پس‌زمینه، اعلان‌های Spark باید فعال باشند. زمان‌بندی دقیق به مجوز و محدودیت‌های Android بستگی دارد.</string>
+    <string name="gym_rest_background_hint">برای هشدار در پس‌زمینه، اعلان‌های Spark و کانال تایمر استراحت باید فعال باشند. زمان‌بندی دقیق به مجوز و محدودیت‌های Android بستگی دارد.</string>
     <string name="gym_expand_history">نمایش جزئیات جلسه</string>
     <string name="gym_collapse_history">بستن جزئیات جلسه</string>
 </resources>

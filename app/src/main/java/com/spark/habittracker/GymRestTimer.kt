@@ -146,7 +146,13 @@ internal object GymRestTimerScheduler {
                 android.Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
         ) return false
-        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            return manager.getNotificationChannel(CHANNEL_ID)?.importance
+                ?.let { it != NotificationManager.IMPORTANCE_NONE } == true
+        }
+        return true
     }
 }
 

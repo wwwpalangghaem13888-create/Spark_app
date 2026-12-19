@@ -131,7 +131,7 @@
     <string name="gym_default_lower_a">Lower Body A</string>
     <string name="gym_default_upper_b">Upper Body B</string>
     <string name="gym_default_lower_b">Lower Body B</string>
-    <string name="gym_rest_background_hint">Background alerts require Spark notifications. Exact timing depends on Android permissions and system limits.</string>
+    <string name="gym_rest_background_hint">Background alerts require Spark notifications and the rest-timer channel to be enabled. Exact timing depends on Android permissions and system limits.</string>
     <string name="gym_expand_history">Show session details</string>
     <string name="gym_collapse_history">Hide session details</string>
 </resources>
