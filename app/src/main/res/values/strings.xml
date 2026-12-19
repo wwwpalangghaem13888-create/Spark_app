@@ -181,4 +181,22 @@
     <string name="weekday_saturday">شنبه</string>
     <string name="weekday_sunday">یکشنبه</string>
     <string name="action_save">ذخیره</string>
+    <string name="calendar_title">تقویم Spark</string>
+    <string name="calendar_previous_period">بازه قبل</string>
+    <string name="calendar_next_period">بازه بعد</string>
+    <string name="calendar_today">امروز</string>
+    <string name="calendar_day">روز</string>
+    <string name="calendar_week">هفته</string>
+    <string name="calendar_month">ماه</string>
+    <string name="calendar_weekday_sat">ش</string>
+    <string name="calendar_weekday_sun">ی</string>
+    <string name="calendar_weekday_mon">د</string>
+    <string name="calendar_weekday_tue">س</string>
+    <string name="calendar_weekday_wed">چ</string>
+    <string name="calendar_weekday_thu">پ</string>
+    <string name="calendar_weekday_fri">ج</string>
+    <string name="calendar_schedule_heading">برنامه %1$s</string>
+    <string name="calendar_empty_day">برای این روز برنامه‌ای ثبت نشده است.</string>
+    <string name="calendar_habit_label">عادت</string>
+    <string name="calendar_task_label">وظیفه</string>
 </resources>
