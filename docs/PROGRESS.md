@@ -458,3 +458,11 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - Rest timers now persist their absolute deadline in app-private preferences and schedule an AlarmManager completion broadcast. Exact alarms are used only when Android allows them; otherwise the supported inexact fallback is used. Completion posts a notification through a dedicated sound/vibration channel, the manifest declares VIBRATE, and delivery checks both app-level notification access and the channel's enabled state. The active screen provides haptic feedback, and pending timers are restored after reboot, app replacement, time changes, and exact-alarm permission changes. Exact timing falls back to Android's inexact alarm when exact-alarm access is unavailable.
 - No Room entity, schema version, migration, or backup serialization change is introduced.
 - Regression coverage added for starter-plan idempotency, workout/exercise editing and uniqueness, history-preserving deletion guard, metric validation, timer deadline restoration, and per-exercise trend calculations. CI on the final stage commit remains the acceptance gate; physical-device notification behavior must still be checked separately.
+
+
+## 2026-12-19 — Gym stage CI failure diagnosis
+
+- Android CI runs 50452706564 (push) and 50452710495 (pull request), both on source SHA cc91521540233e2c5118964e0ca6bcd62ed77fab, failed at Kotlin compilation before unit tests or Emulator tests could run.
+- Confirmed root cause from both job logs: the Gym UI and rest-timer implementation referenced 12 new string resource IDs that were missing from both default resource files. The final resource blobs had been regenerated from an earlier file snapshot, which omitted the edit/delete/chart/notification labels while retaining later starter-plan and history labels.
+- Corrective action: add the complete missing Persian and English string set to the current resource files. This is a resource assembly/commit omission, not a Kotlin API, Room migration, or instrumentation failure.
+- CI must be rerun against the corrected exact commit. No Emulator pass is claimed for the failed runs.

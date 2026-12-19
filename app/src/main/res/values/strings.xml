@@ -134,4 +134,16 @@
     <string name="gym_rest_background_hint">برای هشدار در پس‌زمینه، اعلان‌های Spark و کانال تایمر استراحت باید فعال باشند. زمان‌بندی دقیق به مجوز و محدودیت‌های Android بستگی دارد.</string>
     <string name="gym_expand_history">نمایش جزئیات جلسه</string>
     <string name="gym_collapse_history">بستن جزئیات جلسه</string>
+    <string name="gym_edit_workout">ویرایش برنامه</string>
+    <string name="gym_edit_exercise">ویرایش حرکت</string>
+    <string name="gym_delete_exercise_title">حذف حرکت</string>
+    <string name="gym_delete_exercise_body">حرکت «%1$s» از برنامه حذف شود؟ تاریخچهٔ ثبت‌شده حفظ می‌شود.</string>
+    <string name="gym_delete">حذف</string>
+    <string name="gym_exercise_progress">روند پیشرفت این حرکت</string>
+    <string name="gym_max_weight">بیشترین وزنه</string>
+    <string name="gym_estimated_1rm">۱RM تخمینی</string>
+    <string name="gym_rest_channel_name">تایمر استراحت باشگاه</string>
+    <string name="gym_rest_channel_description">هشدار پایان زمان استراحت با صدا و لرزش</string>
+    <string name="gym_rest_notification_title">زمان استراحت تمام شد</string>
+    <string name="gym_rest_notification_text">برای ست بعدی آماده شو.</string>
 </resources>

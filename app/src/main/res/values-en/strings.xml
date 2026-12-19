@@ -134,4 +134,16 @@
     <string name="gym_rest_background_hint">Background alerts require Spark notifications and the rest-timer channel to be enabled. Exact timing depends on Android permissions and system limits.</string>
     <string name="gym_expand_history">Show session details</string>
     <string name="gym_collapse_history">Hide session details</string>
+    <string name="gym_edit_workout">Edit workout</string>
+    <string name="gym_edit_exercise">Edit exercise</string>
+    <string name="gym_delete_exercise_title">Delete exercise</string>
+    <string name="gym_delete_exercise_body">Remove “%1$s” from this workout? Its recorded history will be preserved.</string>
+    <string name="gym_delete">Delete</string>
+    <string name="gym_exercise_progress">Exercise progress</string>
+    <string name="gym_max_weight">Maximum weight</string>
+    <string name="gym_estimated_1rm">Estimated 1RM</string>
+    <string name="gym_rest_channel_name">Gym rest timer</string>
+    <string name="gym_rest_channel_description">Rest timer completion alert with sound and vibration</string>
+    <string name="gym_rest_notification_title">Rest time is over</string>
+    <string name="gym_rest_notification_text">Get ready for your next set.</string>
 </resources>
