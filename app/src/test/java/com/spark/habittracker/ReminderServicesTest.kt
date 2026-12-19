@@ -86,6 +86,13 @@ class ReminderServicesTest {
     }
 
     @Test
+    fun reminderDeliveryDelayIsMeasuredAgainstScheduledTime() {
+        assertEquals(2_500L, reminderDeliveryDelayMillis(10_000L, 12_500L))
+        assertEquals(-500L, reminderDeliveryDelayMillis(10_000L, 9_500L))
+        assertEquals(null, reminderDeliveryDelayMillis(null, 12_500L))
+    }
+
+    @Test
     fun exactAlarmIsUsedOnlyWhenPlatformAllowsIt() {
         assertTrue(shouldUseExactAlarm(30, false))
         assertFalse(shouldUseExactAlarm(31, false))

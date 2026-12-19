@@ -41,6 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import java.text.DateFormat
+import java.util.Date
 import java.util.Locale
 
 @Composable
@@ -63,6 +65,8 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
     }
     var testResult by remember { mutableStateOf<Int?>(null) }
     var refreshed by remember { mutableStateOf(false) }
+    val diagnosticSnapshot = remember(refreshed) { ReminderDiagnosticsStore.snapshot(context) }
+    fun formattedTime(value: Long): String = DateFormat.getDateTimeInstance().format(Date(value))
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(SparkDimensions.dp16),
@@ -158,7 +162,64 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
         OutlinedButton(onClick = { refreshed = !refreshed }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.refresh_status))
         }
-        if (refreshed) Text(stringResource(R.string.status_refresh_hint), style = MaterialTheme.typography.bodySmall)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(
+                Modifier.fillMaxWidth().padding(SparkDimensions.dp16),
+                verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)
+            ) {
+                Text(stringResource(R.string.reminder_diagnostic_history_title), fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(
+                        R.string.reminder_diagnostic_scheduled,
+                        if (diagnosticSnapshot.scheduledAt > 0L) formattedTime(diagnosticSnapshot.scheduledAt)
+                        else stringResource(R.string.reminder_diagnostic_no_schedule)
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    stringResource(
+                        R.string.reminder_diagnostic_trigger,
+                        if (diagnosticSnapshot.triggerAt > 0L) formattedTime(diagnosticSnapshot.triggerAt)
+                        else stringResource(R.string.reminder_diagnostic_unknown)
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    stringResource(
+                        R.string.reminder_diagnostic_precision,
+                        when (diagnosticSnapshot.precision) {
+                            "EXACT" -> stringResource(R.string.reminder_diagnostic_exact)
+                            "INEXACT_FALLBACK" -> stringResource(R.string.reminder_diagnostic_inexact)
+                            else -> stringResource(R.string.reminder_diagnostic_unknown)
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    stringResource(
+                        R.string.reminder_diagnostic_delivered,
+                        if (diagnosticSnapshot.deliveredAt > 0L) formattedTime(diagnosticSnapshot.deliveredAt)
+                        else stringResource(R.string.reminder_diagnostic_no_delivery)
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                diagnosticSnapshot.deliveryDelayMillis?.let { delay ->
+                    Text(
+                        stringResource(R.string.reminder_diagnostic_delay, delay / 1000L),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                diagnosticSnapshot.notificationPosted?.let { posted ->
+                    Text(
+                        stringResource(
+                            if (posted) R.string.reminder_diagnostic_notification_posted
+                            else R.string.reminder_diagnostic_notification_blocked
+                        ),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 Text(stringResource(R.string.battery_guide_title), fontWeight = FontWeight.Bold)

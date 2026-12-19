@@ -35,6 +35,76 @@ internal fun nextHabitReminder(habit: HabitEntity, afterMillis: Long, zoneId: Zo
     return null
 }
 
+internal fun reminderDeliveryDelayMillis(expectedTriggerAt: Long?, deliveredAt: Long): Long? =
+    expectedTriggerAt?.let { deliveredAt - it }
+
+internal data class ReminderDiagnosticSnapshot(
+    val scheduledAt: Long,
+    val triggerAt: Long,
+    val precision: String?,
+    val deliveredAt: Long,
+    val deliveryDelayMillis: Long?,
+    val notificationPosted: Boolean?
+)
+
+internal object ReminderDiagnosticsStore {
+    private const val PREFERENCES = "spark_reminder_diagnostics"
+
+    fun recordScheduled(
+        context: Context,
+        reminderId: Long,
+        triggerAt: Long,
+        precision: ReminderSchedulePrecision,
+        scheduledAt: Long = System.currentTimeMillis()
+    ) {
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+            .putLong("trigger_$reminderId", triggerAt)
+            .putLong("scheduled_at_$reminderId", scheduledAt)
+            .putLong("last_scheduled_at", scheduledAt)
+            .putLong("last_scheduled_trigger_at", triggerAt)
+            .putString("last_schedule_precision", precision.name)
+            .apply()
+    }
+
+    fun recordDelivery(
+        context: Context,
+        reminderId: Long,
+        deliveredAt: Long,
+        notificationPosted: Boolean
+    ) {
+        val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        val expectedTriggerAt = preferences.getLong("trigger_$reminderId", -1L)
+            .takeIf { it >= 0L }
+        val delay = reminderDeliveryDelayMillis(expectedTriggerAt, deliveredAt)
+        preferences.edit()
+            .putLong("last_delivered_at", deliveredAt)
+            .putBoolean("last_notification_posted", notificationPosted)
+            .also { editor ->
+                if (expectedTriggerAt != null) editor.putLong("last_expected_trigger_at", expectedTriggerAt)
+                else editor.remove("last_expected_trigger_at")
+                if (delay != null) editor.putLong("last_delivery_delay_ms", delay)
+                else editor.remove("last_delivery_delay_ms")
+            }
+            .apply()
+    }
+
+    fun snapshot(context: Context): ReminderDiagnosticSnapshot {
+        val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        return ReminderDiagnosticSnapshot(
+            scheduledAt = preferences.getLong("last_scheduled_at", 0L),
+            triggerAt = preferences.getLong("last_scheduled_trigger_at", 0L),
+            precision = preferences.getString("last_schedule_precision", null),
+            deliveredAt = preferences.getLong("last_delivered_at", 0L),
+            deliveryDelayMillis = if (preferences.contains("last_delivery_delay_ms")) {
+                preferences.getLong("last_delivery_delay_ms", 0L)
+            } else null,
+            notificationPosted = if (preferences.contains("last_notification_posted")) {
+                preferences.getBoolean("last_notification_posted", false)
+            } else null
+        )
+    }
+}
+
 internal fun shouldUseExactAlarm(apiLevel: Int, canScheduleExactAlarms: Boolean): Boolean =
     apiLevel < 31 || canScheduleExactAlarms
 
@@ -107,7 +177,7 @@ object ReminderScheduler {
         )
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val triggerAt = reminder.snoozedUntil ?: reminder.triggerAt
-        return scheduleAlarmWithFallback(
+        val precision = scheduleAlarmWithFallback(
             useExactAlarm = shouldUseExactAlarm(Build.VERSION.SDK_INT, canScheduleExactAlarms(context)),
             scheduleExact = {
                 alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
@@ -116,6 +186,8 @@ object ReminderScheduler {
                 alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
             }
         )
+        ReminderDiagnosticsStore.recordScheduled(context, reminder.id, triggerAt, precision)
+        return precision
     }
 
     fun cancel(context: Context, reminderId: Long) {
@@ -143,9 +215,9 @@ object ReminderScheduler {
         }
     }
 
-    internal fun show(context: Context, reminderId: Long, ownerType: String) {
+    internal fun show(context: Context, reminderId: Long, ownerType: String): Boolean {
         ensureChannel(context)
-        if (!notificationsAllowed(context)) return
+        if (!notificationsAllowed(context)) return false
         val openIntent = PendingIntent.getActivity(
             context, 900000 + reminderId.toInt(), Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -166,7 +238,10 @@ object ReminderScheduler {
             .setAutoCancel(true)
             .addAction(0, context.getString(R.string.reminder_snooze_action), snoozeIntent)
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(reminderId.toInt(), notification) }
+        return runCatching {
+            NotificationManagerCompat.from(context).notify(reminderId.toInt(), notification)
+            true
+        }.getOrDefault(false)
     }
 
     fun showTestNotification(context: Context): Boolean {
@@ -216,7 +291,8 @@ class ReminderReceiver : BroadcastReceiver() {
                     } else {
                         val reminder = dao.getEnabledReminders().firstOrNull { it.id == reminderId }
                         if (reminder != null) {
-                            ReminderScheduler.show(context, reminder.id, reminder.ownerType)
+                            val notificationPosted = ReminderScheduler.show(context, reminder.id, reminder.ownerType)
+                            ReminderDiagnosticsStore.recordDelivery(context, reminder.id, System.currentTimeMillis(), notificationPosted)
                             if (reminder.ownerType == "HABIT") {
                                 val habit = db.habitDao().findHabit(reminder.ownerId)
                                 val next = habit?.let { nextHabitReminder(it, System.currentTimeMillis() + 1000) }

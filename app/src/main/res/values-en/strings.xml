@@ -95,4 +95,17 @@
     <string name="nav_settings_profile">Settings &amp; Profile</string>
     <string name="empty_state_illustration_description">Empty habits illustration</string>
     <string name="gym_personal_record_title">New personal record</string>
+    <string name="reminder_diagnostic_history_title">Last reminder diagnostics</string>
+    <string name="reminder_diagnostic_scheduled">Scheduled at: %1$s</string>
+    <string name="reminder_diagnostic_trigger">Expected trigger: %1$s</string>
+    <string name="reminder_diagnostic_precision">Scheduling precision: %1$s</string>
+    <string name="reminder_diagnostic_exact">Exact</string>
+    <string name="reminder_diagnostic_inexact">Inexact (exact-alarm access unavailable)</string>
+    <string name="reminder_diagnostic_unknown">Unknown</string>
+    <string name="reminder_diagnostic_no_schedule">No scheduling record yet</string>
+    <string name="reminder_diagnostic_delivered">Receiver executed at: %1$s</string>
+    <string name="reminder_diagnostic_no_delivery">No reminder delivery recorded yet</string>
+    <string name="reminder_diagnostic_delay">Receiver delay from scheduled time: %1$d seconds</string>
+    <string name="reminder_diagnostic_notification_posted">Notification handed to Android: yes</string>
+    <string name="reminder_diagnostic_notification_blocked">Notification was not posted; check permission and channel settings</string>
 </resources>
