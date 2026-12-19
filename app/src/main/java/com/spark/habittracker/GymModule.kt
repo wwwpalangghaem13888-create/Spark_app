@@ -429,7 +429,7 @@ private fun GymActiveSession(
                         }) { Text(stringResource(R.string.gym_cancel_timer)) }
                     }
                     LinearProgressIndicator(
-                        progress = (remainingRest.toFloat() / restSeconds.coerceAtLeast(1)).coerceIn(0f, 1f),
+                        progress = { (remainingRest.toFloat() / restSeconds.coerceAtLeast(1)).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

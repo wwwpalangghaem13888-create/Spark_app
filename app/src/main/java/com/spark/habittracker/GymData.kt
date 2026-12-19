@@ -227,7 +227,7 @@ class GymRepository internal constructor(private val dao: GymDao) {
         rpe: Double?,
         rir: Int?
     ): Long {
-        require(sessionId > 0L && exerciseName.isNotBlank())
+        require(sessionId > 0L && exerciseName.isNotBlank() && setNumber > 0)
         require(weightKg.isFinite() && weightKg >= 0.0)
         require(reps in 1..100)
         require(rpe == null || (rpe.isFinite() && rpe in 1.0..10.0))
