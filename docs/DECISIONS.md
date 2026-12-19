@@ -84,3 +84,5 @@ All decisions below apply only to `spark-5.0-v2`. Protected branches `main`, `sp
 | 2026-12-19 | Use subtle haptic feedback for habit completion instead of the stronger long-press effect. | Habit toggles are frequent, lightweight interactions; `HapticFeedbackType.TextHandleMove` provides a less intrusive tactile cue while preserving the requested feedback. |
 
 | 2026-12-19 | Recover and commit the authentic Room v8 schema from the exact historical v8 introduction commit. | The schema was generated with Room KSP after changing only the historical database annotation from `exportSchema = false` to `true`; the workflow verified version 8 and committed the resulting JSON. This avoids inventing a v8 snapshot from the current v9 schema. |
+
+| 2026-12-19 | Re-schedule persisted reminders when Android grants exact-alarm access. | Android sends `ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` after the user grants access; existing reminders are now restored through the same boot/time rescheduling receiver, avoiding a wait until the next app launch. Unit tests cover the permission event and unrelated-action rejection. |

@@ -66,6 +66,26 @@ class ReminderServicesTest {
     }
 
     @Test
+    fun reminderSchedulesAreRestoredAfterExactAlarmPermissionIsGranted() {
+        assertTrue(shouldRescheduleRemindersForAction(ACTION_EXACT_ALARM_PERMISSION_STATE_CHANGED))
+    }
+
+    @Test
+    fun reminderRescheduleReceiverIgnoresUnrelatedActions() {
+        assertFalse(shouldRescheduleRemindersForAction("com.spark.habittracker.UNRELATED"))
+        assertFalse(shouldRescheduleRemindersForAction(null))
+    }
+
+    @Test
+    fun reminderRescheduleReceiverHandlesSystemLifecycleAndClockActions() {
+        assertTrue(shouldRescheduleRemindersForAction(android.content.Intent.ACTION_BOOT_COMPLETED))
+        assertTrue(shouldRescheduleRemindersForAction(android.content.Intent.ACTION_MY_PACKAGE_REPLACED))
+        assertTrue(shouldRescheduleRemindersForAction(android.content.Intent.ACTION_TIME_CHANGED))
+        assertTrue(shouldRescheduleRemindersForAction(android.content.Intent.ACTION_TIMEZONE_CHANGED))
+        assertTrue(shouldRescheduleRemindersForAction(android.content.Intent.ACTION_DATE_CHANGED))
+    }
+
+    @Test
     fun exactAlarmIsUsedOnlyWhenPlatformAllowsIt() {
         assertTrue(shouldUseExactAlarm(30, false))
         assertFalse(shouldUseExactAlarm(31, false))

@@ -38,6 +38,18 @@ internal fun nextHabitReminder(habit: HabitEntity, afterMillis: Long, zoneId: Zo
 internal fun shouldUseExactAlarm(apiLevel: Int, canScheduleExactAlarms: Boolean): Boolean =
     apiLevel < 31 || canScheduleExactAlarms
 
+internal const val ACTION_EXACT_ALARM_PERMISSION_STATE_CHANGED =
+    "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+
+internal fun shouldRescheduleRemindersForAction(action: String?): Boolean = action in setOf(
+    Intent.ACTION_BOOT_COMPLETED,
+    Intent.ACTION_MY_PACKAGE_REPLACED,
+    Intent.ACTION_TIME_CHANGED,
+    Intent.ACTION_TIMEZONE_CHANGED,
+    Intent.ACTION_DATE_CHANGED,
+    ACTION_EXACT_ALARM_PERMISSION_STATE_CHANGED
+)
+
 internal fun notificationChannelAllowsDisplay(apiLevel: Int, channelImportance: Int?): Boolean =
     apiLevel < Build.VERSION_CODES.O ||
         (channelImportance != null && channelImportance != NotificationManager.IMPORTANCE_NONE)
@@ -248,14 +260,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
 class SparkBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val supportedActions = setOf(
-            Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED,
-            Intent.ACTION_TIME_CHANGED,
-            Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_DATE_CHANGED
-        )
-        if (intent.action !in supportedActions) return
+        if (!shouldRescheduleRemindersForAction(intent.action)) return
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
