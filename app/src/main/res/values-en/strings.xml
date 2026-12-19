@@ -95,4 +95,23 @@
     <string name="nav_settings_profile">Settings &amp; Profile</string>
     <string name="empty_state_illustration_description">Empty habits illustration</string>
     <string name="gym_personal_record_title">New personal record</string>
+
+    <string name="gym_week_volume_title">Training volume this week</string>
+    <string name="gym_week_completed_sessions">%1$d completed sessions</string>
+    <string name="gym_days_ago_6">6 days ago</string>
+    <string name="gym_days_ago_5">5 days ago</string>
+    <string name="gym_days_ago_4">4 days ago</string>
+    <string name="gym_days_ago_3">3 days ago</string>
+    <string name="gym_days_ago_2">2 days ago</string>
+    <string name="gym_days_ago_1">Yesterday</string>
+    <string name="gym_today">Today</string>
+    <string name="gym_seconds_short">%1$d sec</string>
+    <string name="gym_cancel_timer">Cancel timer</string>
+    <string name="gym_set_count">%1$d sets</string>
+    <string name="gym_history_ambiguous">This exercise name is duplicated in the workout; history comparison is hidden to avoid misleading results.</string>
+    <string name="gym_progress_up">↑ Up %1$s kg</string>
+    <string name="gym_progress_down">↓ Down %1$s kg</string>
+    <string name="gym_progress_no_change">No change</string>
+    <string name="gym_set_save_error">Could not save the set. Your entered values were kept.</string>
+    <string name="gym_set_saving">Saving…</string>
 </resources>

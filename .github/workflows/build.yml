@@ -2,12 +2,12 @@ name: Android CI
 
 on:
   push:
-    branches: [main, master, spark-5.0, spark-5.0-v2]
+    branches: [main, master, spark-5.0, spark-5.0-v2, spark-gym-dashboard-v1]
     paths-ignore:
       - "docs/**"
       - "**/*.md"
   pull_request:
-    branches: [main, master, feature/weekly-planner-foundation]
+    branches: [main, master, feature/weekly-planner-foundation, spark-5.0-v2]
     paths-ignore:
       - "docs/**"
       - "**/*.md"
