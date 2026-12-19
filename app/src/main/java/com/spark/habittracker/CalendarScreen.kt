@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
@@ -94,7 +95,7 @@ fun SparkCalendarScreen(
         Modifier.fillMaxSize().padding(SparkDimensions.dp16),
         verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp12)
     ) {
-        Text("تقویم Spark", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.calendar_title), style = MaterialTheme.typography.headlineSmall)
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -106,10 +107,10 @@ fun SparkCalendarScreen(
                     CalendarMode.WEEK -> selectedDate.minusWeeks(1)
                     CalendarMode.MONTH -> selectedDate.minusMonths(1)
                 })
-            }) { Icon(Icons.Default.ChevronRight, contentDescription = "بازه قبل") }
+            }) { Icon(Icons.Default.ChevronRight, contentDescription = stringResource(R.string.calendar_previous_period)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (mode == CalendarMode.MONTH) monthLabel else persianDateLabel(selectedDate, "d MMMM yyyy"), style = MaterialTheme.typography.titleMedium)
-                Text(if (selectedDate == today) "امروز" else selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, locale), style = MaterialTheme.typography.bodySmall)
+                Text(if (selectedDate == today) stringResource(R.string.calendar_today) else selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, locale), style = MaterialTheme.typography.bodySmall)
             }
             IconButton(onClick = {
                 onDateChange(when (mode) {
@@ -117,16 +118,16 @@ fun SparkCalendarScreen(
                     CalendarMode.WEEK -> selectedDate.plusWeeks(1)
                     CalendarMode.MONTH -> selectedDate.plusMonths(1)
                 })
-            }) { Icon(Icons.Default.ChevronLeft, contentDescription = "بازه بعد") }
+            }) { Icon(Icons.Default.ChevronLeft, contentDescription = stringResource(R.string.calendar_next_period)) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp6)) {
-            listOf("روز", "هفته", "ماه").forEachIndexed { index, label ->
+            listOf(stringResource(R.string.calendar_day), stringResource(R.string.calendar_week), stringResource(R.string.calendar_month)).forEachIndexed { index, label ->
                 FilterChip(selected = modeIndex == index, onClick = { modeIndex = index }, label = { Text(label) })
             }
         }
         if (mode != CalendarMode.DAY) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                listOf("ش", "ی", "د", "س", "چ", "پ", "ج").forEach {
+                listOf(stringResource(R.string.calendar_weekday_sat), stringResource(R.string.calendar_weekday_sun), stringResource(R.string.calendar_weekday_mon), stringResource(R.string.calendar_weekday_tue), stringResource(R.string.calendar_weekday_wed), stringResource(R.string.calendar_weekday_thu), stringResource(R.string.calendar_weekday_fri)).forEach {
                     Text(it, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
                 }
             }
@@ -159,9 +160,9 @@ fun SparkCalendarScreen(
                 }
             }
         }
-        Text("برنامه " + persianDateLabel(selectedDate, "d MMMM yyyy"), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.calendar_schedule_heading, persianDateLabel(selectedDate, "d MMMM yyyy")), style = MaterialTheme.typography.titleMedium)
         if (dayHabits.isEmpty() && dayTasks.isEmpty()) {
-            Text("برای این روز برنامه‌ای ثبت نشده است.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.calendar_empty_day), style = MaterialTheme.typography.bodyMedium)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 items(dayHabits.size + dayTasks.size) { index ->
@@ -176,7 +177,7 @@ fun SparkCalendarScreen(
                         ) {
                             Icon(if (completed) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = MaterialTheme.colorScheme.primary)
                             Text(habit.title, Modifier.weight(1f).padding(start = SparkDimensions.dp10))
-                            Text("عادت", style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.calendar_habit_label), style = MaterialTheme.typography.labelSmall)
                         }
                     } else {
                         val task = dayTasks[index - dayHabits.size]
@@ -188,7 +189,7 @@ fun SparkCalendarScreen(
                         ) {
                             Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = MaterialTheme.colorScheme.primary)
                             Text(task.title, Modifier.weight(1f).padding(start = SparkDimensions.dp10))
-                            Text("وظیفه", style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.calendar_task_label), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
