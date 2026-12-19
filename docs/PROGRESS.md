@@ -458,3 +458,13 @@ Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-pl
 - Commits for this task-screen localization: `21ffc0a`, `7ddfe24`, `ffcf8f0`, `d7cae22`, `41c81e1`, `25ca48a`. These are on `spark-5.0-v2` only. Resource audit found no duplicate string names and no missing resource references in `TaskScreens.kt`.
 - CI run [510](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50452085909) was cancelled during the database instrumentation step after subsequent pushes to the same branch triggered the configured concurrency cancellation. Its unit-test/build job succeeded, but the run is **not green** and provides no final instrumentation result. Run a fresh complete CI after the current Stage 2 batch is ready.
 - Current Stage 2 remains incomplete: localization of MainActivity, Calendar, Goals/Focus and Weekly Planning; theme palette consistency; light/dark parity; motion/reduced-motion coverage; and visual QA remain open.
+
+
+## 2026-12-19 — Stage 2 localization batch expanded
+
+- Localized all visible Persian UI literals in `TaskScreens.kt`, `CalendarScreen.kt`, `GoalsFocusScreens.kt`, and `WeeklyPlanningScreen.kt`; each screen now references Android string resources rather than embedded Persian UI text.
+- Added matching Persian and English resources. The resource sets currently contain 272 string entries each. A static audit found no duplicate resource names, no missing `R.string` references in these four files, and no remaining Persian-script literals in their source files.
+- Weekly planner day names are now resolved from localized resources and passed into the task-row and scheduling-dialog composables instead of relying on a Persian-only top-level list.
+- This is a source-level audit only. It is not a substitute for compilation or visual QA; the localization batch remains unverified by CI until a full workflow completes.
+- Latest branch head at this checkpoint: `cd722cc82c96d4a8b326805a87ce9bc42117a7cc`. All changes remain on `spark-5.0-v2`; protected branches were not targeted.
+- Remaining Stage 2 work: `MainActivity.kt` localization (including dashboard, analytics, settings and habit editor), review of theme colors and hard-coded dimensions, motion/reduced-motion consistency, and four-way Persian/English × light/dark visual QA.
