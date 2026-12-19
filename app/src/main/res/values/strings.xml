@@ -108,4 +108,5 @@
     <string name="reminder_diagnostic_delay">اختلاف اجرای گیرنده با زمان برنامه‌ریزی‌شده: %1$d ثانیه</string>
     <string name="reminder_diagnostic_notification_posted">ارسال اعلان به سیستم: موفق</string>
     <string name="reminder_diagnostic_notification_blocked">ارسال اعلان انجام نشد؛ مجوز یا کانال اعلان را بررسی کن</string>
+    <string name="reminder_diagnostic_delivery_expected">زمان برنامه‌ریزی‌شده برای اعلان ثبت‌شده: %1$s</string>
 </resources>

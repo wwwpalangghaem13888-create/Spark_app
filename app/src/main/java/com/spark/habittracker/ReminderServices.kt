@@ -40,9 +40,10 @@ internal fun reminderDeliveryDelayMillis(expectedTriggerAt: Long?, deliveredAt: 
 
 internal data class ReminderDiagnosticSnapshot(
     val scheduledAt: Long,
-    val triggerAt: Long,
+    val scheduledTriggerAt: Long,
     val precision: String?,
     val deliveredAt: Long,
+    val deliveryExpectedTriggerAt: Long?,
     val deliveryDelayMillis: Long?,
     val notificationPosted: Boolean?
 )
@@ -80,8 +81,8 @@ internal object ReminderDiagnosticsStore {
             .putLong("last_delivered_at", deliveredAt)
             .putBoolean("last_notification_posted", notificationPosted)
             .also { editor ->
-                if (expectedTriggerAt != null) editor.putLong("last_expected_trigger_at", expectedTriggerAt)
-                else editor.remove("last_expected_trigger_at")
+                if (expectedTriggerAt != null) editor.putLong("last_delivery_expected_trigger_at", expectedTriggerAt)
+                else editor.remove("last_delivery_expected_trigger_at")
                 if (delay != null) editor.putLong("last_delivery_delay_ms", delay)
                 else editor.remove("last_delivery_delay_ms")
             }
@@ -92,9 +93,12 @@ internal object ReminderDiagnosticsStore {
         val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
         return ReminderDiagnosticSnapshot(
             scheduledAt = preferences.getLong("last_scheduled_at", 0L),
-            triggerAt = preferences.getLong("last_scheduled_trigger_at", 0L),
+            scheduledTriggerAt = preferences.getLong("last_scheduled_trigger_at", 0L),
             precision = preferences.getString("last_schedule_precision", null),
             deliveredAt = preferences.getLong("last_delivered_at", 0L),
+            deliveryExpectedTriggerAt = if (preferences.contains("last_delivery_expected_trigger_at")) {
+                preferences.getLong("last_delivery_expected_trigger_at", 0L)
+            } else null,
             deliveryDelayMillis = if (preferences.contains("last_delivery_delay_ms")) {
                 preferences.getLong("last_delivery_delay_ms", 0L)
             } else null,

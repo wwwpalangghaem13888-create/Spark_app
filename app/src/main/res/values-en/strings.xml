@@ -108,4 +108,5 @@
     <string name="reminder_diagnostic_delay">Receiver delay from scheduled time: %1$d seconds</string>
     <string name="reminder_diagnostic_notification_posted">Notification handed to Android: yes</string>
     <string name="reminder_diagnostic_notification_blocked">Notification was not posted; check permission and channel settings</string>
+    <string name="reminder_diagnostic_delivery_expected">Scheduled time for the recorded delivery: %1$s</string>
 </resources>

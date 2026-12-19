@@ -179,7 +179,7 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
                 Text(
                     stringResource(
                         R.string.reminder_diagnostic_trigger,
-                        if (diagnosticSnapshot.triggerAt > 0L) formattedTime(diagnosticSnapshot.triggerAt)
+                        if (diagnosticSnapshot.scheduledTriggerAt > 0L) formattedTime(diagnosticSnapshot.scheduledTriggerAt)
                         else stringResource(R.string.reminder_diagnostic_unknown)
                     ),
                     style = MaterialTheme.typography.bodySmall
@@ -203,6 +203,12 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
                     ),
                     style = MaterialTheme.typography.bodySmall
                 )
+                diagnosticSnapshot.deliveryExpectedTriggerAt?.let { expected ->
+                    Text(
+                        stringResource(R.string.reminder_diagnostic_delivery_expected, formattedTime(expected)),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 diagnosticSnapshot.deliveryDelayMillis?.let { delay ->
                     Text(
                         stringResource(R.string.reminder_diagnostic_delay, delay / 1000L),
