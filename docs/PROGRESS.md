@@ -49,7 +49,7 @@ Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-pl
 - [ ] User manual installation/data-integrity check for the stable-signed debug APK remains unverified. A prior Debug APK signed with a different ephemeral key may reject an in-place update; do not uninstall or clear app data. Verify signing compatibility before attempting an update.
 
 ## Next actions (resume in this order)
-1. Stage 0 automated baseline and stable-signing/action-refresh CI are green: runs `48744277961` and `48748797376`.
+1. Stage 0 is now closed: the user confirmed successful in-place update and preserved data on 2026-12-19. Continue Stage 1 physical-device notification diagnosis; do not begin Stage 2 until its root-cause evidence is recorded.
 2. Automated Stage 1 validation is green on commit `0a1bc2d`: unit-test task, Debug/unsigned Release APK assembly, and emulator instrumentation all passed. Exact-alarm scheduling tests cover granted access, unavailable access, and access revoked between check and schedule.
 3. Keep the manual install/data-integrity check separate. Install only the Debug APK artifact from green run `48759477449`; if Android reports a signature mismatch, do not uninstall or clear app data. Stop and establish a safe backup/export path first.
 4. After the user confirms the update installed and existing data remains intact, manually test notification permission, test notification, exact-alarm access, habit recurrence, task one-shot behavior, focus reminders, snooze, and reboot/time-change rescheduling. CI migration tests do not prove real-device notification delivery.
@@ -59,7 +59,7 @@ Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-pl
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
 |---|---|---|
-| 0 — Preparation and baseline | ⚠️ Automated CI green; manual installation/data-integrity gate pending | Run 501 passed build and emulator tests. User must install the current Debug APK over the existing app and verify data remains intact. |
+| 0 — Preparation and baseline | ✅ Complete | User confirmed on 2026-12-19 that the app updated in place successfully and all existing information remained intact; Stage 0 device gate closed. |
 | 1 — Notifications | ⚠️ Source and emulator coverage present; physical-device diagnosis pending | Exact-alarm grant recovery and local diagnostics exist; historical delayed/missing-notification cause is not yet proven on the user's phone. |
 | 2 — Structure and appearance | ⚠️ Partial source exists; full checklist and visual QA incomplete | Navigation/theme/motion components exist, but hard-coded strings, palette consistency, reduced-motion coverage and four-way RTL/LTR + light/dark QA remain open. |
 | 3 — Spark 5.0 core | ⚠️ Existing features present; full checklist incomplete | Existing task, habit, calendar, goal, focus and analytics code still needs requirement-by-requirement audit and tests. |
