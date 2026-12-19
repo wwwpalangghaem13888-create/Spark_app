@@ -408,6 +408,38 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - **Protected branches:** `main` remains `4d7775bcf3de69b10940b98ebee50b42940f2554`; `spark-5.0` and `spark-5.0-backup` remain `af1b6be5fba560f0c6ba6e93f2beccdd328995b2`. No protected branch or PR was modified or merged.
 - **Next:** The user must install the supplied Debug APK over the existing app and verify data preservation. If that passes, continue Stage 1's controlled physical-device notification diagnosis. Then commit the generated v9 schema and require CI to verify both historical schemas before proceeding.
 
+
+## 2026-12-19 — Room v9 schema recovery and CI validation hardening
+
+- Current branch head at this note: `d615debffaeef081aafa21810caa619416de1bc2` on `spark-5.0-v2`.
+- **Room v9 schema committed:** The authentic KSP-generated Room v9 snapshot from green CI run 501 was recovered from artifact `Spark-room-schemas` (artifact ID `17293127064`). It is committed at `app/schemas/com.spark.habittracker.SparkDatabase/9.json` in commit `42a02d19de7f3f06bacdda8007869a0967b73320`.
+- **Provenance verified:** schema version = 9; identity hash = `d507fd7ad0ee769464df590a4be1fd5f`; SHA-256 = `c23cd4b9962e97db6c1affda5cfd6990ddf3ff5112cab3bc8b9f08942d262547`; 17 entities. The file was copied from the exact successful CI artifact and validated against its recorded identity hash and checksum; it was not manually reconstructed.
+- **CI hardening:** Commit `d615debffaeef081aafa21810caa619416de1bc2` updates `.github/workflows/build.yml` to validate both committed Room v8 and v9 snapshots, including expected identity hashes and non-empty entity lists, before Gradle tests/builds.
+- **CI validation pending:** Android CI run [509](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50451906615) targets the exact current source SHA `d615debffaeef081aafa21810caa619416de1bc2`; it is queued/pending at this note. Run [501](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50447295342) passed all unit/build and four emulator instrumentation tests, but it predates the schema v9 commit and the new dual-schema CI assertion. Do not treat run 501 as validation of the latest branch head.
+- A one-time recovery workflow commit `bdddafb113e62375cd62a2ee9ab94da188fef9fd` fetched the verified snapshot from run 501, checked its identity hash and SHA-256, and committed it. The resulting schema commit is `42a02d19de7f3f06bacdda8007869a0967b73320`.
+- **Manual gates remain open:** Stage 0 still needs an in-place installation of a current green CI Debug APK over the existing installation and explicit confirmation that user data remains intact. Do not uninstall or clear app data if Android reports a signing mismatch. Stage 1 still needs a controlled physical-device reminder test using the diagnostic screen to establish the actual cause of delayed/missing notifications.
+- Stage 2 implementation remains blocked until the sequential Stage 0 and Stage 1 gates are closed. Stage 7 remains prohibited. No protected branch was changed and no PR was merged.
+
+
+## 2026-12-19 — Concurrent schema-export workflow audit
+
+- A pre-existing parallel workflow run [Export Room schema snapshots](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50451804905), based on older commit `fa29d4c3553edd139a5c26929e6ee43e4a666737`, successfully generated and validated the v9 schema but its commit/push step failed.
+- **Root cause (confirmed from job log):** the runner committed the same schema from its stale checkout, then `git push origin HEAD:spark-5.0-v2` was rejected with `[rejected] (fetch first)` because another workflow had already advanced the branch and committed the verified schema. This is a concurrent non-fast-forward race, not a Room/Kotlin/test failure.
+- The canonical v9 schema is already present in commit `42a02d19de7f3f06bacdda8007869a0967b73320`, verified against the green run-501 artifact by version, identity hash, and SHA-256. Do not retry the stale workflow as a source-code fix; its output is redundant.
+- Android CI run [509](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50451906615) targets source SHA `d615debffaeef081aafa21810caa619416de1bc2`. Its new dual-schema verification step passed. Unit tests/APK assembly were still running at this checkpoint; no final conclusion is claimed.
+- The run [508](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50451833425) was cancelled by the newer CI run under the configured same-branch concurrency policy. This is expected cancellation, not a test failure.
+
+
+## 2026-12-19 — Finalize Room v9 schema validation workflow
+
+- Latest source commit: `90db18a566f80c8dd57a2cd8115ef97b94622b75` on `spark-5.0-v2`.
+- Removed the redundant auto-commit workflow `.github/workflows/export-room-schema.yml` in commit `90db18a566f80c8dd57a2cd8115ef97b94622b75`. Its independent push raced with the schema-recovery workflow and produced a confirmed non-fast-forward rejection. The authentic Room v9 schema had already been committed and verified; continuing to run a second workflow to commit the same file served no purpose.
+- The canonical schema snapshots are now both present: v8 at `app/schemas/com.spark.habittracker.SparkDatabase/8.json`, v9 at `app/schemas/com.spark.habittracker.SparkDatabase/9.json`. The current CI's "Verify committed Room v8 and v9 schemas" step passed on the latest source SHA.
+- Android CI run [510](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50452085909) targets source SHA `90db18a566f80c8dd57a2cd8115ef97b94622b75`. At this note, schema verification, Gradle Wrapper validation, JDK setup, and Gradle setup passed; unit tests and APK builds were still running. No final CI conclusion or artifacts are claimed yet.
+- Run [509](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50451906615) was cancelled by the subsequent branch push under the configured same-branch CI concurrency policy. This is not a test failure. Run [501](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50447295342) remains the latest fully green completed run for app source tests and four emulator instrumentation tests, but it predates the new v8+v9 schema assertion.
+- **Manual gates remain open:** Stage 0 requires installing a current green CI Debug APK over the existing installation and confirming data preservation. Stage 1 requires a controlled physical-device reminder test with the diagnostic screen to establish the actual cause of delayed/missing notifications. These cannot be honestly closed by CI alone.
+- Stage 2 implementation is not accepted as complete. Stage 7 remains blocked until all earlier stages are complete. No protected branch was modified and no PR was merged.
+
 ## 2026-12-19 — Gym session comparison and duplicate-name audit fixes
 
 - Updated active-session history comparison to use only the most recent completed session for the same workout. The session stream is ordered by `startedAt DESC`; unfinished sessions and older sessions are no longer mixed into the previous-best baseline.
