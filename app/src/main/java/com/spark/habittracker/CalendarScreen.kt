@@ -160,7 +160,7 @@ fun SparkCalendarScreen(
                 }
             }
         }
-        Text(stringResource(R.string.calendar_schedule_heading, persianDateLabel(selectedDate, "d MMMM yyyy")), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.calendar_schedule_heading, localizedDateLabel(selectedDate, "d MMMM yyyy", locale)), style = MaterialTheme.typography.titleMedium)
         if (dayHabits.isEmpty() && dayTasks.isEmpty()) {
             Text(stringResource(R.string.calendar_empty_day), style = MaterialTheme.typography.bodyMedium)
         } else {
