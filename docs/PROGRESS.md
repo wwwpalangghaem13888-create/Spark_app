@@ -3,7 +3,7 @@
 Last updated: 2026-12-19  
 Working branch: `spark-5.0-v2`  
 Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
-Current stage: **Stage 0–1 verification gates** (the current checklist keeps the in-place APK/data-integrity check and physical-device notification/root-cause check pending; Stages 2–6 remain incomplete, and Stage 7 is blocked)
+Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-place update/data-integrity gate confirmed by user on 2026-12-19; Stage 1 root-cause evidence remains pending; Stages 2–6 remain incomplete, and Stage 7 is blocked)
 
 ## Current checkpoint
 - Latest application source commit validated by CI: `1df37f34b27f618c3744f8121b0ce5a2fe9f8449` (`fix(reminders): separate next schedule from last delivery diagnostics`). Subsequent branch commits in this checkpoint are documentation-only.
@@ -49,7 +49,7 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - [ ] User manual installation/data-integrity check for the stable-signed debug APK remains unverified. A prior Debug APK signed with a different ephemeral key may reject an in-place update; do not uninstall or clear app data. Verify signing compatibility before attempting an update.
 
 ## Next actions (resume in this order)
-1. Stage 0 automated baseline and stable-signing/action-refresh CI are green: runs `48744277961` and `48748797376`.
+1. Stage 0 is now closed: the user confirmed successful in-place update and preserved data on 2026-12-19. Continue Stage 1 physical-device notification diagnosis; do not begin Stage 2 until its root-cause evidence is recorded.
 2. Automated Stage 1 validation is green on commit `0a1bc2d`: unit-test task, Debug/unsigned Release APK assembly, and emulator instrumentation all passed. Exact-alarm scheduling tests cover granted access, unavailable access, and access revoked between check and schedule.
 3. Keep the manual install/data-integrity check separate. Install only the Debug APK artifact from green run `48759477449`; if Android reports a signature mismatch, do not uninstall or clear app data. Stop and establish a safe backup/export path first.
 4. After the user confirms the update installed and existing data remains intact, manually test notification permission, test notification, exact-alarm access, habit recurrence, task one-shot behavior, focus reminders, snooze, and reboot/time-change rescheduling. CI migration tests do not prove real-device notification delivery.
@@ -59,7 +59,7 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
 |---|---|---|
-| 0 — Preparation and baseline | ⚠️ Automated CI green; manual installation/data-integrity gate pending | Run 501 passed build and emulator tests. User must install the current Debug APK over the existing app and verify data remains intact. |
+| 0 — Preparation and baseline | ✅ Complete | User confirmed on 2026-12-19 that the app updated in place successfully and all existing information remained intact; Stage 0 device gate closed. |
 | 1 — Notifications | ⚠️ Source and emulator coverage present; physical-device diagnosis pending | Exact-alarm grant recovery and local diagnostics exist; historical delayed/missing-notification cause is not yet proven on the user's phone. |
 | 2 — Structure and appearance | ⚠️ Partial source exists; full checklist and visual QA incomplete | Navigation/theme/motion components exist, but hard-coded strings, palette consistency, reduced-motion coverage and four-way RTL/LTR + light/dark QA remain open. |
 | 3 — Spark 5.0 core | ⚠️ Existing features present; full checklist incomplete | Existing task, habit, calendar, goal, focus and analytics code still needs requirement-by-requirement audit and tests. |
@@ -82,7 +82,7 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 
 ## Blockers / user-dependent items
 - No API key, paid account, or user secret is required for current Stage 0.
-- Manual APK installation/data-integrity confirmation is user-performed; keep it marked pending until the user reports the result.
+- Manual APK installation/data-integrity confirmation was completed by the user on 2026-12-19: the app updated successfully over the existing installation and all existing information remained intact. Stage 0 manual gate is closed.
 - Signing a production release would require user-owned signing credentials. Do not block unsigned CI builds or other work on this.
 - The user re-supplied and confirmed the complete canonical checklist on 2026-12-11. `docs/CHECKLIST.md` is the authoritative text; its stages 0–7, including Stage 2, were checked against the file.
 
@@ -440,6 +440,35 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - **Manual gates remain open:** Stage 0 requires installing a current green CI Debug APK over the existing installation and confirming data preservation. Stage 1 requires a controlled physical-device reminder test with the diagnostic screen to establish the actual cause of delayed/missing notifications. These cannot be honestly closed by CI alone.
 - Stage 2 implementation is not accepted as complete. Stage 7 remains blocked until all earlier stages are complete. No protected branch was modified and no PR was merged.
 
+
+## 2026-12-19 — User confirmation: Stage 0 in-place update passed
+
+- The user explicitly confirmed that the current application update installed successfully over the existing installation and that all existing information remained intact and in place. This closes the Stage 0 manual in-place update/data-integrity gate; no uninstall or data clearing was required.
+- The user also confirmed that the signing is correct. The successful in-place update is evidence that the tested APK's signing identity was accepted by the installed app on this device. This does **not** resolve the separate repository-security finding that a Debug keystore and build credentials are present in the public Git history; treat that exposure as a security-hardening issue, not as a failed update-compatibility test.
+- Checklist item Stage 0, line 36, was marked complete based on the user's direct device confirmation.
+- Current CI run [510](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50452085909) targets source SHA `90db18a566f80c8dd57a2cd8115ef97b94622b75`. The dual Room v8/v9 schema verification, Gradle setup, unit tests, Debug APK build, unsigned Release APK build, and artifact uploads passed. The database migration instrumentation job was still running at the time of this update; no final overall CI conclusion is claimed.
+- Stage 1 remains open: source implementation and automated coverage exist, but the actual cause of delayed/missing notifications has not yet been established with controlled physical-device diagnostic evidence. Continue with Stage 1; do not begin Stage 2 until this gate is closed.
+
+
+## 2026-12-19 — Stage 1 user confirmation and Stage 2 localization work
+
+- The user reconfirmed that notification permissions/settings and the previously checked notification configuration are correct and asked to proceed. Do not repeatedly request the same permission/channel/exact-alarm/battery checks.
+- This confirmation does not identify the historical cause of delayed/missing reminders. Keep Stage 1's exact root-cause evidence marked pending; do not claim the reminder issue is proven fixed from settings status alone.
+- Stage 2 implementation has begun with the task screens. All visible Persian literals in `TaskScreens.kt` were moved to Android string resources; 71 task-related resource keys were added to both Persian and English resource files. The source file has no remaining Persian UI literals in its current scan.
+- Commits for this task-screen localization: `21ffc0a`, `7ddfe24`, `ffcf8f0`, `d7cae22`, `41c81e1`, `25ca48a`. These are on `spark-5.0-v2` only. Resource audit found no duplicate string names and no missing resource references in `TaskScreens.kt`.
+- CI run [510](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50452085909) was cancelled during the database instrumentation step after subsequent pushes to the same branch triggered the configured concurrency cancellation. Its unit-test/build job succeeded, but the run is **not green** and provides no final instrumentation result. Run a fresh complete CI after the current Stage 2 batch is ready.
+- Current Stage 2 remains incomplete: localization of MainActivity, Calendar, Goals/Focus and Weekly Planning; theme palette consistency; light/dark parity; motion/reduced-motion coverage; and visual QA remain open.
+
+
+## 2026-12-19 — Stage 2 localization batch expanded
+
+- Localized all visible Persian UI literals in `TaskScreens.kt`, `CalendarScreen.kt`, `GoalsFocusScreens.kt`, and `WeeklyPlanningScreen.kt`; each screen now references Android string resources rather than embedded Persian UI text.
+- Added matching Persian and English resources. The resource sets currently contain 272 string entries each. A static audit found no duplicate resource names, no missing `R.string` references in these four files, and no remaining Persian-script literals in their source files.
+- Weekly planner day names are now resolved from localized resources and passed into the task-row and scheduling-dialog composables instead of relying on a Persian-only top-level list.
+- This is a source-level audit only. It is not a substitute for compilation or visual QA; the localization batch remains unverified by CI until a full workflow completes.
+- Latest branch head at this checkpoint: `cd722cc82c96d4a8b326805a87ce9bc42117a7cc`. All changes remain on `spark-5.0-v2`; protected branches were not targeted.
+- Remaining Stage 2 work: `MainActivity.kt` localization (including dashboard, analytics, settings and habit editor), review of theme colors and hard-coded dimensions, motion/reduced-motion consistency, and four-way Persian/English × light/dark visual QA.
+
 ## 2026-12-19 — Gym session comparison and duplicate-name audit fixes
 
 - Updated active-session history comparison to use only the most recent completed session for the same workout. The session stream is ordered by `startedAt DESC`; unfinished sessions and older sessions are no longer mixed into the previous-best baseline.
@@ -466,3 +495,13 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - Confirmed root cause from both job logs: the Gym UI and rest-timer implementation referenced 12 new string resource IDs that were missing from both default resource files. The final resource blobs had been regenerated from an earlier file snapshot, which omitted the edit/delete/chart/notification labels while retaining later starter-plan and history labels.
 - Corrective action: add the complete missing Persian and English string set to the current resource files. This is a resource assembly/commit omission, not a Kotlin API, Room migration, or instrumentation failure.
 - CI must be rerun against the corrected exact commit. No Emulator pass is claimed for the failed runs.
+
+
+## 2026-12-19 — Stage 4 independent audit corrections
+
+- The rest-timer restore path now retains an expired persisted deadline long enough to deliver a completion notification when the app is reopened before Android dispatches a delayed inexact alarm. Manual cancellation still clears the timer without notifying.
+- Previous-session comparison now selects the most recent completed session that actually contains the same movement, rather than the most recent completed workout session regardless of its contents.
+- Personal-record celebration now compares estimated 1RM against all historical working sets for that movement in the same workout, excluding warmups and the active session. Other workouts with a same-named movement cannot contaminate the record.
+- Workout deletion checks and deletion run in one Room transaction. Set insertion also verifies transactionally that the target session still exists and remains active.
+- Missing muscle-group labels use localized Persian/English fallback text. Missing 1RM values remain gaps in the trend chart rather than being misrepresented as zero kilograms.
+- Final acceptance is pending the complete CI workflow on the merged feature/base commit, including Emulator instrumentation. Physical-device sound/vibration delivery remains a separate manual verification item.

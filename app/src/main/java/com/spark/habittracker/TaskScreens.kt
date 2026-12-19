@@ -98,24 +98,24 @@ fun TaskListScreen(
         Modifier.fillMaxSize().padding(SparkDimensions.dp16),
         verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp12)
     ) {
-        Text("کارها", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.task_screen_title), style = MaterialTheme.typography.headlineSmall)
         OutlinedTextField(
             value = search,
             onValueChange = { search = it },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("جست‌وجوی عنوان، توضیح یا برچسب") },
+            label = { Text(stringResource(R.string.task_search_hint)) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
         )
         Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp6)) {
-            listOf("همه", "باز", "انجام‌شده", "عقب‌افتاده").forEachIndexed { index, label ->
+            listOf(stringResource(R.string.task_filter_all), stringResource(R.string.task_filter_open), stringResource(R.string.task_filter_completed), stringResource(R.string.task_filter_overdue)).forEachIndexed { index, label ->
                 FilterChip(
                     selected = filter == index,
                     onClick = { filter = index },
                     label = { Text(label) }
                 )
             }
-            FilterChip(selected = showArchived, onClick = { showArchived = !showArchived }, label = { Text(if (showArchived) "نمایش فعال‌ها" else "بایگانی") })
+            FilterChip(selected = showArchived, onClick = { showArchived = !showArchived }, label = { Text(if (showArchived) stringResource(R.string.task_show_active) else stringResource(R.string.task_archive)) })
         }
         if (visible.isEmpty()) {
             Column(
@@ -123,8 +123,8 @@ fun TaskListScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Image(painterResource(R.drawable.spark_empty_state), contentDescription = stringResource(R.string.empty_state_illustration_description), modifier = Modifier.size(SparkDimensions.dp116))
-                Text(if (sourceTasks.isEmpty()) if (showArchived) "کار بایگانی‌شده‌ای وجود ندارد." else "هنوز کاری ثبت نشده." else "موردی با این فیلتر پیدا نشد.")
-                Text("برای ثبت اولین کار از دکمه افزودن استفاده کن.")
+                Text(if (sourceTasks.isEmpty()) if (showArchived) stringResource(R.string.task_archive_empty) else stringResource(R.string.task_list_empty) else stringResource(R.string.task_filter_empty))
+                Text(stringResource(R.string.task_first_task_hint))
             }
         } else {
             LazyColumn(
@@ -178,7 +178,7 @@ private fun TaskCard(
         IconButton(onClick = onToggle) {
             Icon(
                 if (task.completed) Icons.Default.CheckCircle else Icons.Default.Circle,
-                contentDescription = if (task.completed) "بازگرداندن کار" else "تکمیل کار",
+                contentDescription = if (task.completed) stringResource(R.string.task_restore) else stringResource(R.string.task_complete),
                 tint = if (task.completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -191,40 +191,40 @@ private fun TaskCard(
             val details = listOfNotNull(
                 task.category,
                 taskPriorityLabel(task.priority),
-                task.dueDate?.let { "مهلت: $it" },
-                task.startAt?.let { "شروع: " + formatTaskTime(it) },
-                task.endAt?.let { "پایان: " + formatTaskTime(it) }
+                task.dueDate?.let { stringResource(R.string.task_due_prefix, it) },
+                task.startAt?.let { stringResource(R.string.task_start_prefix, formatTaskTime(it)) },
+                task.endAt?.let { stringResource(R.string.task_end_prefix, formatTaskTime(it)) }
             ).joinToString(" • ")
             Text(details, style = MaterialTheme.typography.bodySmall)
             if (task.description.isNotBlank()) {
                 Text(task.description, style = MaterialTheme.typography.bodySmall, maxLines = 2)
             }
-            if (overdue) Text("عقب‌افتاده", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+            if (overdue) Text(stringResource(R.string.task_filter_overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
             if (task.tags.isNotBlank()) Text(task.tags, style = MaterialTheme.typography.labelSmall)
         }
         Box {
             TextButton(onClick = { menuOpen = true }) { Text("•••") }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("ویرایش") },
+                    text = { Text(stringResource(R.string.task_edit)) },
                     leadingIcon = { Icon(Icons.Default.Edit, null) },
                     onClick = { menuOpen = false; onEdit() }
                 )
                 DropdownMenuItem(
-                    text = { Text("زیرکارها") },
+                    text = { Text(stringResource(R.string.task_subtasks)) },
                     onClick = { menuOpen = false; onManageSubtasks() }
                 )
                 DropdownMenuItem(
-                    text = { Text("کپی کار") },
+                    text = { Text(stringResource(R.string.task_duplicate)) },
                     onClick = { menuOpen = false; onDuplicate() }
                 )
                 DropdownMenuItem(
-                    text = { Text(if (task.archived) "بازیابی از بایگانی" else "بایگانی") },
+                    text = { Text(if (task.archived) stringResource(R.string.task_restore_archive) else stringResource(R.string.task_archive)) },
                     leadingIcon = { Icon(Icons.Default.Archive, null) },
                     onClick = { menuOpen = false; if (task.archived) onRestore() else onArchive() }
                 )
                 DropdownMenuItem(
-                    text = { Text("حذف دائمی") },
+                    text = { Text(stringResource(R.string.task_delete_permanently)) },
                     leadingIcon = { Icon(Icons.Default.Delete, null) },
                     onClick = { menuOpen = false; confirmDelete = true }
                 )
@@ -233,10 +233,10 @@ private fun TaskCard(
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("حذف دائمی کار؟") },
-        text = { Text("این عملیات قابل بازگشت نیست و زیرکارها و تاریخچهٔ وابسته نیز حذف می‌شوند.") },
-        confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("حذف") } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("انصراف") } }
+        title = { Text(stringResource(R.string.task_delete_title)) },
+        text = { Text(stringResource(R.string.task_delete_warning)) },
+        confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text(stringResource(R.string.action_delete)) } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } }
     )
 }
 
@@ -248,10 +248,10 @@ private fun TaskSubtasksDialog(taskId: Long, dao: ProductivityDao, onDismiss: ()
     var title by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("زیرکارهای این کار") },
+        title = { Text(stringResource(R.string.task_subtasks_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
-                OutlinedTextField(title, { title = it }, label = { Text("عنوان زیرکار") }, singleLine = true)
+                OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.task_subtask_title)) }, singleLine = true)
                 subtasks.forEach { item ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.material3.Checkbox(
@@ -259,7 +259,7 @@ private fun TaskSubtasksDialog(taskId: Long, dao: ProductivityDao, onDismiss: ()
                             onCheckedChange = { checked -> scope.launch { dao.setSubtaskCompleted(item.id, checked) } }
                         )
                         Text(item.title, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { scope.launch { dao.deleteSubtask(item.id) } }) { Text("حذف") }
+                        TextButton(onClick = { scope.launch { dao.deleteSubtask(item.id) } }) { Text(stringResource(R.string.action_delete)) }
                     }
                 }
             }
@@ -270,9 +270,9 @@ private fun TaskSubtasksDialog(taskId: Long, dao: ProductivityDao, onDismiss: ()
                     dao.saveSubtask(TaskSubtaskEntity(taskId = taskId, title = title.trim(), position = subtasks.size))
                     title = ""
                 }
-            }) { Text("افزودن") }
+            }) { Text(stringResource(R.string.action_add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("بستن") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } }
     )
 }
 
@@ -284,7 +284,7 @@ fun TaskEditorDialog(
 ) {
     var title by remember(initial) { mutableStateOf(initial?.title.orEmpty()) }
     var description by remember(initial) { mutableStateOf(initial?.description.orEmpty()) }
-    var category by remember(initial) { mutableStateOf(initial?.category ?: "عمومی") }
+    var category by remember(initial) { mutableStateOf(initial?.category ?: stringResource(R.string.task_category_default)) }
     var dueDate by remember(initial) { mutableStateOf(initial?.dueDate.orEmpty()) }
     var startAt by remember(initial) { mutableStateOf(initial?.startAt?.let { formatTaskTime(it) }.orEmpty()) }
     var endAt by remember(initial) { mutableStateOf(initial?.endAt?.let { formatTaskTime(it) }.orEmpty()) }
@@ -292,8 +292,8 @@ fun TaskEditorDialog(
     var recurrence by remember(initial) { mutableStateOf(initial?.recurrenceRule?.substringBefore(":")) }
     var reminderEnabled by remember(initial) { mutableStateOf(initial?.reminderAt != null) }
     val weekdays = listOf(
-        "MONDAY" to "دوشنبه", "TUESDAY" to "سه‌شنبه", "WEDNESDAY" to "چهارشنبه",
-        "THURSDAY" to "پنجشنبه", "FRIDAY" to "جمعه", "SATURDAY" to "شنبه", "SUNDAY" to "یکشنبه"
+        "MONDAY" to stringResource(R.string.weekday_monday), "TUESDAY" to stringResource(R.string.weekday_tuesday), "WEDNESDAY" to stringResource(R.string.weekday_wednesday),
+        "THURSDAY" to stringResource(R.string.weekday_thursday), "FRIDAY" to stringResource(R.string.weekday_friday), "SATURDAY" to stringResource(R.string.weekday_saturday), "SUNDAY" to stringResource(R.string.weekday_sunday)
     )
     var weeklyDays by remember(initial) {
         mutableStateOf(
@@ -308,41 +308,42 @@ fun TaskEditorDialog(
     var tags by remember(initial) { mutableStateOf(initial?.tags.orEmpty()) }
     var priority by remember(initial) { mutableIntStateOf(initial?.priority ?: 1) }
     var error by remember { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null || initial.id == 0L) "کار جدید" else "ویرایش کار") },
+        title = { Text(if (initial == null || initial.id == 0L) stringResource(R.string.task_new) else stringResource(R.string.task_edit_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
-                OutlinedTextField(title, { title = it; error = null }, label = { Text("عنوان") }, singleLine = true)
-                OutlinedTextField(description, { description = it }, label = { Text("توضیحات") }, minLines = 2)
-                OutlinedTextField(category, { category = it }, label = { Text("دسته‌بندی") }, singleLine = true)
-                OutlinedTextField(dueDate, { dueDate = it; error = null }, label = { Text("مهلت (YYYY-MM-DD، اختیاری)") }, singleLine = true)
-                OutlinedTextField(startAt, { startAt = it; error = null }, label = { Text("زمان شروع (yyyy-MM-ddTHH:mm، اختیاری)") }, singleLine = true)
-                OutlinedTextField(endAt, { endAt = it; error = null }, label = { Text("زمان پایان (yyyy-MM-ddTHH:mm، اختیاری)") }, singleLine = true)
-                Text("این کار تکرار می‌شود؟")
-                Text("برای خرید، تماس و کارهای یک‌باره گزینه «یک‌باره» را نگه دار.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(title, { title = it; error = null }, label = { Text(stringResource(R.string.field_title)) }, singleLine = true)
+                OutlinedTextField(description, { description = it }, label = { Text(stringResource(R.string.field_description)) }, minLines = 2)
+                OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.field_category)) }, singleLine = true)
+                OutlinedTextField(dueDate, { dueDate = it; error = null }, label = { Text(stringResource(R.string.task_due_format)) }, singleLine = true)
+                OutlinedTextField(startAt, { startAt = it; error = null }, label = { Text(stringResource(R.string.task_start_format)) }, singleLine = true)
+                OutlinedTextField(endAt, { endAt = it; error = null }, label = { Text(stringResource(R.string.task_end_format)) }, singleLine = true)
+                Text(stringResource(R.string.task_repeats_question))
+                Text(stringResource(R.string.task_one_time_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                     FilterChip(
                         selected = recurrence == null,
                         onClick = { recurrence = null },
-                        label = { Text("یک‌باره") }
+                        label = { Text(stringResource(R.string.task_one_time)) }
                     )
                     FilterChip(
                         selected = recurrence != null,
                         onClick = { if (recurrence == null) recurrence = "WEEKLY" },
-                        label = { Text("تکرارشونده") }
+                        label = { Text(stringResource(R.string.task_recurring)) }
                     )
                 }
                 if (recurrence != null) {
-                    Text("الگوی تکرار")
+                    Text(stringResource(R.string.task_recurrence_pattern))
                     Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)) {
-                        listOf("WEEKLY" to "روزهای هفته", "DAILY" to "هر روز", "WEEKDAYS" to "روزهای کاری", "MONTHLY" to "ماهانه").forEach { (rule, label) ->
+                        listOf("WEEKLY" to stringResource(R.string.task_weekdays), "DAILY" to stringResource(R.string.task_every_day), "WEEKDAYS" to stringResource(R.string.task_workdays), "MONTHLY" to stringResource(R.string.task_monthly)).forEach { (rule, label) ->
                             FilterChip(selected = recurrence == rule, onClick = { recurrence = rule }, label = { Text(label) })
                         }
                     }
                     if (recurrence == "WEEKLY") {
-                        Text("در چه روزهایی تکرار شود؟")
+                        Text(stringResource(R.string.task_choose_repeat_days))
                         weekdays.chunked(4).forEach { group ->
                             Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp4)) {
                                 group.forEach { (key, label) ->
@@ -358,21 +359,21 @@ fun TaskEditorDialog(
                 }
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Checkbox(checked = reminderEnabled, onCheckedChange = { reminderEnabled = it; if (!it) reminderAt = "" })
-                    Text("برای این کار یادآوری لازم دارم")
+                    Text(stringResource(R.string.task_reminder_toggle))
                 }
                 if (reminderEnabled) {
                     OutlinedTextField(
                         reminderAt,
                         { reminderAt = it; error = null },
-                        label = { Text("زمان یادآوری (yyyy-MM-ddTHH:mm)") },
-                        placeholder = { Text("خالی بماند = بدون ساعت یادآوری") },
+                        label = { Text(stringResource(R.string.task_reminder_time)) },
+                        placeholder = { Text(stringResource(R.string.task_reminder_empty_hint)) },
                         singleLine = true
                     )
                 }
-                OutlinedTextField(tags, { tags = it }, label = { Text("برچسب‌ها با ویرگول جدا شوند") }, singleLine = true)
-                Text("اولویت")
+                OutlinedTextField(tags, { tags = it }, label = { Text(stringResource(R.string.task_tags_hint)) }, singleLine = true)
+                Text(stringResource(R.string.task_priority))
                 Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)) {
-                    listOf("کم", "عادی", "زیاد", "فوری").forEachIndexed { index, label ->
+                    listOf(stringResource(R.string.priority_low), stringResource(R.string.priority_normal), stringResource(R.string.priority_high), stringResource(R.string.priority_urgent)).forEachIndexed { index, label ->
                         FilterChip(selected = priority == index, onClick = { priority = index }, label = { Text(label) })
                     }
                 }
@@ -382,7 +383,7 @@ fun TaskEditorDialog(
         confirmButton = {
             Button(onClick = {
                 if (title.isBlank()) {
-                    error = "عنوان کار نمی‌تواند خالی باشد."
+                    error = context.getString(R.string.task_title_required)
                 } else {
                     val normalizedDate = dueDate.trim().ifBlank { null }
                     try {
@@ -394,15 +395,15 @@ fun TaskEditorDialog(
                             normalizedReminder == null ||
                                 normalizedReminder > System.currentTimeMillis() ||
                                 normalizedReminder == initial?.reminderAt
-                        ) { "زمان یادآوری جدید باید در آینده باشد." }
+                        ) { context.getString(R.string.task_reminder_future) }
                         require(normalizedStart == null || normalizedEnd == null || normalizedEnd > normalizedStart) {
-                            "زمان پایان باید بعد از زمان شروع باشد."
+                            context.getString(R.string.task_end_after_start)
                         }
                         require(recurrence == null || normalizedDate != null) {
-                            "برای کار تکرارشونده باید تاریخ شروع تعیین شود."
+                            context.getString(R.string.task_recurring_start_required)
                         }
                         require(recurrence != "WEEKLY" || weeklyDays.isNotEmpty()) {
-                            "برای تکرار هفتگی حداقل یک روز انتخاب کن."
+                            context.getString(R.string.task_weekly_day_required)
                         }
                         onSave(
                             TaskEntity(
@@ -428,12 +429,12 @@ fun TaskEditorDialog(
                             )
                         )
                     } catch (_: Exception) {
-                        error = "تاریخ یا زمان نامعتبر است؛ قالب‌های نمایش‌داده‌شده را بررسی کن."
+                        error = context.getString(R.string.task_invalid_date_time)
                     }
                 }
-            }) { Text("ذخیره") }
+            }) { Text(stringResource(R.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
     )
 }
 

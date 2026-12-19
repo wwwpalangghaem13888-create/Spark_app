@@ -224,6 +224,31 @@ class GymSessionPersistenceTest {
     }
 
     @Test
+    fun completedSessionRejectsAdditionalSets() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, SparkDatabase::class.java).build()
+        try {
+            val dao = db.gymDao()
+            val workoutId = dao.insertWorkout(GymWorkoutEntity(name = "Finished", dayOfWeek = "FRIDAY"))
+            val workout = dao.getAllWorkouts().single { it.id == workoutId }
+            val sessionId = dao.getOrCreateActiveSession(workout)
+            val session = requireNotNull(dao.getActiveSession())
+            GymRepository(dao).finishSession(session)
+
+            var rejected = false
+            try {
+                GymRepository(dao).recordSet(sessionId, "Deadlift", 1, 80.0, 5, null, null)
+            } catch (_: IllegalArgumentException) {
+                rejected = true
+            }
+            assertEquals(true, rejected)
+            assertEquals(0, dao.getAllSets().size)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun recordSetRejectsInvalidSetNumberAndMetricsWithoutPersistingData() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, SparkDatabase::class.java).build()

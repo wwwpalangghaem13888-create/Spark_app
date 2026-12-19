@@ -455,7 +455,11 @@ private fun GymWorkoutCard(
                         Spacer(Modifier.size(SparkDimensions.dp8))
                         Column(Modifier.weight(1f)) {
                             Text(exercise.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                            Text(exercise.muscleGroup, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                            exercise.muscleGroup.ifBlank { stringResource(R.string.gym_general) },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         }
                         IconButton(onClick = { onEditExercise(exercise) }, modifier = Modifier.size(SparkDimensions.dp34)) {
                             Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.gym_edit_exercise), tint = MaterialTheme.colorScheme.primary)
@@ -518,23 +522,17 @@ private fun GymActiveSession(
                 restUntilEpochMillis = 0L
                 now = System.currentTimeMillis()
             }
+        } else if (shouldDeliverExpiredGymRestTimer(restUntilEpochMillis, System.currentTimeMillis())) {
+            GymRestTimerScheduler.deliver(context, session.id)
+            restUntilEpochMillis = 0L
+            now = System.currentTimeMillis()
         } else {
             GymRestTimerScheduler.cancel(context, session.id)
-            if (restUntilEpochMillis > 0L) {
-                restUntilEpochMillis = 0L
-                now = System.currentTimeMillis()
-            }
         }
     }
     val remainingRest = remainingGymRestSeconds(restUntilEpochMillis, now)
     val elapsed = ((now - session.startedAt) / 1000).coerceAtLeast(0)
     val volume = sets.sumOf(::gymSetVolume)
-    val previousSessionId = remember(session.id, session.workoutId, allSessions) {
-        allSessions.firstOrNull {
-            it.id != session.id && it.endedAt != null &&
-                session.workoutId != null && it.workoutId == session.workoutId
-        }?.id
-    }
     val duplicateNames = remember(exercises) {
         exercises.groupingBy { it.name.trim().lowercase(Locale.ROOT) }.eachCount().filterValues { it > 1 }.keys
     }
@@ -619,9 +617,12 @@ private fun GymActiveSession(
                         exercise = exercise, sessionId = session.id,
                         currentSets = sets.filter { it.exerciseName.equals(exercise.name, ignoreCase = true) },
                         trendPoints = exerciseTrends[exercise.id].orEmpty(),
-                        previousSets = if (ambiguous) emptyList() else allSets.filter {
-                            it.sessionId == previousSessionId && it.exerciseName.equals(exercise.name, ignoreCase = true)
-                        },
+                        previousSets = if (ambiguous) emptyList() else previousCompletedExerciseSets(
+                            exercise.name, session.workoutId, session.id, allSessions, allSets
+                        ),
+                        historicalBestOneRepMax = if (ambiguous) null else bestHistoricalExerciseOneRepMax(
+                            exercise.name, session.workoutId, session.id, allSessions, allSets
+                        ),
                         historyIsAmbiguous = ambiguous,
                         onAddSet = { weight, reps, rpe, rir ->
                             repository.recordSet(session.id, exercise.name,
@@ -642,6 +643,7 @@ private fun GymExerciseLogger(
     exercise: GymExerciseEntity, sessionId: Long,
     currentSets: List<GymSetEntity>, previousSets: List<GymSetEntity>,
     trendPoints: List<GymExerciseTrendPoint>,
+    historicalBestOneRepMax: Double?,
     historyIsAmbiguous: Boolean,
     onAddSet: suspend (Double, Int, Double?, Int?) -> Unit
 ) {
@@ -665,8 +667,11 @@ private fun GymExerciseLogger(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(exercise.name, fontWeight = FontWeight.Bold)
-                    Text(exercise.muscleGroup, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        exercise.muscleGroup.ifBlank { stringResource(R.string.gym_general) },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
                     Text(stringResource(R.string.gym_set_count, currentSets.size),
@@ -743,8 +748,9 @@ private fun GymExerciseLogger(
                         (rpe.isBlank() || rp?.let { it.isFinite() && it in 1.0..10.0 } == true) &&
                         (rir.isBlank() || ri?.let { it in 0..10 } == true)
                     if (!saving && valid) {
-                        val previousEstimate = (previousSets + currentSets).filterNot { it.isWarmup }
-                            .mapNotNull { estimateGymOneRepMax(it.weightKg, it.reps) }.maxOrNull()
+                        val previousEstimate = (listOfNotNull(historicalBestOneRepMax) +
+                            currentSets.filterNot { it.isWarmup }.mapNotNull { estimateGymOneRepMax(it.weightKg, it.reps) })
+                            .maxOrNull()
                         saving = true
                         scope.launch {
                             try {
@@ -809,16 +815,18 @@ private fun GymExerciseTrendCard(points: List<GymExerciseTrendPoint>) {
             )
             GymMetricTrend(
                 title = stringResource(R.string.gym_estimated_1rm),
-                values = points.map { it.estimatedOneRepMaxKg ?: 0.0 }
+                values = points.map { it.estimatedOneRepMaxKg }
             )
         }
     }
 }
 
 @Composable
-private fun GymMetricTrend(title: String, values: List<Double>) {
-    val latest = values.lastOrNull() ?: 0.0
-    val maximum = (values.maxOrNull() ?: 0.0).coerceAtLeast(0.001)
+private fun GymMetricTrend(title: String, values: List<Double?>) {
+    val validValues = values.filterNotNull()
+    val latest = validValues.lastOrNull() ?: return
+    val maximum = (validValues.maxOrNull() ?: 0.0).coerceAtLeast(0.001)
+    val latestIndex = values.indexOfLast { it != null }
     val primary = MaterialTheme.colorScheme.primary
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp2)) {
@@ -830,13 +838,15 @@ private fun GymMetricTrend(title: String, values: List<Double>) {
             val gap = SparkDimensions.dp5.toPx()
             val barWidth = ((size.width - gap * (values.size - 1).coerceAtLeast(0)) / values.size).coerceAtLeast(1f)
             values.forEachIndexed { index, value ->
-                val height = (value / maximum).toFloat().coerceIn(0f, 1f) * size.height
-                drawRoundRect(
-                    color = primary.copy(alpha = if (index == values.lastIndex) 1f else 0.48f),
-                    topLeft = Offset(index * (barWidth + gap), size.height - height),
-                    size = androidx.compose.ui.geometry.Size(barWidth, height.coerceAtLeast(SparkDimensions.dp3.toPx())),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(SparkDimensions.dp4.toPx())
-                )
+                if (value != null) {
+                    val height = (value / maximum).toFloat().coerceIn(0f, 1f) * size.height
+                    drawRoundRect(
+                        color = primary.copy(alpha = if (index == latestIndex) 1f else 0.48f),
+                        topLeft = Offset(index * (barWidth + gap), size.height - height),
+                        size = androidx.compose.ui.geometry.Size(barWidth, height.coerceAtLeast(SparkDimensions.dp3.toPx())),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(SparkDimensions.dp4.toPx())
+                    )
+                }
             }
         }
     }

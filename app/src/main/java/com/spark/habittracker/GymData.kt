@@ -110,6 +110,14 @@ interface GymDao {
     @Query("SELECT COUNT(*) FROM gym_sessions WHERE workoutId = :workoutId")
     suspend fun countSessionsForWorkout(workoutId: Long): Int
 
+    @Transaction
+    suspend fun deleteWorkoutIfNoSessions(workout: GymWorkoutEntity) {
+        require(countSessionsForWorkout(workout.id) == 0) {
+            "A workout with session history cannot be deleted."
+        }
+        deleteWorkout(workout)
+    }
+
     @Delete
     suspend fun deleteWorkout(workout: GymWorkoutEntity)
 
@@ -196,8 +204,18 @@ interface GymDao {
     @Query("SELECT * FROM gym_sets ORDER BY createdAt DESC")
     suspend fun getAllSets(): List<GymSetEntity>
 
+    @Query("SELECT * FROM gym_sessions WHERE id = :sessionId LIMIT 1")
+    suspend fun getSession(sessionId: Long): GymSessionEntity?
+
     @Insert
     suspend fun insertSet(set: GymSetEntity): Long
+
+    @Transaction
+    suspend fun insertSetIfSessionActive(set: GymSetEntity): Long {
+        val session = requireNotNull(getSession(set.sessionId)) { "Workout session no longer exists." }
+        require(session.endedAt == null) { "Cannot add sets to a completed workout session." }
+        return insertSet(set)
+    }
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun restoreWorkouts(items: List<GymWorkoutEntity>)
@@ -245,10 +263,7 @@ class GymRepository internal constructor(private val dao: GymDao) {
     }
 
     suspend fun deleteWorkout(workout: GymWorkoutEntity) {
-        require(dao.countSessionsForWorkout(workout.id) == 0) {
-            "A workout with session history cannot be deleted. Edit its name or keep it to preserve history."
-        }
-        dao.deleteWorkout(workout)
+        dao.deleteWorkoutIfNoSessions(workout)
     }
 
     suspend fun addExercise(workoutId: Long, name: String, muscleGroup: String): Long {
@@ -258,7 +273,7 @@ class GymRepository internal constructor(private val dao: GymDao) {
             GymExerciseEntity(
                 workoutId = workoutId,
                 name = name.trim(),
-                muscleGroup = muscleGroup.trim().ifBlank { "عمومی" },
+                muscleGroup = muscleGroup.trim(),
                 position = position
             )
         )
@@ -290,7 +305,7 @@ class GymRepository internal constructor(private val dao: GymDao) {
         require(reps in 1..100)
         require(rpe == null || (rpe.isFinite() && rpe in 1.0..10.0))
         require(rir == null || rir in 0..10)
-        return dao.insertSet(
+        return dao.insertSetIfSessionActive(
             GymSetEntity(
                 sessionId = sessionId,
                 exerciseName = exerciseName.trim(),
@@ -329,6 +344,51 @@ fun estimateGymOneRepMax(weightKg: Double, reps: Int): Double? =
 
 fun shouldRestoreGymRestTimer(deadlineEpochMillis: Long, nowEpochMillis: Long): Boolean =
     deadlineEpochMillis > nowEpochMillis
+
+fun shouldDeliverExpiredGymRestTimer(deadlineEpochMillis: Long, nowEpochMillis: Long): Boolean =
+    deadlineEpochMillis > 0L && deadlineEpochMillis <= nowEpochMillis
+
+fun previousCompletedExerciseSets(
+    exerciseName: String,
+    workoutId: Long?,
+    currentSessionId: Long,
+    sessions: List<GymSessionEntity>,
+    sets: List<GymSetEntity>
+): List<GymSetEntity> {
+    if (exerciseName.isBlank() || workoutId == null || workoutId <= 0L || currentSessionId <= 0L) return emptyList()
+    val normalizedName = exerciseName.trim()
+    val previousSessionId = sessions.asSequence()
+        .filter { it.id != currentSessionId && it.endedAt != null && it.workoutId == workoutId }
+        .sortedByDescending { it.startedAt }
+        .firstOrNull { session ->
+            sets.any { it.sessionId == session.id && it.exerciseName.equals(normalizedName, ignoreCase = true) }
+        }?.id ?: return emptyList()
+    return sets.filter {
+        it.sessionId == previousSessionId && it.exerciseName.equals(normalizedName, ignoreCase = true)
+    }
+}
+
+fun bestHistoricalExerciseOneRepMax(
+    exerciseName: String,
+    workoutId: Long?,
+    currentSessionId: Long,
+    sessions: List<GymSessionEntity>,
+    sets: List<GymSetEntity>
+): Double? {
+    if (exerciseName.isBlank() || workoutId == null || workoutId <= 0L || currentSessionId <= 0L) return null
+    val historicalSessionIds = sessions.asSequence()
+        .filter { it.id != currentSessionId && it.endedAt != null && it.workoutId == workoutId }
+        .map { it.id }
+        .toSet()
+    return sets.asSequence()
+        .filter {
+            it.sessionId in historicalSessionIds &&
+                it.exerciseName.equals(exerciseName.trim(), ignoreCase = true) &&
+                !it.isWarmup
+        }
+        .mapNotNull { estimateGymOneRepMax(it.weightKg, it.reps) }
+        .maxOrNull()
+}
 
 data class GymExerciseTrendPoint(
     val sessionId: Long,

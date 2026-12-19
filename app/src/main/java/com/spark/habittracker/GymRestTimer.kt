@@ -25,8 +25,7 @@ internal object GymRestTimerScheduler {
     fun restoredDeadline(context: Context, sessionId: Long): Long {
         val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
         if (preferences.getLong("session_id", -1L) != sessionId) return 0L
-        return preferences.getLong("deadline", 0L)
-            .takeIf { shouldRestoreGymRestTimer(it, System.currentTimeMillis()) } ?: 0L
+        return preferences.getLong("deadline", 0L).takeIf { it > 0L } ?: 0L
     }
 
     fun schedule(context: Context, sessionId: Long, deadline: Long) {
