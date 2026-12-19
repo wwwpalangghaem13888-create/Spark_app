@@ -468,3 +468,13 @@ Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-pl
 - This is a source-level audit only. It is not a substitute for compilation or visual QA; the localization batch remains unverified by CI until a full workflow completes.
 - Latest branch head at this checkpoint: `cd722cc82c96d4a8b326805a87ce9bc42117a7cc`. All changes remain on `spark-5.0-v2`; protected branches were not targeted.
 - Remaining Stage 2 work: `MainActivity.kt` localization (including dashboard, analytics, settings and habit editor), review of theme colors and hard-coded dimensions, motion/reduced-motion consistency, and four-way Persian/English × light/dark visual QA.
+
+
+## 2026-12-19 — Localization coverage and motion fixes
+
+- Localized BackupScreen status messages, export/import/CSV labels, widget title/empty state, SparkError user messages, and task priority labels using the shared Persian/English resources.
+- Replaced the task-priority UI helper with a resource-ID mapping while retaining and strengthening its unit test to cover all supported priority bounds.
+- Escaped the four English contractions in the new MainActivity resources using Android string-resource escaping. CI 537 failed at AAPT resource compilation with invalid escape parsing in main_progress_today, main_tasks_today, main_today_list, and main_challenge_today; the fix is applied to the full English resource file, not just those four entries.
+- Fixed a Compose-context issue found during source review: the default task category is resolved through the Activity context in the save callback, not by calling stringResource from a non-composable lambda.
+- Reduced navigation height to 64dp and made task, goal, gym, dashboard metric, habit-card, and celebration animations respect LocalSparkMotionEnabled.
+- Static code review continues; Stage 2 remains open pending successful full CI and visual QA in Persian/English and light/dark modes.

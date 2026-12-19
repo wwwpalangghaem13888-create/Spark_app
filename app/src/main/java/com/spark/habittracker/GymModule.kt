@@ -206,8 +206,9 @@ private fun GymSummaryMetric(label: String, value: String, modifier: Modifier = 
 
 @Composable
 private fun GymWorkoutCard(workout: GymWorkoutEntity, repository: GymRepository, onAddExercise: () -> Unit, onStart: () -> Unit) {
+    val motionEnabled = LocalSparkMotionEnabled.current
     val exercises by repository.observeExercises(workout.id).collectAsState(initial = emptyList())
-    Card(modifier = Modifier.fillMaxWidth().animateContentSize(tween(SparkMotion.standardMillis)), shape = SparkCorners.hero,
+    Card(modifier = Modifier.fillMaxWidth().animateContentSize(tween(if (motionEnabled) SparkMotion.standardMillis else 0)), shape = SparkCorners.hero,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp11)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -342,6 +343,7 @@ private fun GymExerciseLogger(
     previousSets: List<GymSetEntity>,
     onAddSet: suspend (Double, Int, Double?, Int?) -> Unit
 ) {
+    val motionEnabled = LocalSparkMotionEnabled.current
     val scope = rememberCoroutineScope()
     var weight by remember(exercise.id, sessionId) { mutableStateOf("") }
     var reps by remember(exercise.id, sessionId) { mutableStateOf("") }

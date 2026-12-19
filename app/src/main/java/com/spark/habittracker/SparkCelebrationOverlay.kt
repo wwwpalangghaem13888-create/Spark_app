@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.spark.habittracker.ui.theme.LocalSparkPalette
+import com.spark.habittracker.ui.theme.LocalSparkMotionEnabled
 import com.spark.habittracker.ui.theme.SparkCorners
 import com.spark.habittracker.ui.theme.SparkDimensions
 import com.spark.habittracker.ui.theme.SparkMotion
@@ -44,10 +45,11 @@ import kotlin.math.sin
 fun SparkCelebrationOverlay(heading: String, title: String, onDismiss: () -> Unit) {
     val progress = remember { Animatable(0f) }
     val palette = LocalSparkPalette.current
+    val motionEnabled = LocalSparkMotionEnabled.current
     val colors = listOf(palette.accent, palette.secondary, palette.success, palette.accentLight)
     LaunchedEffect(heading, title) {
         progress.snapTo(0f)
-        progress.animateTo(1f, animationSpec = tween(SparkMotion.celebrationMillis, easing = FastOutSlowInEasing))
+        if (motionEnabled) progress.animateTo(1f, animationSpec = tween(SparkMotion.celebrationMillis, easing = FastOutSlowInEasing)) else progress.snapTo(1f)
         delay(700)
         onDismiss()
     }

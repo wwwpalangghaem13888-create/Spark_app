@@ -31,10 +31,10 @@ internal inline fun <T> sparkResult(block: () -> T): SparkResult<T> = try {
     SparkResult.Failure(error.toSparkError(), error)
 }
 
-fun SparkError.userMessage(): String = when (this) {
-    SparkError.Validation -> "اطلاعات واردشده معتبر نیست."
-    SparkError.NotFound -> "مورد درخواستی پیدا نشد."
-    SparkError.Storage -> "ذخیره‌سازی اطلاعات با مشکل مواجه شد."
-    SparkError.Permission -> "مجوز لازم در دسترس نیست."
-    SparkError.Unexpected -> "خطای غیرمنتظره‌ای رخ داد."
+fun SparkError.userMessage(context: android.content.Context): String = when (this) {
+    SparkError.Validation -> context.getString(R.string.spark_error_validation)
+    SparkError.NotFound -> context.getString(R.string.spark_error_not_found)
+    SparkError.Storage -> context.getString(R.string.spark_error_storage)
+    SparkError.Permission -> context.getString(R.string.spark_error_permission)
+    SparkError.Unexpected -> context.getString(R.string.spark_error_unexpected)
 }

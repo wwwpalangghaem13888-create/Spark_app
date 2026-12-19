@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 fun BackupScreen(db: SparkDatabase, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf("پشتیبان شامل عادت‌ها، سوابق، وظایف، زیرکارها، اهداف، جلسات تمرکز و یادآورهاست.") }
+    var status by remember { mutableStateOf(context.getString(R.string.backup_intro_status)) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -38,9 +38,9 @@ fun BackupScreen(db: SparkDatabase, modifier: Modifier = Modifier) {
         if (uri != null) scope.launch {
             status = try {
                 SparkBackupManager.export(context, db, uri)
-                "پشتیبان با موفقیت ذخیره شد."
+                context.getString(R.string.backup_export_success)
             } catch (error: Exception) {
-                "ذخیره پشتیبان ناموفق بود: " + (error.message ?: "خطای ناشناخته")
+                context.getString(R.string.backup_export_failed, error.message ?: context.getString(R.string.backup_unknown_error))
             }
         }
     }
@@ -53,9 +53,9 @@ fun BackupScreen(db: SparkDatabase, modifier: Modifier = Modifier) {
                 val csv = exportTasksCsv(db.taskDao().getAllTasks())
                 val output = context.contentResolver.openOutputStream(uri) ?: error("Cannot open CSV destination.")
                 output.bufferedWriter(Charsets.UTF_8).use { it.write(csv) }
-                "خروجی CSV وظایف ذخیره شد."
+                context.getString(R.string.backup_csv_export_success)
             } catch (error: Exception) {
-                "خروجی CSV ناموفق بود: " + (error.message ?: "خطای ناشناخته")
+                context.getString(R.string.backup_csv_export_failed, error.message ?: context.getString(R.string.backup_unknown_error))
             }
         }
     }
@@ -70,39 +70,39 @@ fun BackupScreen(db: SparkDatabase, modifier: Modifier = Modifier) {
                     .forEach { ReminderScheduler.schedule(context, it) }
                 context.requestReminderAccessIfPossible()
                 SparkWidgetProvider.refreshAll(context)
-                "بازیابی انجام شد. $count رکورد وارد یا به‌روزرسانی شد."
+                context.getString(R.string.backup_import_success, count)
             } catch (error: Exception) {
-                "فایل بازیابی نشد؛ داده‌های فعلی تغییر نکردند. " + (error.message ?: "فایل نامعتبر")
+                context.getString(R.string.backup_import_failed, error.message ?: context.getString(R.string.backup_invalid_file))
             }
         }
     }
 
     Column(modifier = modifier.fillMaxSize().padding(SparkDimensions.dp18), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
-        Text("پشتیبان‌گیری و بازیابی", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.backup_screen_title), style = MaterialTheme.typography.headlineSmall)
         Card {
             Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
-                Text("پشتیبان محلی JSON", style = MaterialTheme.typography.titleMedium)
-                Text("فایل را در فضای دلخواه ذخیره کن. Spark برای استفادهٔ اصلی به حساب کاربری یا اینترنت نیاز ندارد.")
+                Text(stringResource(R.string.backup_local_json_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.backup_local_json_description))
                 Button(onClick = { exportLauncher.launch("spark-backup.json") }, modifier = Modifier.fillMaxWidth()) {
-                    Text("ساخت پشتیبان")
+                    Text(stringResource(R.string.backup_create_button))
                 }
             }
         }
         Card {
             Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
-                Text("خروجی CSV", style = MaterialTheme.typography.titleMedium)
-                Text("خروجی جدولی وظایف برای استفاده در صفحه‌گسترده‌ها.")
+                Text(stringResource(R.string.backup_csv_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.backup_csv_description))
                 Button(onClick = { csvLauncher.launch("spark-tasks.csv") }, modifier = Modifier.fillMaxWidth()) {
-                    Text("ذخیره CSV وظایف")
+                    Text(stringResource(R.string.backup_csv_button))
                 }
             }
         }
         Card {
             Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
-                Text("بازیابی پشتیبان", style = MaterialTheme.typography.titleMedium)
-                Text("بازیابی به‌صورت ادغام انجام می‌شود؛ رکوردهای فعلی پاک نمی‌شوند. نسخه و ارتباط شناسه‌ها پیش از اعمال بررسی می‌شود.")
+                Text(stringResource(R.string.backup_restore_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.backup_restore_description))
                 Button(onClick = { importLauncher.launch(arrayOf("application/json", "text/*")) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("انتخاب فایل پشتیبان")
+                    Text(stringResource(R.string.backup_select_file_button))
                 }
             }
         }

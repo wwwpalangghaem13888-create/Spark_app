@@ -166,11 +166,11 @@ internal fun taskReminderTriggerAt(task: TaskEntity, nowMillis: Long): Long? =
 internal fun taskIsOverdue(task: TaskEntity, today: LocalDate): Boolean =
     !task.archived && !task.completed && task.dueDate?.let { runCatching { LocalDate.parse(it).isBefore(today) }.getOrDefault(false) } == true
 
-internal fun taskPriorityLabel(priority: Int): String = when (priority.coerceIn(0, 3)) {
-    0 -> "کم"
-    2 -> "زیاد"
-    3 -> "فوری"
-    else -> "معمولی"
+internal fun taskPriorityStringRes(priority: Int): Int = when (priority.coerceIn(0, 3)) {
+    0 -> R.string.priority_low
+    2 -> R.string.priority_high
+    3 -> R.string.priority_urgent
+    else -> R.string.priority_normal
 }
 
 

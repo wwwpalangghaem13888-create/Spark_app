@@ -217,7 +217,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
     val tasks = (taskState as? SparkLoadState.Data)?.value.orEmpty()
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
-        viewModel.errors.collect { error -> snackbarHostState.showSnackbar(error.userMessage()) }
+        viewModel.errors.collect { error -> snackbarHostState.showSnackbar(error.userMessage(context)) }
     }
     val archivedTasks by db.taskDao().observeArchivedTasks().collectAsState(initial = emptyList())
     val focusSessions by productivityRepository.observeFocusSessions().collectAsState(initial = emptyList())
@@ -475,7 +475,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
         scope.launch {
             val habit = HabitEntity(
                 id = editing?.id ?: 0, title = title.trim(), note = note.trim(),
-                category = category.trim().ifBlank { stringResource(R.string.task_category_default) },
+                category = category.trim().ifBlank { context.getString(R.string.task_category_default) },
                 createdAt = editing?.createdAt ?: System.currentTimeMillis(),
                 scheduledDays = scheduledDays,
                 reminderTime = reminderTime,
@@ -625,7 +625,7 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
             ).fillMaxWidth().clip(SparkCorners.compact).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = if (task.completed) Cyan else Muted)
                 Text(task.title, color = White, modifier = Modifier.weight(1f).padding(start = SparkDimensions.dp10))
-                Text(if (task.completed) stringResource(R.string.main_done) else taskPriorityLabel(task.priority), color = Muted, fontSize = SparkDimensions.sp10)
+                Text(if (task.completed) stringResource(R.string.main_done) else stringResource(taskPriorityStringRes(task.priority)), color = Muted, fontSize = SparkDimensions.sp10)
             }
         }
         item { Text(stringResource(R.string.main_today_list), color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
@@ -649,7 +649,7 @@ private fun Metric(label: String, value: String, modifier: Modifier) {
         transitionSpec = { if (motionEnabled) fadeIn(tween(SparkMotion.fastMillis)) togetherWith fadeOut(tween(SparkMotion.fastMillis)) else fadeIn(tween(0)) togetherWith fadeOut(tween(0)) },
         label = "metric-value"
     ) { animatedValue ->
-    Column(modifier.shadow(SparkElevation.card, SparkCorners.medium).clip(SparkCorners.medium).background(Panel).animateContentSize(tween(SparkMotion.standardMillis)).padding(SparkDimensions.dp13), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.shadow(SparkElevation.card, SparkCorners.medium).clip(SparkCorners.medium).background(Panel).animateContentSize(tween(if (motionEnabled) SparkMotion.standardMillis else 0)).padding(SparkDimensions.dp13), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(animatedValue, color = Cyan, fontSize = SparkDimensions.sp21, fontWeight = FontWeight.Bold)
         Text(label, color = Muted, fontSize = SparkDimensions.sp11)
     }
@@ -692,7 +692,7 @@ private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, reducedMo
         animationSpec = tween(if (reducedMotion) 0 else 180, easing = FastOutSlowInEasing),
         label = "habit-check-bounce"
     )
-    Row(Modifier.fillMaxWidth().animateContentSize(tween(SparkMotion.standardMillis)).clip(SparkCorners.medium).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().animateContentSize(tween(if (reducedMotion || !LocalSparkMotionEnabled.current) 0 else SparkMotion.standardMillis)).clip(SparkCorners.medium).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(SparkDimensions.dp28).scale(checkScale).clip(CircleShape).background(if (completed) Violet else Color.Transparent).clickable { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); toggle() }, contentAlignment = Alignment.Center) {
             if (completed) Icon(Icons.Default.Check, null, tint = Ink) else Canvas(Modifier.fillMaxSize()) { drawCircle(palette.muted, style = Stroke(SparkDimensions.dp1_5.toPx())) }
         }

@@ -170,9 +170,10 @@ private fun TaskCard(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val motionEnabled = LocalSparkMotionEnabled.current
     val overdue = taskIsOverdue(task, LocalDate.now())
     Row(
-        Modifier.fillMaxWidth().animateContentSize(tween(SparkMotion.standardMillis)).padding(SparkDimensions.dp2),
+        Modifier.fillMaxWidth().animateContentSize(tween(if (motionEnabled) SparkMotion.standardMillis else 0)).padding(SparkDimensions.dp2),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onToggle) {
@@ -190,7 +191,7 @@ private fun TaskCard(
             )
             val details = listOfNotNull(
                 task.category,
-                taskPriorityLabel(task.priority),
+                stringResource(taskPriorityStringRes(task.priority)),
                 task.dueDate?.let { stringResource(R.string.task_due_prefix, it) },
                 task.startAt?.let { stringResource(R.string.task_start_prefix, formatTaskTime(it)) },
                 task.endAt?.let { stringResource(R.string.task_end_prefix, formatTaskTime(it)) }
