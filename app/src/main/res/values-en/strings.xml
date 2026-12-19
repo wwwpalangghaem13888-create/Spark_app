@@ -236,7 +236,6 @@
     <string name="focus_resume">Resume</string>
     <string name="focus_end_session">End session</string>
     <string name="focus_session_finished">Session time is up.</string>
-    <string name="weekly_no_estimate">No estimate</string>
     <string name="weekday_sat_full">Saturday</string>
     <string name="weekday_sun_full">Sunday</string>
     <string name="weekday_mon_full">Monday</string>
