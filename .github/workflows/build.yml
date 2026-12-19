@@ -29,6 +29,27 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Verify committed historical Room v8 schema
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          schema = Path("app/schemas/com.spark.habittracker.SparkDatabase/8.json")
+          if not schema.is_file():
+              raise SystemExit(f"Missing committed historical Room schema: {schema}")
+          data = json.loads(schema.read_text(encoding="utf-8"))
+          database = data.get("database", {})
+          if database.get("version") != 8:
+              raise SystemExit(f"Expected Room schema version 8, got {database.get('version')!r}")
+          if not database.get("identityHash"):
+              raise SystemExit("Room v8 schema is missing its identity hash.")
+          print(f"Verified committed Room v8 schema: {schema}")
+          print(f"Identity hash: {database['identityHash']}")
+          print(f"Entity count: {len(database.get('entities', []))}")
+          PY
+
       - name: Validate Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v6.4.1
 
