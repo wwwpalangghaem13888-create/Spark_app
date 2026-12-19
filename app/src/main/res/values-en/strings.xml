@@ -411,4 +411,5 @@
     <string name="spark_error_storage">There was a problem saving your data.</string>
     <string name="spark_error_permission">The required permission is unavailable.</string>
     <string name="spark_error_unexpected">An unexpected error occurred.</string>
+    <string name="task_copy_suffix"> (copy)</string>
 </resources>

@@ -96,11 +96,11 @@ class TaskRepository(private val dao: TaskDao) {
     fun observeActiveTasks(): Flow<List<TaskEntity>> = dao.observeActiveTasks()
     suspend fun findById(taskId: Long): TaskEntity? = dao.findById(taskId)
 
-    suspend fun save(task: TaskEntity): Long {
+    suspend fun save(task: TaskEntity, defaultCategory: String = "عمومی"): Long {
         val normalized = task.copy(
             title = task.title.trim(),
             description = task.description.trim(),
-            category = task.category.trim().ifBlank { "عمومی" },
+            category = task.category.trim().ifBlank { defaultCategory },
             tags = task.tags.split(",").map { it.trim() }.filter { it.isNotBlank() }
                 .distinct().joinToString(","),
             priority = task.priority.coerceIn(0, 3),
@@ -141,10 +141,10 @@ class TaskRepository(private val dao: TaskDao) {
         dao.deletePermanently(taskId)
     }
 
-    suspend fun duplicate(task: TaskEntity): Long {
+    suspend fun duplicate(task: TaskEntity, copySuffix: String = " (کپی)"): Long {
         return dao.insert(task.copy(
             id = 0,
-            title = task.title + " (کپی)",
+            title = task.title + copySuffix,
             completed = false,
             completedAt = null,
             reminderAt = null,

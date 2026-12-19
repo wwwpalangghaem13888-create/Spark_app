@@ -31,10 +31,10 @@ internal inline fun <T> sparkResult(block: () -> T): SparkResult<T> = try {
     SparkResult.Failure(error.toSparkError(), error)
 }
 
-fun SparkError.userMessage(context: android.content.Context): String = when (this) {
-    SparkError.Validation -> context.getString(R.string.spark_error_validation)
-    SparkError.NotFound -> context.getString(R.string.spark_error_not_found)
-    SparkError.Storage -> context.getString(R.string.spark_error_storage)
-    SparkError.Permission -> context.getString(R.string.spark_error_permission)
-    SparkError.Unexpected -> context.getString(R.string.spark_error_unexpected)
+internal fun SparkError.messageResourceId(): Int = when (this) {
+    SparkError.Validation -> R.string.spark_error_validation
+    SparkError.NotFound -> R.string.spark_error_not_found
+    SparkError.Storage -> R.string.spark_error_storage
+    SparkError.Permission -> R.string.spark_error_permission
+    SparkError.Unexpected -> R.string.spark_error_unexpected
 }

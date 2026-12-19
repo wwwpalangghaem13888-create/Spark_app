@@ -22,8 +22,10 @@ class SparkArchitectureTest {
 
     @Test
     fun errorsExposeStablePersianMessages() {
-        assertEquals("اطلاعات واردشده معتبر نیست.", SparkError.Validation.userMessage())
-        assertEquals("ذخیره‌سازی اطلاعات با مشکل مواجه شد.", SparkError.Storage.userMessage())
-        assertEquals("مجوز لازم در دسترس نیست.", SparkError.Permission.userMessage())
+        assertEquals(R.string.spark_error_validation, SparkError.Validation.messageResourceId())
+        assertEquals(R.string.spark_error_not_found, SparkError.NotFound.messageResourceId())
+        assertEquals(R.string.spark_error_storage, SparkError.Storage.messageResourceId())
+        assertEquals(R.string.spark_error_permission, SparkError.Permission.messageResourceId())
+        assertEquals(R.string.spark_error_unexpected, SparkError.Unexpected.messageResourceId())
     }
 }

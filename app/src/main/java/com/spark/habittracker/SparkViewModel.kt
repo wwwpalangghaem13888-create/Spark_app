@@ -42,9 +42,9 @@ class SparkViewModel(
         }
     }
 
-    suspend fun saveTask(task: TaskEntity): Long? {
+    suspend fun saveTask(task: TaskEntity, defaultCategory: String = "عمومی"): Long? {
         return try {
-            tasksRepository.save(task)
+            tasksRepository.save(task, defaultCategory)
         } catch (error: Throwable) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             _errors.emit(
@@ -56,7 +56,7 @@ class SparkViewModel(
 
     suspend fun archive(taskId: Long): Boolean = mutate { tasksRepository.archive(taskId) }
     suspend fun deletePermanently(taskId: Long): Boolean = mutate { tasksRepository.deletePermanently(taskId) }
-    suspend fun duplicate(task: TaskEntity): Boolean = mutate { tasksRepository.duplicate(task) }
+    suspend fun duplicate(task: TaskEntity, copySuffix: String = " (کپی)"): Boolean = mutate { tasksRepository.duplicate(task, copySuffix) }
     suspend fun restore(taskId: Long): Boolean = mutate { tasksRepository.restore(taskId) }
 
     private suspend fun mutate(block: suspend () -> Unit): Boolean {

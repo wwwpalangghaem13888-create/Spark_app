@@ -42,10 +42,10 @@ class TaskManagementTest {
 
     @Test
     fun priorityIsClampedToSupportedRange() {
-        assertEquals("کم", taskPriorityLabel(-5))
-        assertEquals("معمولی", taskPriorityLabel(1))
-        assertEquals("زیاد", taskPriorityLabel(2))
-        assertEquals("فوری", taskPriorityLabel(30))
+        assertEquals(R.string.priority_low, taskPriorityStringRes(-5))
+        assertEquals(R.string.priority_normal, taskPriorityStringRes(1))
+        assertEquals(R.string.priority_high, taskPriorityStringRes(2))
+        assertEquals(R.string.priority_urgent, taskPriorityStringRes(30))
     }
     @Test
     fun recurrenceAcceptsOneOffAndSupportedPresets() {

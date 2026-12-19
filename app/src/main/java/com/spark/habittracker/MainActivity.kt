@@ -217,7 +217,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
     val tasks = (taskState as? SparkLoadState.Data)?.value.orEmpty()
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
-        viewModel.errors.collect { error -> snackbarHostState.showSnackbar(error.userMessage(context)) }
+        viewModel.errors.collect { error -> snackbarHostState.showSnackbar(context.getString(error.messageResourceId())) }
     }
     val archivedTasks by db.taskDao().observeArchivedTasks().collectAsState(initial = emptyList())
     val focusSessions by productivityRepository.observeFocusSessions().collectAsState(initial = emptyList())
@@ -418,7 +418,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                                             SparkWidgetProvider.refreshAll(context)
                                         }
                                     } },
-                                    onDuplicate = { task -> scope.launch { if (viewModel.duplicate(task)) SparkWidgetProvider.refreshAll(context) } },
+                                    onDuplicate = { task -> scope.launch { if (viewModel.duplicate(task, context.getString(R.string.task_copy_suffix))) SparkWidgetProvider.refreshAll(context) } },
                                     onRestore = { task -> scope.launch {
                                         if (viewModel.restore(task.id)) {
                                             taskReminderTriggerAt(task, System.currentTimeMillis())?.let { triggerAt ->
@@ -497,7 +497,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
         onDismiss = { taskEditorOpen = false; editingTask = null },
         onSave = { task ->
             scope.launch {
-                val taskId = viewModel.saveTask(task)
+                val taskId = viewModel.saveTask(task, context.getString(R.string.task_category_default))
                 if (taskId != null) {
                     db.productivityDao().deleteRemindersForOwner("TASK", taskId)
                     taskReminderTriggerAt(task, System.currentTimeMillis())?.let { triggerAt ->
