@@ -82,3 +82,5 @@ All decisions below apply only to `spark-5.0-v2`. Protected branches `main`, `sp
 | 2026-12-19 | Use one shared celebration dialog for newly crossed habit milestones and verified gym estimated-1RM improvements. | Milestone celebration fires only when the activity count crosses an unlocked threshold during the current app session. Gym celebration compares the new estimated 1RM with previously recorded non-warmup sets; a first-ever set is not incorrectly called a new record. |
 
 | 2026-12-19 | Use subtle haptic feedback for habit completion instead of the stronger long-press effect. | Habit toggles are frequent, lightweight interactions; `HapticFeedbackType.TextHandleMove` provides a less intrusive tactile cue while preserving the requested feedback. |
+
+| 2026-12-19 | Recover and commit the authentic Room v8 schema from the exact historical v8 introduction commit. | The schema was generated with Room KSP after changing only the historical database annotation from `exportSchema = false` to `true`; the workflow verified version 8 and committed the resulting JSON. This avoids inventing a v8 snapshot from the current v9 schema. |
