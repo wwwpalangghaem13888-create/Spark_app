@@ -181,4 +181,22 @@
     <string name="weekday_saturday">Saturday</string>
     <string name="weekday_sunday">Sunday</string>
     <string name="action_save">Save</string>
+    <string name="calendar_title">Spark calendar</string>
+    <string name="calendar_previous_period">Previous period</string>
+    <string name="calendar_next_period">Next period</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_day">Day</string>
+    <string name="calendar_week">Week</string>
+    <string name="calendar_month">Month</string>
+    <string name="calendar_weekday_sat">S</string>
+    <string name="calendar_weekday_sun">S</string>
+    <string name="calendar_weekday_mon">M</string>
+    <string name="calendar_weekday_tue">T</string>
+    <string name="calendar_weekday_wed">W</string>
+    <string name="calendar_weekday_thu">T</string>
+    <string name="calendar_weekday_fri">F</string>
+    <string name="calendar_schedule_heading">Schedule for %1$s</string>
+    <string name="calendar_empty_day">Nothing is scheduled for this day.</string>
+    <string name="calendar_habit_label">Habit</string>
+    <string name="calendar_task_label">Task</string>
 </resources>
