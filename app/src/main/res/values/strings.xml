@@ -411,5 +411,5 @@
     <string name="spark_error_storage">ذخیره‌سازی اطلاعات با مشکل مواجه شد.</string>
     <string name="spark_error_permission">مجوز لازم در دسترس نیست.</string>
     <string name="spark_error_unexpected">خطای غیرمنتظره‌ای رخ داد.</string>
-    <string name="task_copy_suffix"> (کپی)</string>
+    <string name="task_copy_suffix">(کپی)</string>
 </resources>

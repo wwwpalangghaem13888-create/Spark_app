@@ -478,3 +478,11 @@ Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-pl
 - Fixed a Compose-context issue found during source review: the default task category is resolved through the Activity context in the save callback, not by calling stringResource from a non-composable lambda.
 - Reduced navigation height to 64dp and made task, goal, gym, dashboard metric, habit-card, and celebration animations respect LocalSparkMotionEnabled.
 - Static code review continues; Stage 2 remains open pending successful full CI and visual QA in Persian/English and light/dark modes.
+
+
+## 2026-12-19 — Locale and reduced-motion edge-case pass
+
+- Moved localized default-category lookup outside remember calculation lambdas in the habit and task editors; remember keys now include the resolved locale-specific default.
+- New tasks now receive the localized default category before opening the editor. Task creation and duplication pass localized defaults/suffixes into the repository layer.
+- Corrected the remaining Dashboard call to combine the app reduced-motion preference with Android system animation settings; habit check and content-size animations now use the same combined policy.
+- English apostrophes in Android string resources are escaped. The previous AAPT failure is documented above; the latest full CI run is still pending.

@@ -356,7 +356,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
         floatingActionButton = { if (!notificationDiagnosticsOpen && section == SparkSection.HABITS && (tab == 0 || tab == 1 || tab == 2)) FloatingActionButton(onClick = {
             when (tab) {
                 1 -> { editingTask = null; taskEditorOpen = true }
-                2 -> { editingTask = TaskEntity(title = "", dueDate = date.toString()); taskEditorOpen = true }
+                2 -> { editingTask = TaskEntity(title = "", category = context.getString(R.string.task_category_default), dueDate = date.toString()); taskEditorOpen = true }
                 else -> { editing = null; editorOpen = true }
             }
         }, containerColor = Violet, contentColor = Ink) { Icon(Icons.Default.Add, if (tab == 0) stringResource(R.string.action_add_habit) else stringResource(R.string.action_add_task)) } }
@@ -456,7 +456,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                             5 -> GoalsScreen(productivityRepository, tasks, habits)
                             6 -> FocusScreen(productivityRepository)
                             else -> Dashboard(
-                                scheduledHabits, done, progress, streaksByHabit, settings.reducedMotion, tasks, taskHistory, focusSessions,
+                                scheduledHabits, done, progress, streaksByHabit, !motionEnabled, tasks, taskHistory, focusSessions,
                                 onNavigate = { navigateTo(it) },
                                 onToggle = { h, wasDone -> scope.launch { habitRepository.record(HabitLogEntity(habitId = h.id, date = date.toString(), isCompleted = !wasDone)) } },
                                 onEdit = { editing = it; editorOpen = true },
@@ -686,13 +686,14 @@ private fun EmptyState() {
 private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, reducedMotion: Boolean, toggle: () -> Unit, edit: () -> Unit, delete: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val palette = LocalSparkPalette.current
+    val motionEnabled = LocalSparkMotionEnabled.current && !reducedMotion
     var menu by remember { mutableStateOf(false) }
     val checkScale by animateFloatAsState(
-        targetValue = if (completed && !reducedMotion) 1.12f else 1f,
-        animationSpec = tween(if (reducedMotion) 0 else 180, easing = FastOutSlowInEasing),
+        targetValue = if (completed && motionEnabled) 1.12f else 1f,
+        animationSpec = tween(if (motionEnabled) 180 else 0, easing = FastOutSlowInEasing),
         label = "habit-check-bounce"
     )
-    Row(Modifier.fillMaxWidth().animateContentSize(tween(if (reducedMotion || !LocalSparkMotionEnabled.current) 0 else SparkMotion.standardMillis)).clip(SparkCorners.medium).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().animateContentSize(tween(if (motionEnabled) SparkMotion.standardMillis else 0)).clip(SparkCorners.medium).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(SparkDimensions.dp28).scale(checkScale).clip(CircleShape).background(if (completed) Violet else Color.Transparent).clickable { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); toggle() }, contentAlignment = Alignment.Center) {
             if (completed) Icon(Icons.Default.Check, null, tint = Ink) else Canvas(Modifier.fillMaxSize()) { drawCircle(palette.muted, style = Stroke(SparkDimensions.dp1_5.toPx())) }
         }
@@ -1023,7 +1024,8 @@ private fun HabitEditor(
 ) {
     var title by remember(initial) { mutableStateOf(initial?.title.orEmpty()) }
     var note by remember(initial) { mutableStateOf(initial?.note.orEmpty()) }
-    var category by remember(initial) { mutableStateOf(initial?.category ?: stringResource(R.string.task_category_default)) }
+    val defaultCategory = stringResource(R.string.task_category_default)
+    var category by remember(initial, defaultCategory) { mutableStateOf(initial?.category ?: defaultCategory) }
     val days = listOf(
         "MONDAY" to stringResource(R.string.weekday_mon_full), "TUESDAY" to stringResource(R.string.weekday_tue_full), "WEDNESDAY" to stringResource(R.string.weekday_wed_full),
         "THURSDAY" to stringResource(R.string.weekday_thu_full), "FRIDAY" to stringResource(R.string.weekday_fri_full), "SATURDAY" to stringResource(R.string.weekday_sat_full), "SUNDAY" to stringResource(R.string.weekday_sun_full)

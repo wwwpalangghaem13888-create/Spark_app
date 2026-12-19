@@ -141,10 +141,10 @@ class TaskRepository(private val dao: TaskDao) {
         dao.deletePermanently(taskId)
     }
 
-    suspend fun duplicate(task: TaskEntity, copySuffix: String = " (کپی)"): Long {
+    suspend fun duplicate(task: TaskEntity, copySuffix: String = "(کپی)"): Long {
         return dao.insert(task.copy(
             id = 0,
-            title = task.title + copySuffix,
+            title = task.title + " " + copySuffix,
             completed = false,
             completedAt = null,
             reminderAt = null,

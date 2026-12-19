@@ -285,7 +285,8 @@ fun TaskEditorDialog(
 ) {
     var title by remember(initial) { mutableStateOf(initial?.title.orEmpty()) }
     var description by remember(initial) { mutableStateOf(initial?.description.orEmpty()) }
-    var category by remember(initial) { mutableStateOf(initial?.category ?: stringResource(R.string.task_category_default)) }
+    val defaultCategory = stringResource(R.string.task_category_default)
+    var category by remember(initial, defaultCategory) { mutableStateOf(initial?.category ?: defaultCategory) }
     var dueDate by remember(initial) { mutableStateOf(initial?.dueDate.orEmpty()) }
     var startAt by remember(initial) { mutableStateOf(initial?.startAt?.let { formatTaskTime(it) }.orEmpty()) }
     var endAt by remember(initial) { mutableStateOf(initial?.endAt?.let { formatTaskTime(it) }.orEmpty()) }
