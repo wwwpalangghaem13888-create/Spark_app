@@ -502,3 +502,13 @@ Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-pl
 - Replaced those four apostrophes with Unicode typographic apostrophes in commit `9502d60b4cf8f34e35a159318fd075a8432d21f2`. This is a presentation-only resource correction; no database or backup format change.
 - The documentation update is commit `7056085aa72e2d7a18e13fe3d94e4841a4511502`. No subsequent workflow run was returned for the resource-fix commit during this check, so the correction is **not yet CI-verified**. Do not mark the build green or provide a new APK until a complete workflow succeeds.
 - Stages 1–6 remain incomplete in the canonical checklist; Stage 1's proven physical-device root cause is still open, Stage 2 has remaining localization/theme/visual QA work, and Stages 3–6 still contain unchecked requirements. Stage 7 is therefore blocked and was not started.
+
+
+## 2026-12-20 — CI 543 Kotlin compile repair
+
+- Inspected failed Android CI run [543](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50536462964), commit `9502d60b4cf8f34e35a159318fd075a8432d21f2`. Unit tests/APK job failed; migration instrumentation was skipped.
+- Job log confirmed three source defects introduced during localization: `BackupScreen.kt` called `stringResource` without importing it; `CalendarScreen.kt` called the removed/unavailable `persianDateLabel` instead of its existing locale-aware formatter; `WeeklyPlanningScreen.kt` referenced `dayNames` instead of the local `plannerDayNames` list.
+- Fixed these in isolated commits: `b0d1c94ff012f1f39911d52aa0d52e3cc305fd6e` (Compose import), `0794b0cdbb2121a4084da7192c806ff9a2310edd` (calendar formatter), and `e7c984cd00b8242de2af6ca05fad26104041914e` (planner localized day names).
+- A new Android CI run [546](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50548571952) was observed for the final source commit and was still in progress at the end of this check. No green result or APK is claimed.
+- Canonical checklist still has unchecked requirements in Stages 1–6. Stage 1's proven physical-device root cause remains open; Stage 2 has incomplete navigation/theme/localization/visual QA; Stages 3–6 contain unchecked functional and verification items. Stage 7 remains blocked.
+- Note: the branch `spark-5.0-v2` has been updated. The existing PR #11 is open/draft and its displayed scope is the gym dashboard redesign; this check did not establish that its head ref is `spark-5.0-v2`. Do not claim the above commits are included in PR #11 until the PR head is confirmed.
