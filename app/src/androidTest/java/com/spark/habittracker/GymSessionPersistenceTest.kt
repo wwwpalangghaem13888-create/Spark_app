@@ -72,4 +72,33 @@ class GymSessionPersistenceTest {
             context.deleteDatabase(databaseName)
         }
     }
+
+    @Test
+    fun duplicateExerciseNamesAreRejectedIgnoringCaseAndWhitespace() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, SparkDatabase::class.java).build()
+        try {
+            val dao = db.gymDao()
+            val workoutId = dao.insertWorkout(
+                GymWorkoutEntity(name = "Strength", dayOfWeek = "SATURDAY")
+            )
+            dao.insertExerciseIfUnique(
+                GymExerciseEntity(workoutId = workoutId, name = "Bench Press", muscleGroup = "Chest")
+            )
+
+            var duplicateRejected = false
+            try {
+                dao.insertExerciseIfUnique(
+                    GymExerciseEntity(workoutId = workoutId, name = " bench press ", muscleGroup = "Chest")
+                )
+            } catch (expected: IllegalArgumentException) {
+                duplicateRejected = true
+            }
+
+            assertEquals(true, duplicateRejected)
+            assertEquals(1, dao.getAllExercises().count { it.workoutId == workoutId })
+        } finally {
+            db.close()
+        }
+    }
 }

@@ -372,9 +372,11 @@ private fun GymActiveSession(
     val remainingRest = remainingGymRestSeconds(restUntilEpochMillis, now)
     val elapsed = ((now - session.startedAt) / 1000).coerceAtLeast(0)
     val volume = sets.sumOf(::gymSetVolume)
-    val priorSessionIds = remember(session.id, session.workoutId, allSessions) {
-        allSessions.filter { it.id != session.id && session.workoutId != null && it.workoutId == session.workoutId }
-            .map { it.id }.toSet()
+    val previousSessionId = remember(session.id, session.workoutId, allSessions) {
+        allSessions.firstOrNull {
+            it.id != session.id && it.endedAt != null &&
+                session.workoutId != null && it.workoutId == session.workoutId
+        }?.id
     }
     val duplicateNames = remember(exercises) {
         exercises.groupingBy { it.name.trim().lowercase(Locale.ROOT) }.eachCount().filterValues { it > 1 }.keys
@@ -447,7 +449,7 @@ private fun GymActiveSession(
                         exercise = exercise, sessionId = session.id,
                         currentSets = sets.filter { it.exerciseName.equals(exercise.name, ignoreCase = true) },
                         previousSets = if (ambiguous) emptyList() else allSets.filter {
-                            it.sessionId in priorSessionIds && it.exerciseName.equals(exercise.name, ignoreCase = true)
+                            it.sessionId == previousSessionId && it.exerciseName.equals(exercise.name, ignoreCase = true)
                         },
                         historyIsAmbiguous = ambiguous,
                         onAddSet = { weight, reps, rpe, rir ->
@@ -571,8 +573,10 @@ private fun GymExerciseLogger(
                         saving = true
                         scope.launch {
                             try {
-                                onAddSet(w!!, r!!, rp, ri)
-                                val newEstimate = estimateGymOneRepMax(w, r)
+                                val safeWeight = requireNotNull(w)
+                                val safeReps = requireNotNull(r)
+                                onAddSet(safeWeight, safeReps, rp, ri)
+                                val newEstimate = estimateGymOneRepMax(safeWeight, safeReps)
                                 if (newEstimate != null && previousEstimate != null && newEstimate > previousEstimate) {
                                     showRecordCelebration = true
                                 }
