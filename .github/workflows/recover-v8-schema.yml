@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: spark-v8-schema-recovery-${{ github.ref }}
@@ -76,6 +76,31 @@ jobs:
               raise SystemExit(f"Unexpected Room schema version in {path}")
           print(f"Verified authentic historical Room schema: {path}")
           PY
+
+
+      - name: Checkout the active development branch for the verified snapshot
+        uses: actions/checkout@v6
+        with:
+          ref: spark-5.0-v2
+          path: target
+          fetch-depth: 0
+
+      - name: Commit authentic v8 schema to spark-5.0-v2
+        shell: bash
+        run: |
+          schema="$(find app/schemas -type f -name '8.json' -print -quit)"
+          test -n "$schema"
+          mkdir -p target/app/schemas/com.spark.habittracker.SparkDatabase
+          cp "$schema" target/app/schemas/com.spark.habittracker.SparkDatabase/8.json
+          git -C target fetch origin spark-5.0-v2
+          git -C target checkout -B spark-5.0-v2 origin/spark-5.0-v2
+          git -C target add app/schemas/com.spark.habittracker.SparkDatabase/8.json
+          if git -C target diff --cached --quiet; then
+            echo "Authentic Room v8 schema is already committed."
+          else
+            git -C target -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "db: commit authentic Room v8 schema snapshot"
+            git -C target push origin HEAD:spark-5.0-v2
+          fi
 
       - name: Upload authentic v8 schema
         uses: actions/upload-artifact@v6
