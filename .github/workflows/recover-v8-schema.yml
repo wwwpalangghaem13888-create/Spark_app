@@ -1,0 +1,86 @@
+name: Recover authentic Room v8 schema
+
+on:
+  push:
+    branches: [spark-5.0-v2]
+    paths:
+      - ".github/workflows/recover-v8-schema.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spark-v8-schema-recovery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Generate schema from historical v8 source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout the exact database-v8 introduction commit
+        uses: actions/checkout@v6
+        with:
+          ref: 99747a1acfe90cd2653f340eea828b5d0fbae9be
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Enable Room schema export without changing historical entities
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          database = Path("app/src/main/java/com/spark/habittracker/SparkDatabase.kt")
+          source = database.read_text(encoding="utf-8")
+          old = "version = 8, exportSchema = false"
+          new = "version = 8, exportSchema = true"
+          if source.count(old) != 1:
+              raise SystemExit("Expected exactly one historical Room v8 annotation.")
+          database.write_text(source.replace(old, new, 1), encoding="utf-8")
+
+          gradle_file = Path("app/build.gradle.kts")
+          gradle_source = gradle_file.read_text(encoding="utf-8")
+          if "room.schemaLocation" not in gradle_source:
+              gradle_source += '\n\nksp {\n    arg("room.schemaLocation", "$projectDir/schemas")\n}\n'
+              gradle_file.write_text(gradle_source, encoding="utf-8")
+          PY
+
+      - name: Generate the historical v8 Room schema
+        run: gradle :app:kspDebugKotlin --no-daemon --stacktrace
+
+      - name: Verify the generated schema is exactly version 8
+        shell: bash
+        run: |
+          schema="$(find app/schemas -type f -name '8.json' -print -quit)"
+          test -n "$schema"
+          python3 - "$schema" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          data = json.loads(path.read_text(encoding="utf-8"))
+          if data.get("database", {}).get("version") != 8:
+              raise SystemExit(f"Unexpected Room schema version in {path}")
+          print(f"Verified authentic historical Room schema: {path}")
+          PY
+
+      - name: Upload authentic v8 schema
+        uses: actions/upload-artifact@v6
+        with:
+          name: Spark-authentic-room-v8-schema
+          path: app/schemas/**/8.json
+          if-no-files-found: error
+          retention-days: 14
