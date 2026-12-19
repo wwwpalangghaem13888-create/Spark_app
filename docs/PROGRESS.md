@@ -493,3 +493,12 @@ Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-pl
 - Calendar month/day labels now use the active app locale: Persian uses the Persian calendar formatter; English uses its locale-specific Gregorian labels. Weekday headings use distinct English abbreviations to avoid duplicate S/T labels.
 - The habit date header in MainActivity and the weekly planner date range now format according to the active locale instead of forcing Persian or ISO-only labels.
 - This is a formatting-only change; persisted dates remain ISO-8601 LocalDate values and no database migration is needed.
+
+
+## 2026-12-20 — AAPT resource compilation fix
+
+- Latest observed base-branch Android CI run before this correction: [run 537](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50453615242), commit `cbd28dfcb1cdb9505b488b619bee01124b7264d1`; Unit tests/APK job failed at `:app:mergeDebugResources`, and emulator job was skipped.
+- The job log identifies four English strings in `values-en/strings.xml` as invalid escape sequences: `main_progress_today`, `main_tasks_today`, `main_today_list`, and `main_challenge_today`. Root cause: AAPT failed while flattening the escaped apostrophes in those resource values.
+- Replaced those four apostrophes with Unicode typographic apostrophes in commit `9502d60b4cf8f34e35a159318fd075a8432d21f2`. This is a presentation-only resource correction; no database or backup format change.
+- The documentation update is commit `7056085aa72e2d7a18e13fe3d94e4841a4511502`. No subsequent workflow run was returned for the resource-fix commit during this check, so the correction is **not yet CI-verified**. Do not mark the build green or provide a new APK until a complete workflow succeeds.
+- Stages 1–6 remain incomplete in the canonical checklist; Stage 1's proven physical-device root cause is still open, Stage 2 has remaining localization/theme/visual QA work, and Stages 3–6 still contain unchecked requirements. Stage 7 is therefore blocked and was not started.
