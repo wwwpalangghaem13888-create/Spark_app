@@ -144,9 +144,9 @@ fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, hab
                     )
                     editorOpen = false
                 }
-            }) { Text("ذخیره") }
+            }) { Text(stringResource(R.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = { editorOpen = false }) { Text("انصراف") } }
+        dismissButton = { TextButton(onClick = { editorOpen = false }) { Text(stringResource(R.string.action_cancel)) } }
     )
 }
 
