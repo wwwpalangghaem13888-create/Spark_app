@@ -29,25 +29,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Verify committed historical Room v8 schema
+      - name: Verify committed Room v8 and v9 schemas
         shell: bash
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
 
-          schema = Path("app/schemas/com.spark.habittracker.SparkDatabase/8.json")
-          if not schema.is_file():
-              raise SystemExit(f"Missing committed historical Room schema: {schema}")
-          data = json.loads(schema.read_text(encoding="utf-8"))
-          database = data.get("database", {})
-          if database.get("version") != 8:
-              raise SystemExit(f"Expected Room schema version 8, got {database.get('version')!r}")
-          if not database.get("identityHash"):
-              raise SystemExit("Room v8 schema is missing its identity hash.")
-          print(f"Verified committed Room v8 schema: {schema}")
-          print(f"Identity hash: {database['identityHash']}")
-          print(f"Entity count: {len(database.get('entities', []))}")
+          expected = {
+              8: ("app/schemas/com.spark.habittracker.SparkDatabase/8.json", "a46521d348db002175ae166dfb31e827"),
+              9: ("app/schemas/com.spark.habittracker.SparkDatabase/9.json", "d507fd7ad0ee769464df590a4be1fd5f"),
+          }
+          for version, (path, identity_hash) in expected.items():
+              schema = Path(path)
+              if not schema.is_file():
+                  raise SystemExit(f"Missing committed historical Room schema: {schema}")
+              data = json.loads(schema.read_text(encoding="utf-8"))
+              database = data.get("database", {})
+              if database.get("version") != version:
+                  raise SystemExit(f"Expected Room schema version {version}, got {database.get('version')!r}")
+              if database.get("identityHash") != identity_hash:
+                  raise SystemExit(f"Room v{version} identity hash does not match the reviewed snapshot.")
+              if not database.get("entities"):
+                  raise SystemExit(f"Room v{version} schema contains no entities.")
+              print(f"Verified committed Room v{version} schema: {schema}")
+              print(f"Identity hash: {identity_hash}")
+              print(f"Entity count: {len(database['entities'])}")
           PY
 
       - name: Validate Gradle Wrapper
