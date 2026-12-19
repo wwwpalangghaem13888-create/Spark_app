@@ -93,3 +93,5 @@ All decisions below apply only to `spark-5.0-v2`. Protected branches `main`, `sp
 
 
 | 2026-12-20 | Replace the four English dashboard contractions implicated by AAPT's invalid-escape failure with typographic apostrophes. | Android CI run 537 (run ID 50453615242) failed in :app:mergeDebugResources while flattening main_progress_today, main_tasks_today, main_today_list, and main_challenge_today in values-en/strings.xml. Using Unicode apostrophes avoids backslash escape interpretation in Android string resources without changing meaning. Validation is pending a new full CI run. |
+
+| 2026-12-20 | Fix Kotlin compile failures revealed by Android CI run 543. | The job log reported unresolved `stringResource` in BackupScreen, unresolved `persianDateLabel` in CalendarScreen, and unresolved `dayNames` in WeeklyPlanningScreen. Apply only the minimal source corrections: add the Compose resource import, use the existing locale-aware date formatter, and use the existing localized planner-day list. CI run 546 is required to validate the fixes. |
