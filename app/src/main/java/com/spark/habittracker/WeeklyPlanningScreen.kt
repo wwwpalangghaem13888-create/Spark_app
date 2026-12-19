@@ -109,7 +109,7 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                 val load = plannedDayLoad(dayPlans, capacity)
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp12), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
-                        Text("${dayNames[offset.toInt()]} · $day", style = MaterialTheme.typography.titleMedium)
+                        Text("${plannerDayNames[offset.toInt()]} · $day", style = MaterialTheme.typography.titleMedium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(
                                 value = capacityInputs[day.toString()].orEmpty(),
