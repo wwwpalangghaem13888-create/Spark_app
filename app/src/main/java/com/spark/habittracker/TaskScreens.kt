@@ -432,7 +432,7 @@ fun TaskEditorDialog(
                         error = context.getString(R.string.task_invalid_date_time)
                     }
                 }
-            }) { Text("ذخیره") }
+            }) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
     )
