@@ -236,7 +236,6 @@
     <string name="focus_resume">ادامه</string>
     <string name="focus_end_session">پایان جلسه</string>
     <string name="focus_session_finished">زمان جلسه تمام شد.</string>
-    <string name="weekly_no_estimate">بدون تخمین</string>
     <string name="weekday_sat_full">شنبه</string>
     <string name="weekday_sun_full">یکشنبه</string>
     <string name="weekday_mon_full">دوشنبه</string>
