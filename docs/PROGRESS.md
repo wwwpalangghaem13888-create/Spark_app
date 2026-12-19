@@ -448,3 +448,13 @@ Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-pl
 - Checklist item Stage 0, line 36, was marked complete based on the user's direct device confirmation.
 - Current CI run [510](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50452085909) targets source SHA `90db18a566f80c8dd57a2cd8115ef97b94622b75`. The dual Room v8/v9 schema verification, Gradle setup, unit tests, Debug APK build, unsigned Release APK build, and artifact uploads passed. The database migration instrumentation job was still running at the time of this update; no final overall CI conclusion is claimed.
 - Stage 1 remains open: source implementation and automated coverage exist, but the actual cause of delayed/missing notifications has not yet been established with controlled physical-device diagnostic evidence. Continue with Stage 1; do not begin Stage 2 until this gate is closed.
+
+
+## 2026-12-19 — Stage 1 user confirmation and Stage 2 localization work
+
+- The user reconfirmed that notification permissions/settings and the previously checked notification configuration are correct and asked to proceed. Do not repeatedly request the same permission/channel/exact-alarm/battery checks.
+- This confirmation does not identify the historical cause of delayed/missing reminders. Keep Stage 1's exact root-cause evidence marked pending; do not claim the reminder issue is proven fixed from settings status alone.
+- Stage 2 implementation has begun with the task screens. All visible Persian literals in `TaskScreens.kt` were moved to Android string resources; 71 task-related resource keys were added to both Persian and English resource files. The source file has no remaining Persian UI literals in its current scan.
+- Commits for this task-screen localization: `21ffc0a`, `7ddfe24`, `ffcf8f0`, `d7cae22`, `41c81e1`, `25ca48a`. These are on `spark-5.0-v2` only. Resource audit found no duplicate string names and no missing resource references in `TaskScreens.kt`.
+- CI run [510](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50452085909) was cancelled during the database instrumentation step after subsequent pushes to the same branch triggered the configured concurrency cancellation. Its unit-test/build job succeeded, but the run is **not green** and provides no final instrumentation result. Run a fresh complete CI after the current Stage 2 batch is ready.
+- Current Stage 2 remains incomplete: localization of MainActivity, Calendar, Goals/Focus and Weekly Planning; theme palette consistency; light/dark parity; motion/reduced-motion coverage; and visual QA remain open.
