@@ -180,4 +180,5 @@
     <string name="weekday_friday">جمعه</string>
     <string name="weekday_saturday">شنبه</string>
     <string name="weekday_sunday">یکشنبه</string>
+    <string name="action_save">ذخیره</string>
 </resources>
