@@ -419,3 +419,12 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - A one-time recovery workflow commit `bdddafb113e62375cd62a2ee9ab94da188fef9fd` fetched the verified snapshot from run 501, checked its identity hash and SHA-256, and committed it. The resulting schema commit is `42a02d19de7f3f06bacdda8007869a0967b73320`.
 - **Manual gates remain open:** Stage 0 still needs an in-place installation of a current green CI Debug APK over the existing installation and explicit confirmation that user data remains intact. Do not uninstall or clear app data if Android reports a signing mismatch. Stage 1 still needs a controlled physical-device reminder test using the diagnostic screen to establish the actual cause of delayed/missing notifications.
 - Stage 2 implementation remains blocked until the sequential Stage 0 and Stage 1 gates are closed. Stage 7 remains prohibited. No protected branch was changed and no PR was merged.
+
+
+## 2026-12-19 — Concurrent schema-export workflow audit
+
+- A pre-existing parallel workflow run [Export Room schema snapshots](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50451804905), based on older commit `fa29d4c3553edd139a5c26929e6ee43e4a666737`, successfully generated and validated the v9 schema but its commit/push step failed.
+- **Root cause (confirmed from job log):** the runner committed the same schema from its stale checkout, then `git push origin HEAD:spark-5.0-v2` was rejected with `[rejected] (fetch first)` because another workflow had already advanced the branch and committed the verified schema. This is a concurrent non-fast-forward race, not a Room/Kotlin/test failure.
+- The canonical v9 schema is already present in commit `42a02d19de7f3f06bacdda8007869a0967b73320`, verified against the green run-501 artifact by version, identity hash, and SHA-256. Do not retry the stale workflow as a source-code fix; its output is redundant.
+- Android CI run [509](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50451906615) targets source SHA `d615debffaeef081aafa21810caa619416de1bc2`. Its new dual-schema verification step passed. Unit tests/APK assembly were still running at this checkpoint; no final conclusion is claimed.
+- The run [508](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50451833425) was cancelled by the newer CI run under the configured same-branch concurrency policy. This is expected cancellation, not a test failure.
