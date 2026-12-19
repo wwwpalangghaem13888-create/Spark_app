@@ -260,22 +260,22 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
-                        Image(painterResource(R.drawable.spark_logo), contentDescription = "لوگوی Spark", modifier = Modifier.size(SparkDimensions.dp38))
+                        Image(painterResource(R.drawable.spark_logo), contentDescription = stringResource(R.string.main_logo_description), modifier = Modifier.size(SparkDimensions.dp38))
                         Column {
                             Text("SPARK", color = VioletLight, fontWeight = FontWeight.Black, letterSpacing = SparkDimensions.sp2)
                             Text(
                                 when {
                                     notificationDiagnosticsOpen -> stringResource(R.string.notification_diagnostics_title)
                                     section == SparkSection.GYM -> stringResource(R.string.gym_title)
-                                    destination == SparkDestination.Backup -> "پشتیبان‌گیری"
-                                    destination == SparkDestination.Achievements -> "تنظیمات و پروفایل"
-                                    weeklyPlannerOpen -> "برنامه هفتگی"
-                                    destination == SparkDestination.Tasks -> "وظایف"
-                                    destination == SparkDestination.Calendar -> "تقویم"
-                                    destination == SparkDestination.Analytics -> "آمار و تحلیل"
-                                    destination == SparkDestination.Goals -> "اهداف"
-                                    destination == SparkDestination.Focus -> "تمرکز"
-                                    else -> "عادت‌های روزانه"
+                                    destination == SparkDestination.Backup -> stringResource(R.string.nav_backup)
+                                    destination == SparkDestination.Achievements -> stringResource(R.string.nav_settings_profile)
+                                    weeklyPlannerOpen -> stringResource(R.string.weekly_title)
+                                    destination == SparkDestination.Tasks -> stringResource(R.string.nav_tasks)
+                                    destination == SparkDestination.Calendar -> stringResource(R.string.nav_calendar)
+                                    destination == SparkDestination.Analytics -> stringResource(R.string.nav_analytics)
+                                    destination == SparkDestination.Goals -> stringResource(R.string.nav_goals)
+                                    destination == SparkDestination.Focus -> stringResource(R.string.focus_mode_focus)
+                                    else -> stringResource(R.string.nav_daily_habits)
                                 },
                                 color = Muted,
                                 fontSize = SparkDimensions.sp12
@@ -286,20 +286,20 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                 actions = {
                     Box {
                         IconButton(onClick = { quickNavigationExpanded = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "بخش‌های بیشتر", tint = Muted)
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.nav_more_sections), tint = Muted)
                         }
                         DropdownMenu(
                             expanded = quickNavigationExpanded,
                             onDismissRequest = { quickNavigationExpanded = false }
                         ) {
-                            DropdownMenuItem(text = { Text("داشبورد عادت‌ها") }, onClick = { navigateTo(SparkDestination.Dashboard) })
-                            DropdownMenuItem(text = { Text("وظایف") }, onClick = { navigateTo(SparkDestination.Tasks) })
-                            DropdownMenuItem(text = { Text("تقویم") }, onClick = { navigateTo(SparkDestination.Calendar) })
-                            DropdownMenuItem(text = { Text("آمار و تحلیل") }, onClick = { navigateTo(SparkDestination.Analytics) })
-                            DropdownMenuItem(text = { Text("اهداف") }, onClick = { navigateTo(SparkDestination.Goals) })
-                            DropdownMenuItem(text = { Text("تمرکز") }, onClick = { navigateTo(SparkDestination.Focus) })
-                            DropdownMenuItem(text = { Text("تنظیمات و پروفایل") }, onClick = { navigateTo(SparkDestination.Achievements) })
-                            DropdownMenuItem(text = { Text("پشتیبان‌گیری") }, onClick = { navigateTo(SparkDestination.Backup) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.nav_habits_dashboard)) }, onClick = { navigateTo(SparkDestination.Dashboard) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.nav_tasks)) }, onClick = { navigateTo(SparkDestination.Tasks) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.nav_calendar)) }, onClick = { navigateTo(SparkDestination.Calendar) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.nav_analytics)) }, onClick = { navigateTo(SparkDestination.Analytics) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.nav_goals)) }, onClick = { navigateTo(SparkDestination.Goals) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.focus_mode_focus)) }, onClick = { navigateTo(SparkDestination.Focus) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.nav_settings_profile)) }, onClick = { navigateTo(SparkDestination.Achievements) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.nav_backup)) }, onClick = { navigateTo(SparkDestination.Backup) })
                         }
                     }
                 },
@@ -359,7 +359,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                 2 -> { editingTask = TaskEntity(title = "", dueDate = date.toString()); taskEditorOpen = true }
                 else -> { editing = null; editorOpen = true }
             }
-        }, containerColor = Violet, contentColor = Ink) { Icon(Icons.Default.Add, if (tab == 0) "افزودن عادت" else "افزودن کار") } }
+        }, containerColor = Violet, contentColor = Ink) { Icon(Icons.Default.Add, if (tab == 0) stringResource(R.string.action_add_habit) else stringResource(R.string.action_add_task)) } }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (notificationDiagnosticsOpen) {
@@ -398,7 +398,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                             )
                             1 -> if (weeklyPlannerOpen) WeeklyPlanningScreen(weeklyPlanningRepository, tasks) { weeklyPlannerOpen = false } else Column {
                                 Button(onClick = { weeklyPlannerOpen = true }, modifier = Modifier.fillMaxWidth().padding(SparkDimensions.dp12)) {
-                                    Text("برنامه هفتگی")
+                                    Text(stringResource(R.string.weekly_title))
                                 }
                                 TaskListScreen(
                                     tasks = tasks,
@@ -475,7 +475,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
         scope.launch {
             val habit = HabitEntity(
                 id = editing?.id ?: 0, title = title.trim(), note = note.trim(),
-                category = category.trim().ifBlank { "عمومی" },
+                category = category.trim().ifBlank { stringResource(R.string.task_category_default) },
                 createdAt = editing?.createdAt ?: System.currentTimeMillis(),
                 scheduledDays = scheduledDays,
                 reminderTime = reminderTime,
@@ -571,52 +571,52 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
                         drawCircle(palette.accent.copy(alpha = 0.16f), radius = size.minDimension * 0.34f)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("$percentage٪", color = White, fontSize = SparkDimensions.sp25, fontWeight = FontWeight.Black)
-                        Text("امروز", color = Muted, fontSize = SparkDimensions.sp10)
+                        Text(stringResource(R.string.main_percent_value, percentage), color = White, fontSize = SparkDimensions.sp25, fontWeight = FontWeight.Black)
+                        Text(stringResource(R.string.calendar_today), color = Muted, fontSize = SparkDimensions.sp10)
                     }
                 }
                 Spacer(Modifier.width(SparkDimensions.dp18))
                 Column(Modifier.weight(1f)) {
-                    Text("پیشرفت امروز", color = White, fontSize = SparkDimensions.sp18, fontWeight = FontWeight.Bold)
-                    Text(if (habits.isEmpty()) "اولین عادتت را اضافه کن." else "$completedCount از ${habits.size} عادت انجام شده", color = Muted, fontSize = SparkDimensions.sp13)
+                    Text(stringResource(R.string.main_progress_today), color = White, fontSize = SparkDimensions.sp18, fontWeight = FontWeight.Bold)
+                    Text(if (habits.isEmpty()) stringResource(R.string.main_add_first_habit) else stringResource(R.string.main_habits_completed, completedCount, habits.size), color = Muted, fontSize = SparkDimensions.sp13)
                     Spacer(Modifier.height(SparkDimensions.dp9))
-                    Text(if (habits.isNotEmpty() && completedCount == habits.size) "همه کارها انجام شد!" else "قدم‌های کوچک، تغییرهای بزرگ.", color = VioletLight, fontSize = SparkDimensions.sp11)
+                    Text(if (habits.isNotEmpty() && completedCount == habits.size) stringResource(R.string.main_all_done) else stringResource(R.string.main_small_steps), color = VioletLight, fontSize = SparkDimensions.sp11)
                 }
             }
         }
         item { Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
-            Metric("کل عادت‌ها", habits.size.toString(), Modifier.weight(1f))
-            Metric("انجام‌شده", completedCount.toString(), Modifier.weight(1f))
-            Metric("باقی‌مانده", (habits.size - completedCount).coerceAtLeast(0).toString(), Modifier.weight(1f))
+            Metric(stringResource(R.string.main_total_habits), habits.size.toString(), Modifier.weight(1f))
+            Metric(stringResource(R.string.task_filter_completed), completedCount.toString(), Modifier.weight(1f))
+            Metric(stringResource(R.string.main_remaining), (habits.size - completedCount).coerceAtLeast(0).toString(), Modifier.weight(1f))
         } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
-                Metric("کارهای امروز", tasksDueToday.size.toString(), Modifier.weight(1f))
-                Metric("تکمیل امروز", completedTasksToday.toString(), Modifier.weight(1f))
-                Metric("تمرکز", focusMinutesToday.toString() + " دقیقه", Modifier.weight(1f))
+                Metric(stringResource(R.string.main_tasks_today), tasksDueToday.size.toString(), Modifier.weight(1f))
+                Metric(stringResource(R.string.main_tasks_completed_today), completedTasksToday.toString(), Modifier.weight(1f))
+                Metric(stringResource(R.string.focus_mode_focus), stringResource(R.string.main_minutes, focusMinutesToday), Modifier.weight(1f))
             }
         }
-        item { Text("دسترسی سریع", color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
+        item { Text(stringResource(R.string.main_quick_access), color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
-                QuickActionCard("وظایف", Icons.Default.Checklist, Modifier.weight(1f)) { onNavigate(SparkDestination.Tasks) }
-                QuickActionCard("تقویم", Icons.Default.CalendarMonth, Modifier.weight(1f)) { onNavigate(SparkDestination.Calendar) }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
-                QuickActionCard("آمار و تحلیل", Icons.Default.Insights, Modifier.weight(1f)) { onNavigate(SparkDestination.Analytics) }
-                QuickActionCard("اهداف", Icons.Default.Flag, Modifier.weight(1f)) { onNavigate(SparkDestination.Goals) }
+                QuickActionCard(stringResource(R.string.nav_tasks), Icons.Default.Checklist, Modifier.weight(1f)) { onNavigate(SparkDestination.Tasks) }
+                QuickActionCard(stringResource(R.string.nav_calendar), Icons.Default.CalendarMonth, Modifier.weight(1f)) { onNavigate(SparkDestination.Calendar) }
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
-                QuickActionCard("تمرکز", Icons.Default.Timer, Modifier.weight(1f)) { onNavigate(SparkDestination.Focus) }
-                QuickActionCard("برنامه هفتگی", Icons.Default.CalendarViewWeek, Modifier.weight(1f)) { onNavigate(SparkDestination.Tasks) }
+                QuickActionCard(stringResource(R.string.nav_analytics), Icons.Default.Insights, Modifier.weight(1f)) { onNavigate(SparkDestination.Analytics) }
+                QuickActionCard(stringResource(R.string.nav_goals), Icons.Default.Flag, Modifier.weight(1f)) { onNavigate(SparkDestination.Goals) }
             }
         }
-        item { Text("کارهای پیش رو", color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
-        if (tasksDueToday.isEmpty()) item { Text("برای امروز کاری زمان‌بندی نشده است.", color = Muted, fontSize = SparkDimensions.sp12) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
+                QuickActionCard(stringResource(R.string.focus_mode_focus), Icons.Default.Timer, Modifier.weight(1f)) { onNavigate(SparkDestination.Focus) }
+                QuickActionCard(stringResource(R.string.weekly_title), Icons.Default.CalendarViewWeek, Modifier.weight(1f)) { onNavigate(SparkDestination.Tasks) }
+            }
+        }
+        item { Text(stringResource(R.string.main_upcoming_tasks), color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
+        if (tasksDueToday.isEmpty()) item { Text(stringResource(R.string.main_no_tasks_today), color = Muted, fontSize = SparkDimensions.sp12) }
         else items(tasksDueToday.take(3), key = { "task-" + it.id }) { task ->
             Row(Modifier.animateItem(
                 fadeInSpec = if (!reducedMotion) tween(SparkMotion.fastMillis) else null,
@@ -625,10 +625,10 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
             ).fillMaxWidth().clip(SparkCorners.compact).background(Panel).padding(SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (task.completed) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = if (task.completed) Cyan else Muted)
                 Text(task.title, color = White, modifier = Modifier.weight(1f).padding(start = SparkDimensions.dp10))
-                Text(if (task.completed) "انجام شد" else taskPriorityLabel(task.priority), color = Muted, fontSize = SparkDimensions.sp10)
+                Text(if (task.completed) stringResource(R.string.main_done) else taskPriorityLabel(task.priority), color = Muted, fontSize = SparkDimensions.sp10)
             }
         }
-        item { Text("فهرست امروز", color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
+        item { Text(stringResource(R.string.main_today_list), color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
         if (habits.isEmpty()) item { EmptyState() } else items(habits, key = { it.id }) { h ->
             Box(Modifier.animateItem(
                     fadeInSpec = if (!reducedMotion) tween(SparkMotion.fastMillis) else null,
@@ -677,8 +677,8 @@ private fun QuickActionCard(label: String, icon: ImageVector, modifier: Modifier
 private fun EmptyState() {
     Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp26), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painter = painterResource(R.drawable.spark_empty_state), contentDescription = stringResource(R.string.empty_state_illustration_description), modifier = Modifier.size(SparkDimensions.dp116))
-        Text("هنوز عادتی ثبت نشده", color = White, fontWeight = FontWeight.Bold)
-        Text("با دکمه + اولین عادتت را بساز.", color = Muted, fontSize = SparkDimensions.sp12)
+        Text(stringResource(R.string.main_no_habits), color = White, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.main_first_habit_hint), color = Muted, fontSize = SparkDimensions.sp12)
     }
 }
 
@@ -700,13 +700,13 @@ private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, reducedMo
         Column(Modifier.weight(1f).clickable { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); toggle() }) {
             Text(h.title, color = if (completed) Muted else White, fontWeight = FontWeight.SemiBold, textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None)
             Text(listOf(h.category, h.note, h.reminderTime).filter { it.isNotBlank() }.joinToString(" • "), color = Muted, fontSize = SparkDimensions.sp11, maxLines = 2)
-            if (streak > 0) Text("🔥 $streak روز زنجیره", color = Cyan, fontSize = SparkDimensions.sp10)
+            if (streak > 0) Text(stringResource(R.string.main_streak_days, streak), color = Cyan, fontSize = SparkDimensions.sp10)
         }
         Box {
             TextButton(onClick = { menu = true }) { Text("•••", color = Muted) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("ویرایش") }, leadingIcon = { Icon(Icons.Default.Edit, null) }, onClick = { menu = false; edit() })
-                DropdownMenuItem(text = { Text("حذف") }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { menu = false; delete() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.task_edit)) }, leadingIcon = { Icon(Icons.Default.Edit, null) }, onClick = { menu = false; edit() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.action_delete)) }, leadingIcon = { Icon(Icons.Default.Delete, null) }, onClick = { menu = false; delete() })
             }
         }
     }
@@ -717,17 +717,17 @@ private fun History(date: LocalDate, changeDate: (LocalDate) -> Unit, habits: Li
     val formatter = remember { DateTimeFormatter.ofPattern("EEEE، d MMMM", Locale("fa")) }
     Column(Modifier.fillMaxSize().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
         Row(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            IconButton(onClick = { changeDate(date.minusDays(1)) }) { Icon(Icons.Default.ChevronRight, "روز قبل", tint = White) }
+            IconButton(onClick = { changeDate(date.minusDays(1)) }) { Icon(Icons.Default.ChevronRight, stringResource(R.string.main_previous_day), tint = White) }
             Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(date.format(formatter), color = White, fontWeight = FontWeight.Bold); Text(date.toString(), color = Muted, fontSize = SparkDimensions.sp11) }
-            IconButton(onClick = { if (date.isBefore(LocalDate.now())) changeDate(date.plusDays(1)) }) { Icon(Icons.Default.ChevronLeft, "روز بعد", tint = if (date.isBefore(LocalDate.now())) White else Muted) }
+            IconButton(onClick = { if (date.isBefore(LocalDate.now())) changeDate(date.plusDays(1)) }) { Icon(Icons.Default.ChevronLeft, stringResource(R.string.main_next_day), tint = if (date.isBefore(LocalDate.now())) White else Muted) }
         }
-        Text("${done.size} از ${habits.size} عادت انجام شده", color = Violet, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.main_habits_completed, done.size, habits.size), color = Violet, fontWeight = FontWeight.Bold)
         if (habits.isEmpty()) EmptyState() else LazyColumn(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
             items(habits, key = { it.id }) { h ->
                 Row(Modifier.fillMaxWidth().clip(SparkCorners.compact).background(Panel).padding(SparkDimensions.dp15), verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (h.id in done) Icons.Default.CheckCircle else Icons.Default.Circle, null, tint = if (h.id in done) Violet else Muted)
                     Spacer(Modifier.width(SparkDimensions.dp12)); Text(h.title, color = White, modifier = Modifier.weight(1f))
-                    Text(if (h.id in done) "انجام شد" else "ثبت نشده", color = Muted, fontSize = SparkDimensions.sp11)
+                    Text(if (h.id in done) stringResource(R.string.main_done) else stringResource(R.string.main_not_recorded), color = Muted, fontSize = SparkDimensions.sp11)
                 }
             }
         }
@@ -749,34 +749,34 @@ private fun Statistics(
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
         item {
-            Text("مرکز تحلیل Spark", color = White, fontSize = SparkDimensions.sp20, fontWeight = FontWeight.Bold)
-            Text("گزارش‌ها از سوابق ذخیره‌شده ساخته می‌شوند.", color = Muted, fontSize = SparkDimensions.sp11)
+            Text(stringResource(R.string.main_analytics_center), color = White, fontSize = SparkDimensions.sp20, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.main_reports_saved_history), color = Muted, fontSize = SparkDimensions.sp11)
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp7)) {
-                listOf(7 to "۷ روز", 30 to "۳۰ روز", 90 to "۹۰ روز", 365 to "یک سال").forEach { (days, label) ->
+                listOf(7 to stringResource(R.string.main_period_7_days), 30 to stringResource(R.string.main_period_30_days), 90 to stringResource(R.string.main_period_90_days), 365 to stringResource(R.string.main_period_year)).forEach { (days, label) ->
                     FilterChip(selected = periodDays == days, onClick = { periodDays = days }, label = { Text(label) })
                 }
             }
         }
         item {
             Column(Modifier.fillMaxWidth().clip(SparkCorners.large).background(Panel).padding(SparkDimensions.dp18)) {
-                Text("پایبندی به عادت‌ها", color = White, fontWeight = FontWeight.Bold)
-                Text(if (report.scheduledHabitOpportunities == 0) "دادهٔ کافی وجود ندارد" else (report.habitCompletionRate * 100).roundToInt().toString() + "٪",
+                Text(stringResource(R.string.main_habit_adherence), color = White, fontWeight = FontWeight.Bold)
+                Text(if (report.scheduledHabitOpportunities == 0) stringResource(R.string.main_insufficient_data) else stringResource(R.string.main_percent_value, (report.habitCompletionRate * 100).roundToInt()),
                     color = Violet, fontSize = SparkDimensions.sp32, fontWeight = FontWeight.Black)
-                Text(report.completedHabits.toString() + " تکمیل از " + report.scheduledHabitOpportunities + " فرصت برنامه‌ریزی‌شده",
+                Text(stringResource(R.string.main_report_habit_completions, report.completedHabits, report.scheduledHabitOpportunities),
                     color = Muted, fontSize = SparkDimensions.sp11)
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
-                MetricCard("کارهای تکمیل‌شده", report.completedTasks.toString(), Modifier.weight(1f))
-                MetricCard("زمان تمرکز", (report.focusSeconds / 60).toString() + " دقیقه", Modifier.weight(1f))
-                MetricCard("کارهای باز", tasks.count { !it.completed && !it.archived }.toString(), Modifier.weight(1f))
+                MetricCard(stringResource(R.string.main_completed_tasks), report.completedTasks.toString(), Modifier.weight(1f))
+                MetricCard(stringResource(R.string.main_focus_time), (report.focusSeconds / 60).toString() + " دقیقه", Modifier.weight(1f))
+                MetricCard(stringResource(R.string.weekly_open_tasks), tasks.count { !it.completed && !it.archived }.toString(), Modifier.weight(1f))
             }
         }
         item {
-            Text("روند روزانه", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp16)
+            Text(stringResource(R.string.main_daily_trend), color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp16)
             Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp14),
                 verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
                 report.days.takeLast(14).forEach { day ->
@@ -794,20 +794,20 @@ private fun Statistics(
         }
         item {
             Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16)) {
-                Text("جمع‌بندی دوره", color = White, fontWeight = FontWeight.Bold)
-                Text("روز پربازده: " + (report.bestDay?.toString() ?: "دادهٔ کافی نیست"), color = Muted, fontSize = SparkDimensions.sp12)
+                Text(stringResource(R.string.main_period_summary), color = White, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.main_best_day, report.bestDay?.toString() ?: stringResource(R.string.main_insufficient_data_short)), color = Muted, fontSize = SparkDimensions.sp12)
                 val bestCategory = report.categoryTaskCounts.maxByOrNull { it.value }
-                Text("دستهٔ پرتکرار: " + (bestCategory?.key ?: "دادهٔ کافی نیست"), color = Muted, fontSize = SparkDimensions.sp12)
+                Text(stringResource(R.string.main_top_category, bestCategory?.key ?: stringResource(R.string.main_insufficient_data_short)), color = Muted, fontSize = SparkDimensions.sp12)
                 val periodSessions = focusSessions.count { session ->
                     session.completed && session.endedAt != null &&
                         Instant.ofEpochMilli(session.startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
                             .let { it >= report.startDate && it <= report.endDate }
                 }
-                Text("جلسات تمرکز در این دوره: " + periodSessions, color = Muted, fontSize = SparkDimensions.sp12)
-                Text("کارهای فعال: " + tasks.count { !it.completed && !it.archived }, color = Muted, fontSize = SparkDimensions.sp12)
-                Text("کارهای تکمیل‌شده در بازه: " + report.completedTasks, color = Muted, fontSize = SparkDimensions.sp12)
+                Text(stringResource(R.string.main_focus_sessions_period, periodSessions), color = Muted, fontSize = SparkDimensions.sp12)
+                Text(stringResource(R.string.main_active_tasks, tasks.count { !it.completed && !it.archived }), color = Muted, fontSize = SparkDimensions.sp12)
+                Text(stringResource(R.string.main_completed_tasks_period, report.completedTasks), color = Muted, fontSize = SparkDimensions.sp12)
                 if (report.days.all { it.completedHabits + it.completedTasks == 0 && it.focusSeconds == 0L }) {
-                    Text("در این بازه هنوز فعالیتی ثبت نشده است؛ نبود داده با عملکرد صفر یکسان نیست.", color = Violet, fontSize = SparkDimensions.sp11)
+                    Text(stringResource(R.string.main_no_activity_period), color = Violet, fontSize = SparkDimensions.sp11)
                 }
             }
         }
@@ -866,7 +866,7 @@ private fun ProgressHub(
     val animatedXpProgress by animateFloatAsState(xpInLevel / 100f, animationSpec = tween(if (motionEnabled) SparkMotion.progressMillis else 0), label = "xp-progress")
     val animatedChallengeProgress by animateFloatAsState(challengeProgress, animationSpec = tween(if (motionEnabled) SparkMotion.progressMillis else 0), label = "challenge-progress")
     val animatedWeeklyProgress by animateFloatAsState(weeklyProgress, animationSpec = tween(if (motionEnabled) SparkMotion.progressMillis else 0), label = "weekly-progress")
-    val milestones = listOf(1 to "اولین جرقه", 10 to "ده قدم", 30 to "پیوستگی", 100 to "صد ثبت موفق")
+    val milestones = listOf(1 to stringResource(R.string.main_milestone_first), 10 to stringResource(R.string.main_milestone_ten), 30 to stringResource(R.string.main_milestone_consistency), 100 to stringResource(R.string.main_milestone_hundred))
     var newlyUnlockedMilestone by remember { mutableStateOf<String?>(null) }
     var previousActivityCount by remember { mutableIntStateOf(totalActivities) }
     LaunchedEffect(totalActivities) {
@@ -881,10 +881,10 @@ private fun ProgressHub(
     val weekDone = completedLogs.count { runCatching { val d = LocalDate.parse(it.date); d >= recentStart && d <= today }.getOrDefault(false) }
     val previousWeek = completedLogs.count { runCatching { val d = LocalDate.parse(it.date); d >= previousStart && d < recentStart }.getOrDefault(false) }
     val insight = when {
-        completedLogs.isEmpty() -> "هنوز داده‌ی کافی برای تحلیل وجود ندارد. چند عادت را ثبت کن تا الگوها قابل بررسی شوند."
-        weekDone > previousWeek -> "ثبت‌های موفق این هفته نسبت به هفت روز قبل بیشتر بوده است. همین روند را حفظ کن."
-        weekDone < previousWeek -> "ثبت‌های موفق این هفته کمتر از هفته‌ی قبل است. هدف روزانه را کوچک‌تر و قابل انجام‌تر کن."
-        else -> "فعالیت این هفته تقریباً هم‌سطح هفته‌ی قبل است. تداوم را حفظ کن."
+        completedLogs.isEmpty() -> stringResource(R.string.main_insight_no_data)
+        weekDone > previousWeek -> stringResource(R.string.main_insight_week_up)
+        weekDone < previousWeek -> stringResource(R.string.main_insight_week_down)
+        else -> stringResource(R.string.main_insight_week_same)
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
         item {
@@ -892,7 +892,7 @@ private fun ProgressHub(
                 Text("SPARK LEVEL", color = VioletLight, fontWeight = FontWeight.Black, letterSpacing = SparkDimensions.sp2)
                 Spacer(Modifier.height(SparkDimensions.dp6))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("سطح $level", color = White, fontSize = SparkDimensions.sp27, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.main_level, level), color = White, fontSize = SparkDimensions.sp27, fontWeight = FontWeight.Black)
                     Spacer(Modifier.width(SparkDimensions.dp10))
                     Text("$xp XP", color = Cyan, fontWeight = FontWeight.Bold)
                 }
@@ -900,32 +900,32 @@ private fun ProgressHub(
                 Box(Modifier.fillMaxWidth().height(SparkDimensions.dp9).clip(CircleShape).background(PanelAlt)) {
                     Box(Modifier.fillMaxWidth(animatedXpProgress).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(Violet, Cyan))))
                 }
-                Text("$xpInLevel از ۱۰۰ XP تا سطح بعدی", color = Muted, fontSize = SparkDimensions.sp11, modifier = Modifier.padding(top = SparkDimensions.dp6))
-                Text("هر تکمیل یکتای عادت یا کار در روز = ۱۰ XP. امتیازها از سوابق ذخیره‌شده محاسبه می‌شوند.", color = Muted, fontSize = SparkDimensions.sp10)
+                Text(stringResource(R.string.main_xp_to_next, xpInLevel), color = Muted, fontSize = SparkDimensions.sp11, modifier = Modifier.padding(top = SparkDimensions.dp6))
+                Text(stringResource(R.string.main_xp_rule), color = Muted, fontSize = SparkDimensions.sp10)
             }
         }
         item {
             Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16)) {
-                Text("چالش امروز", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
+                Text(stringResource(R.string.main_challenge_today), color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
                 Spacer(Modifier.height(SparkDimensions.dp6))
-                Text(if (challengeTarget == 0) "برای شروع، یک عادت یا کار ثبت کن." else "تکمیل $challengeTarget فعالیت امروز", color = Muted, fontSize = SparkDimensions.sp12)
+                Text(if (challengeTarget == 0) stringResource(R.string.main_challenge_start) else stringResource(R.string.main_challenge_target, challengeTarget), color = Muted, fontSize = SparkDimensions.sp12)
                 Spacer(Modifier.height(SparkDimensions.dp10))
                 LinearProgressIndicator(progress = animatedChallengeProgress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp8).clip(CircleShape), color = Cyan, trackColor = PanelAlt)
-                Text(if (challengeTarget == 0) "بدون فعالیت برنامه‌ریزی‌شده" else "$challengeDone از $challengeTarget", color = Cyan, fontSize = SparkDimensions.sp12, modifier = Modifier.padding(top = SparkDimensions.dp6))
+                Text(if (challengeTarget == 0) stringResource(R.string.main_no_scheduled_activity) else stringResource(R.string.main_challenge_progress, challengeDone, challengeTarget), color = Cyan, fontSize = SparkDimensions.sp12, modifier = Modifier.padding(top = SparkDimensions.dp6))
             }
         }
         item {
             Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16)) {
-                Text("چالش هفتگی", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
-                Text("هدف: ۱۰ تکمیل یکتای عادت یا کار در هفت روز اخیر", color = Muted, fontSize = SparkDimensions.sp11)
+                Text(stringResource(R.string.main_weekly_challenge), color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
+                Text(stringResource(R.string.main_weekly_target), color = Muted, fontSize = SparkDimensions.sp11)
                 Spacer(Modifier.height(SparkDimensions.dp9))
                 LinearProgressIndicator(progress = animatedWeeklyProgress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp8).clip(CircleShape), color = Violet, trackColor = PanelAlt)
-                Text("$weeklyDone از $weeklyTarget فعالیت", color = Cyan, fontSize = SparkDimensions.sp12, modifier = Modifier.padding(top = SparkDimensions.dp6))
+                Text(stringResource(R.string.main_weekly_progress, weeklyDone, weeklyTarget), color = Cyan, fontSize = SparkDimensions.sp12, modifier = Modifier.padding(top = SparkDimensions.dp6))
             }
         }
         item {
             Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16)) {
-                Text("دستاوردها", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
+                Text(stringResource(R.string.main_achievements), color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
                 milestones.forEach { (required, name) ->
                     val unlocked = totalActivities >= required
                     Row(Modifier.fillMaxWidth().padding(top = SparkDimensions.dp12), verticalAlignment = Alignment.CenterVertically) {
@@ -933,19 +933,19 @@ private fun ProgressHub(
                         Spacer(Modifier.width(SparkDimensions.dp10))
                         Column(Modifier.weight(1f)) {
                             Text(name, color = if (unlocked) White else Muted, fontWeight = FontWeight.SemiBold)
-                            Text("$required ثبت موفق موردنیاز", color = Muted, fontSize = SparkDimensions.sp10)
+                            Text(stringResource(R.string.main_required_entries, required), color = Muted, fontSize = SparkDimensions.sp10)
                         }
-                        Text(if (unlocked) "باز شد" else "${totalActivities}/$required", color = if (unlocked) Cyan else Muted, fontSize = SparkDimensions.sp11)
+                        Text(if (unlocked) stringResource(R.string.main_unlocked) else "${totalActivities}/$required", color = if (unlocked) Cyan else Muted, fontSize = SparkDimensions.sp11)
                     }
                 }
             }
         }
         item {
             Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16)) {
-                Text("بینش هوشمند", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
+                Text(stringResource(R.string.main_smart_insight), color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
                 Spacer(Modifier.height(SparkDimensions.dp7))
                 Text(insight, color = Muted, fontSize = SparkDimensions.sp13)
-                Text("مبنای تحلیل: $weekDone ثبت این هفته، $previousWeek ثبت در هفته‌ی قبل", color = Cyan, fontSize = SparkDimensions.sp10, modifier = Modifier.padding(top = SparkDimensions.dp8))
+                Text(stringResource(R.string.main_insight_basis, weekDone, previousWeek), color = Cyan, fontSize = SparkDimensions.sp10, modifier = Modifier.padding(top = SparkDimensions.dp8))
             }
         }
         item {
@@ -962,18 +962,18 @@ private fun ProgressHub(
         }
         item {
             Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp12)) {
-                Text("ظاهر برنامه", color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
-                Text("تم", color = Muted, fontSize = SparkDimensions.sp12)
+                Text(stringResource(R.string.main_appearance), color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17)
+                Text(stringResource(R.string.main_theme), color = Muted, fontSize = SparkDimensions.sp12)
                 val themeOptions = listOf(
-                    "neon" to "نئون بنفش",
-                    "dark" to "مشکی عمیق",
-                    "midnight" to "نیمه‌شب",
-                    "neon-blue" to "نئون آبی",
-                    "neon-green" to "نئون سبز",
-                    "neon-pink" to "نئون صورتی",
-                    "neon-red" to "نئون قرمز",
-                    "minimal" to "مینیمال",
-                    "light" to "روشن"
+                    "neon" to stringResource(R.string.theme_neon_purple),
+                    "dark" to stringResource(R.string.theme_deep_black),
+                    "midnight" to stringResource(R.string.theme_midnight),
+                    "neon-blue" to stringResource(R.string.theme_neon_blue),
+                    "neon-green" to stringResource(R.string.theme_neon_green),
+                    "neon-pink" to stringResource(R.string.theme_neon_pink),
+                    "neon-red" to stringResource(R.string.theme_neon_red),
+                    "minimal" to stringResource(R.string.theme_minimal),
+                    "light" to stringResource(R.string.theme_light)
                 )
                 themeOptions.chunked(3).forEach { group ->
                     Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp7)) {
@@ -994,16 +994,16 @@ private fun ProgressHub(
                         }
                     }
                 }
-                Text("رنگ تأکیدی", color = Muted, fontSize = SparkDimensions.sp12)
+                Text(stringResource(R.string.main_accent_color), color = Muted, fontSize = SparkDimensions.sp12)
                 Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp7)) {
-                    listOf("violet" to "بنفش", "cyan" to "فیروزه‌ای", "lime" to "سبز", "pink" to "صورتی").forEach { (key, label) ->
+                    listOf("violet" to stringResource(R.string.accent_purple), "cyan" to stringResource(R.string.accent_turquoise), "lime" to stringResource(R.string.accent_green), "pink" to stringResource(R.string.accent_pink)).forEach { (key, label) ->
                         FilterChip(selected = settings.accent == key, onClick = { onSettingsChange(settings.copy(accent = key)) }, label = { Text(label) })
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("کاهش انیمیشن‌ها", color = White)
-                        Text("برای حرکت کمتر و مصرف پایین‌تر", color = Muted, fontSize = SparkDimensions.sp10)
+                        Text(stringResource(R.string.main_reduce_motion), color = White)
+                        Text(stringResource(R.string.main_reduce_motion_hint), color = Muted, fontSize = SparkDimensions.sp10)
                     }
                     Switch(checked = settings.reducedMotion, onCheckedChange = { onSettingsChange(settings.copy(reducedMotion = it)) })
                 }
@@ -1011,7 +1011,7 @@ private fun ProgressHub(
         }
     }
     newlyUnlockedMilestone?.let { milestone ->
-        SparkCelebrationOverlay(heading = "دستاورد جدید", title = milestone, onDismiss = { newlyUnlockedMilestone = null })
+        SparkCelebrationOverlay(heading = stringResource(R.string.main_new_achievement), title = milestone, onDismiss = { newlyUnlockedMilestone = null })
     }
 }
 
@@ -1023,10 +1023,10 @@ private fun HabitEditor(
 ) {
     var title by remember(initial) { mutableStateOf(initial?.title.orEmpty()) }
     var note by remember(initial) { mutableStateOf(initial?.note.orEmpty()) }
-    var category by remember(initial) { mutableStateOf(initial?.category ?: "عمومی") }
+    var category by remember(initial) { mutableStateOf(initial?.category ?: stringResource(R.string.task_category_default)) }
     val days = listOf(
-        "MONDAY" to "دوشنبه", "TUESDAY" to "سه‌شنبه", "WEDNESDAY" to "چهارشنبه",
-        "THURSDAY" to "پنجشنبه", "FRIDAY" to "جمعه", "SATURDAY" to "شنبه", "SUNDAY" to "یکشنبه"
+        "MONDAY" to stringResource(R.string.weekday_mon_full), "TUESDAY" to stringResource(R.string.weekday_tue_full), "WEDNESDAY" to stringResource(R.string.weekday_wed_full),
+        "THURSDAY" to stringResource(R.string.weekday_thu_full), "FRIDAY" to stringResource(R.string.weekday_fri_full), "SATURDAY" to stringResource(R.string.weekday_sat_full), "SUNDAY" to stringResource(R.string.weekday_sun_full)
     )
     var selectedDays by remember(initial) {
         mutableStateOf(
@@ -1048,20 +1048,21 @@ private fun HabitEditor(
     var draftMinute by remember(initial) { mutableIntStateOf(initialTime?.minute ?: 0) }
     var showTimePicker by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
 
     AlertDialog(
         onDismissRequest = dismiss,
         containerColor = Panel,
-        title = { Text(if (initial == null) "عادت جدید" else "ویرایش عادت", color = White) },
+        title = { Text(if (initial == null) stringResource(R.string.habit_new) else stringResource(R.string.habit_edit), color = White) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
-                OutlinedTextField(title, { title = it; error = null }, label = { Text("نام عادت") }, singleLine = true)
-                OutlinedTextField(category, { category = it }, label = { Text("دسته‌بندی") }, singleLine = true)
-                OutlinedTextField(note, { note = it }, label = { Text("توضیحات (اختیاری)") }, minLines = 2)
+                OutlinedTextField(title, { title = it; error = null }, label = { Text(stringResource(R.string.habit_name)) }, singleLine = true)
+                OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.field_category)) }, singleLine = true)
+                OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.habit_description_optional)) }, minLines = 2)
 
-                Text("روزهای تکرار عادت", color = White, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.habit_repeat_days), color = White, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "عادت برای کارهایی است که مرتب انجام می‌دهی. برای خرید یا کار یک‌باره، از بخش «کارها» استفاده کن.",
+                    stringResource(R.string.habit_description_hint),
                     color = Muted, fontSize = SparkDimensions.sp11
                 )
                 days.chunked(4).forEach { group ->
@@ -1092,8 +1093,8 @@ private fun HabitEditor(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("یادآوری ساعت‌دار", color = White)
-                        Text("اختیاری است؛ اگر ساعت انتخاب نکنی، یادآوری تنظیم نمی‌شود.", color = Muted, fontSize = SparkDimensions.sp10)
+                        Text(stringResource(R.string.habit_timed_reminder), color = White)
+                        Text(stringResource(R.string.habit_reminder_optional_hint), color = Muted, fontSize = SparkDimensions.sp10)
                     }
                     Switch(
                         checked = reminderEnabled,
@@ -1118,13 +1119,13 @@ private fun HabitEditor(
                         Icon(Icons.Default.Schedule, contentDescription = null, tint = LocalSparkPalette.current.secondary)
                         Spacer(Modifier.width(SparkDimensions.dp8))
                         Text(
-                            selectedTime ?: "انتخاب ساعت",
+                            selectedTime ?: stringResource(R.string.habit_choose_time),
                             color = if (selectedTime == null) Muted else White,
                             fontSize = SparkDimensions.sp18,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(Modifier.weight(1f))
-                        Text("تنظیم", color = LocalSparkPalette.current.secondary, fontSize = SparkDimensions.sp12)
+                        Text(stringResource(R.string.action_set), color = LocalSparkPalette.current.secondary, fontSize = SparkDimensions.sp12)
                     }
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = SparkDimensions.sp12) }
@@ -1132,8 +1133,8 @@ private fun HabitEditor(
         },
         confirmButton = {
             TextButton(onClick = {
-                if (title.isBlank()) error = "عنوان نمی‌تواند خالی باشد."
-                else if (selectedDays.isEmpty()) error = "حداقل یک روز برای تکرار عادت انتخاب کن."
+                if (title.isBlank()) error = context.getString(R.string.habit_title_required)
+                else if (selectedDays.isEmpty()) error = context.getString(R.string.habit_repeat_day_required)
                 else {
                     save(
                         title, note, category,
@@ -1141,21 +1142,21 @@ private fun HabitEditor(
                         if (reminderEnabled) selectedTime.orEmpty() else ""
                     )
                 }
-            }) { Text("ذخیره", color = Violet) }
+            }) { Text(stringResource(R.string.weekly_save), color = Violet) }
         },
-        dismissButton = { TextButton(onClick = dismiss) { Text("انصراف", color = Muted) } }
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.weekly_cancel), color = Muted) } }
     )
 
     if (showTimePicker) {
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
             containerColor = Panel,
-            title = { Text("انتخاب ساعت یادآوری", color = White) },
+            title = { Text(stringResource(R.string.habit_choose_reminder_time), color = White) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        Text("ساعت", color = Muted)
-                        Text("دقیقه", color = Muted)
+                        Text(stringResource(R.string.time_hour), color = Muted)
+                        Text(stringResource(R.string.time_minute), color = Muted)
                     }
                     AndroidView(
                         modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp150),
@@ -1206,10 +1207,10 @@ private fun HabitEditor(
                 TextButton(onClick = {
                     selectedTime = String.format(Locale.ROOT, "%02d:%02d", draftHour, draftMinute)
                     showTimePicker = false
-                }) { Text("تأیید", color = LocalSparkPalette.current.secondary) }
+                }) { Text(stringResource(R.string.action_confirm), color = LocalSparkPalette.current.secondary) }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) { Text("انصراف", color = Muted) }
+                TextButton(onClick = { showTimePicker = false }) { Text(stringResource(R.string.weekly_cancel), color = Muted) }
             }
         )
     }
