@@ -771,7 +771,7 @@ private fun Statistics(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 MetricCard(stringResource(R.string.main_completed_tasks), report.completedTasks.toString(), Modifier.weight(1f))
-                MetricCard(stringResource(R.string.main_focus_time), (report.focusSeconds / 60).toString() + " دقیقه", Modifier.weight(1f))
+                MetricCard(stringResource(R.string.main_focus_time), stringResource(R.string.main_minutes, report.focusSeconds / 60), Modifier.weight(1f))
                 MetricCard(stringResource(R.string.weekly_open_tasks), tasks.count { !it.completed && !it.archived }.toString(), Modifier.weight(1f))
             }
         }

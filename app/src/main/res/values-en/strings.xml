@@ -283,7 +283,7 @@
     <string name="nav_habits_dashboard">Habits dashboard</string>
     <string name="action_add_habit">Add habit</string>
     <string name="action_add_task">Add task</string>
-    <string name="main_percent_value">%1$d%</string>
+    <string name="main_percent_value">%1$d%%</string>
     <string name="main_progress_today">Today's progress</string>
     <string name="main_add_first_habit">Add your first habit.</string>
     <string name="main_habits_completed">%1$d of %2$d habits completed</string>
