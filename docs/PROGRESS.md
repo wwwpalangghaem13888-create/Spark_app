@@ -59,13 +59,13 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 ## Stage ledger
 | Stage | Status | Evidence / next gate |
 |---|---|---|
-| 0 — Preparation and baseline | ✅ Automated + user-confirmed manual gate | Runs 48744277961 and 48748797376 passed all automated jobs. On 2026-12-18 the user confirmed the previously pending APK installation/data-integrity check was tested successfully. |
-| 1 — Notifications | ✅ Automated + user-confirmed device verification | Exact/inexact scheduling, contextual permission flow, rescheduling, diagnostics and regression tests implemented. Run `48759477449` passed unit tests/build and 2/2 emulator instrumentation tests. On 2026-12-18 the user confirmed the previously pending real-device notification checks were tested successfully. |
-| 2 — Structure and appearance | ⏳ Not started | Three-tab navigation, design system, themes and motion. |
-| 3 — Spark 5.0 core | ⏳ Not started | Dashboard, tasks, habits, calendar, goals, focus, XP and analytics. |
-| 4 — Gym | ⏳ Not started | Preserve the existing GYM habit; additive training tracker. |
-| 5 — Settings and profile | ⏳ Not started | Profile, themes, localization, backup and restore. |
-| 6 — Testing and delivery | ⏳ Not started | Unit/instrumentation tests, green CI, APK and unmerged PR. |
+| 0 — Preparation and baseline | ⚠️ Automated CI green; manual installation/data-integrity gate pending | Run 501 passed build and emulator tests. User must install the current Debug APK over the existing app and verify data remains intact. |
+| 1 — Notifications | ⚠️ Source and emulator coverage present; physical-device diagnosis pending | Exact-alarm grant recovery and local diagnostics exist; historical delayed/missing-notification cause is not yet proven on the user's phone. |
+| 2 — Structure and appearance | ⚠️ Partial source exists; full checklist and visual QA incomplete | Navigation/theme/motion components exist, but hard-coded strings, palette consistency, reduced-motion coverage and four-way RTL/LTR + light/dark QA remain open. |
+| 3 — Spark 5.0 core | ⚠️ Existing features present; full checklist incomplete | Existing task, habit, calendar, goal, focus and analytics code still needs requirement-by-requirement audit and tests. |
+| 4 — Gym | ⚠️ Gym schema v9 and tracker source exist; feature audit incomplete | Workout/session/set persistence and a basic screen exist; complete functionality, usability, test and visual acceptance are not established. |
+| 5 — Settings and profile | ⚠️ Existing settings/backup source; full acceptance incomplete | Complete profile, localization, theme, backup/restore coverage and corrupted-file QA remain open. |
+| 6 — Testing and delivery | ⚠️ Current CI green; final manual QA and delivery incomplete | Run 501 is green for source SHA 1df37f3; user device checks, full stage audit and unmerged delivery PR remain. |
 | 7 — Additional features | ⏳ Not started | Only after stages 0–6 are complete. |
 
 ## Architecture audit findings (baseline inventory)
@@ -77,7 +77,7 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 
 ## Newly approved scope — Gym
 - [x] User confirmed adding a dedicated Gym training tracker as a new independent module; existing GYM habit must remain unchanged.
-- [ ] Implement Stage 4 only after Stages 0–3 and required foundations permit safe schema changes; do not claim implementation has begun merely because scope is documented.
+- ⚠️ Gym entities, version 9 migration, backup serialization, and a basic tracker screen are already present in the branch. Stage 4 is still incomplete and must not be accepted until earlier stages and its full checklist/tests/QA are complete.
 - [ ] Recover exact initial training plan/load details from accessible prior context before seeding; unknown repetitions/sets remain blank until confirmed.
 
 ## Blockers / user-dependent items
@@ -386,3 +386,24 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - Instrumentation results: v6→v9 migration/data preservation; v8→v9 migration/data preservation; Gym backup export/import round-trip; weekly planning persistence after database reopen. No tests were removed, disabled, or skipped.
 - Debug APK artifact ID `17293072232` was downloaded from this exact run, ZIP contents checked, and `app-debug.apk` extracted. SHA-256: `5292e7c0b93b710c88f6c993eaa1f43e7ae207c3be0f8b715f30b0227f6306ae`.
 - Remaining Stage 0 and Stage 1 checks are device-dependent and remain unchecked until explicit results are supplied. Do not mark the entire Stage 0/1 complete from CI alone.
+
+
+## 2026-12-19 — CI run 501 completed successfully; manual gates remain open
+
+- **Branch state:** `spark-5.0-v2` is at documentation-only commit `e27a72a042f4fcb0bd3b2f8c18868c1f48c3d543`, whose parent is tested source commit `1df37f34b27f618c3744f8121b0ce5a2fe9f8449`. The only file changed by the documentation-only commit is this progress log. CI run 501 therefore validates the current code tree.
+- **CI green:** [Android CI run 501](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50447295342) completed with conclusion `success` for source SHA `1df37f34b27f618c3744f8121b0ce5a2fe9f8449`.
+  - Build job: `testDebugUnitTest`, Debug APK assembly, unsigned Release APK assembly, and artifact uploads succeeded.
+  - Emulator job: all 4 instrumentation tests passed:
+    1. `GymBackupRoundTripTest.exportAndImportPreserveWorkoutExerciseSessionAndSetData`
+    2. `SparkDatabaseMigrationTest.migratesVersionSixWithoutLosingDataAndEnforcesRelations`
+    3. `SparkDatabaseMigrationTest.migratesVersionEightToNineAndPreservesExistingData`
+    4. `WeeklyPlanningPersistenceTest.assigningAndMovingExistingTaskPersistsAfterReopenWithoutChangingDeadline`
+  - The v6→v9 and v8→v9 database migration paths therefore passed on the API 34 emulator in this run. This does not replace physical-device install or notification tests.
+- **Artifacts from the exact green run:** Debug APK artifact ID `17293072232`; unsigned Release APK artifact ID `17293595987`; Room schema artifact ID `17293127064`; instrumentation diagnostics artifact ID `17292724934`. Debug APK SHA-256: `5292e7c0b93b710c88f6c993eaa1f43e7ae207c3be0f8b715f30b0227f6306ae`.
+- **CI warnings, not failures:** KVM existed but remained inaccessible to the runner account, so the emulator used the TCG software fallback; emulator startup logged transient ADB/client warnings but booted and passed all tests. Compiler warnings remain for deprecated `Locale(String)`, Compose `LinearProgressIndicator(progress: Float)`, `Icons.Filled.ArrowBack`, one redundant Elvis operator, and D8's Java toolchain notice. Gradle 8.13 also emitted an out-of-date notice. None caused this run to fail; do not upgrade toolchain versions without checking AGP compatibility.
+- **Database history gap found in audit:** The generated `Spark-room-schemas` artifact contains both schema 8 and schema 9. The repository currently commits `8.json` but not `9.json`, even though `SparkDatabase` is version 9 with `exportSchema = true`. The generated v9 snapshot has identity hash `d507fd7ad0ee769464df590a4be1fd5f` and SHA-256 `c23cd4b9962e97db6c1affda5cfd6990ddf3ff5112cab3bc8b9f08942d262547`. Add this exact Room-generated snapshot in a dedicated schema commit and add CI validation for it; the current workflow checks only the historical v8 snapshot.
+- **Manual Stage 0 gate:** Still pending. No explicit user confirmation of installing this current APK over the existing app and preserving existing data was found. Do not uninstall the current app or clear its data if Android reports a signing mismatch.
+- **Manual Stage 1 gate:** Still pending. The diagnostic screen now distinguishes the last delivery's expected trigger from the next scheduled trigger and records receiver execution delay and whether the notification was handed to Android. This is useful evidence, but no real-device run has yet established the historical cause of delayed/missing notifications.
+- **No false closure:** Keep the corresponding Stage 0 and Stage 1 checklist boxes unchecked. Stage 2–6 source is partly present but not accepted as complete; Stage 7 remains blocked.
+- **Protected branches:** `main` remains `4d7775bcf3de69b10940b98ebee50b42940f2554`; `spark-5.0` and `spark-5.0-backup` remain `af1b6be5fba560f0c6ba6e93f2beccdd328995b2`. No protected branch or PR was modified or merged.
+- **Next:** The user must install the supplied Debug APK over the existing app and verify data preservation. If that passes, continue Stage 1's controlled physical-device notification diagnosis. Then commit the generated v9 schema and require CI to verify both historical schemas before proceeding.
