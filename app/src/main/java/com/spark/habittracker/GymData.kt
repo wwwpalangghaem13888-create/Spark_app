@@ -9,6 +9,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -118,6 +119,30 @@ interface GymDao {
     @Query("SELECT * FROM gym_sessions ORDER BY startedAt DESC")
     fun observeSessions(): Flow<List<GymSessionEntity>>
 
+    @Query("SELECT * FROM gym_sessions WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
+    suspend fun getActiveSession(): GymSessionEntity?
+
+    @Transaction
+    suspend fun getOrCreateActiveSession(workout: GymWorkoutEntity): Long {
+        getActiveSession()?.let { return it.id }
+        return insertSession(GymSessionEntity(
+            workoutId = workout.id,
+            workoutName = workout.name,
+            startedAt = System.currentTimeMillis()
+        ))
+    }
+
+    @Query("SELECT COUNT(*) FROM gym_exercises WHERE workoutId = :workoutId AND lower(trim(name)) = lower(trim(:name))")
+    suspend fun countExerciseName(workoutId: Long, name: String): Int
+
+    @Transaction
+    suspend fun insertExerciseIfUnique(exercise: GymExerciseEntity): Long {
+        require(countExerciseName(exercise.workoutId, exercise.name) == 0) {
+            "This exercise already exists in the selected workout."
+        }
+        return insertExercise(exercise)
+    }
+
     @Query("SELECT * FROM gym_sessions ORDER BY startedAt DESC")
     suspend fun getAllSessions(): List<GymSessionEntity>
 
@@ -176,7 +201,7 @@ class GymRepository internal constructor(private val dao: GymDao) {
     suspend fun addExercise(workoutId: Long, name: String, muscleGroup: String): Long {
         require(workoutId > 0L && name.isNotBlank()) { "A workout and exercise name are required." }
         val position = dao.getAllExercises().count { it.workoutId == workoutId }
-        return dao.insertExercise(
+        return dao.insertExerciseIfUnique(
             GymExerciseEntity(
                 workoutId = workoutId,
                 name = name.trim(),
@@ -188,14 +213,10 @@ class GymRepository internal constructor(private val dao: GymDao) {
 
     suspend fun deleteExercise(exercise: GymExerciseEntity) = dao.deleteExercise(exercise)
 
-    suspend fun startSession(workout: GymWorkoutEntity): Long =
-        dao.insertSession(
-            GymSessionEntity(
-                workoutId = workout.id,
-                workoutName = workout.name,
-                startedAt = System.currentTimeMillis()
-            )
-        )
+    suspend fun startSession(workout: GymWorkoutEntity): Long {
+        require(workout.id > 0L && workout.name.isNotBlank()) { "A valid workout is required." }
+        return dao.getOrCreateActiveSession(workout)
+    }
 
     suspend fun recordSet(
         sessionId: Long,
@@ -235,6 +256,11 @@ class GymRepository internal constructor(private val dao: GymDao) {
 }
 
 val GYM_WEEKDAYS = setOf("SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY")
+
+fun remainingGymRestSeconds(restUntilEpochMillis: Long, nowEpochMillis: Long): Int =
+    if (restUntilEpochMillis <= 0L) 0
+    else (((restUntilEpochMillis - nowEpochMillis + 999L) / 1000L).coerceAtLeast(0L))
+        .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
 fun gymSetVolume(set: GymSetEntity): Double = if (set.isWarmup) 0.0 else set.weightKg * set.reps
 

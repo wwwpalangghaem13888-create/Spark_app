@@ -362,3 +362,11 @@ Current stage: **Stage 2 — structure and appearance** (the user confirmed on 2
 - The checklist still has unchecked items in the global database requirements and Stage 0–6. Stage 2 has hardcoded Persian UI literals, incomplete theme-palette consistency, animation/reduced-motion gaps, and missing full light/dark + RTL/LTR visual QA. Stage 3–6 are not fully complete. No Stage 7 implementation is authorized.
 - PR audit: no open PR currently has head `spark-5.0-v2` and base `main`. PR #11 targets `spark-5.0-v2` from `spark-gym-dashboard-v1`; it is not the final delivery PR. No PR was merged or modified.
 - Next: let run 499 finish, inspect every job and relevant logs, confirm both APK artifacts and instrumentation results, and fix any real failure before accepting that SHA. Then provide the new Debug APK for in-place installation/data-retention testing. After the user's device confirmation, proceed to the remaining Stage 1 device diagnosis. Do not mark the exact root cause solved from a unit test alone.
+
+## 2026-12-19 — Gym session comparison and duplicate-name audit fixes
+
+- Updated active-session history comparison to use only the most recent completed session for the same workout. The session stream is ordered by `startedAt DESC`; unfinished sessions and older sessions are no longer mixed into the previous-best baseline.
+- Set logging now unwraps validated weight and repetition values once into non-null local values before persistence and estimated-1RM calculation.
+- Added an emulator regression test proving exercise-name uniqueness is case-insensitive and ignores surrounding whitespace, and that a rejected duplicate does not create another row.
+- The merge preserves the latest base-branch Room v8 schema snapshot, schema-recovery workflow, XP documentation, checklist changes, reminder diagnostics, and CI schema verification. No Room entity, schema version, migration, or backup serialization was changed by the gym work.
+- Validation must be recorded against the exact two-parent merge commit. The earlier CI run for the pre-merge feature head is not sufficient evidence for this final tree. Physical-device checks remain separate and unclaimed.
