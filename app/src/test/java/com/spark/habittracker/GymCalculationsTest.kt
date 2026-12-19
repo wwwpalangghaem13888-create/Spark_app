@@ -14,6 +14,14 @@ class GymCalculationsTest {
     }
 
     @Test
+    fun restTimerUsesEpochDeadlineAndRoundsUpRemainingSeconds() {
+        assertEquals(90, remainingGymRestSeconds(91_000L, 1_000L))
+        assertEquals(1, remainingGymRestSeconds(1_001L, 1_000L))
+        assertEquals(0, remainingGymRestSeconds(999L, 1_000L))
+        assertEquals(0, remainingGymRestSeconds(0L, 1_000L))
+    }
+
+    @Test
     fun estimatedOneRepMaxUsesEpleyFormulaWithinSupportedRepRange() {
         assertEquals(80.0, estimateGymOneRepMax(60.0, 10)!!, 0.0001)
         assertEquals(100.0, estimateGymOneRepMax(100.0, 1)!!, 0.0001)

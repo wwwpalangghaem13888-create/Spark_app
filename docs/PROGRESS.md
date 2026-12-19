@@ -407,3 +407,11 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - **No false closure:** Keep the corresponding Stage 0 and Stage 1 checklist boxes unchecked. Stage 2–6 source is partly present but not accepted as complete; Stage 7 remains blocked.
 - **Protected branches:** `main` remains `4d7775bcf3de69b10940b98ebee50b42940f2554`; `spark-5.0` and `spark-5.0-backup` remain `af1b6be5fba560f0c6ba6e93f2beccdd328995b2`. No protected branch or PR was modified or merged.
 - **Next:** The user must install the supplied Debug APK over the existing app and verify data preservation. If that passes, continue Stage 1's controlled physical-device notification diagnosis. Then commit the generated v9 schema and require CI to verify both historical schemas before proceeding.
+
+## 2026-12-19 — Gym session comparison and duplicate-name audit fixes
+
+- Updated active-session history comparison to use only the most recent completed session for the same workout. The session stream is ordered by `startedAt DESC`; unfinished sessions and older sessions are no longer mixed into the previous-best baseline.
+- Set logging now unwraps validated weight and repetition values once into non-null local values before persistence and estimated-1RM calculation.
+- Added an emulator regression test proving exercise-name uniqueness is case-insensitive and ignores surrounding whitespace, and that a rejected duplicate does not create another row.
+- The merge preserves the latest base-branch Room v8 schema snapshot, schema-recovery workflow, XP documentation, checklist changes, reminder diagnostics, and CI schema verification. No Room entity, schema version, migration, or backup serialization was changed by the gym work.
+- Validation must be recorded against the exact two-parent merge commit. The earlier CI run for the pre-merge feature head is not sufficient evidence for this final tree. Physical-device checks remain separate and unclaimed.
