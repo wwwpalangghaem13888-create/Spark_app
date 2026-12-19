@@ -16,7 +16,9 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - The reminder permission-grant rescheduling path and local delivery diagnostics are implemented. Unit tests cover action routing and delivery-delay calculation. The actual historical cause of missed/delayed reminders is still unproven until controlled physical-device diagnostics are recorded.
 - Stage 0 in-place installation/data-preservation confirmation and Stage 1 physical-device notification/root-cause verification remain pending in the authoritative checklist. Do not infer either from CI. Stages 2–6 are incomplete; Stage 7 remains blocked.
 - Protected branch heads were last verified unchanged: `main` = `4d7775bcf3de69b10940b98ebee50b42940f2554`; `spark-5.0` = `af1b6be5fba560f0c6ba6e93f2beccdd328995b2`; `spark-5.0-backup` = `af1b6be5fba560f0c6ba6e93f2beccdd328995b2`.
-- Next: supply the exact-run Debug APK for the Stage 0 in-place install/data-retention check. Keep Stage 1's physical-device reminder diagnosis separate; only after those sequential gates are closed may Stage 2 begin.
+- Exact-run Debug APK artifact `17293072232` was downloaded and extracted for the user. SHA-256 of `app-debug.apk`: `5292e7c0b93b710c88f6c993eaa1f43e7ae207c3be0f8b715f30b0227f6306ae`. The file is ready for the Stage 0 in-place install/data-retention check; no device-side installation is claimed.
+- Security caveat: the stable Debug signing keystore and its build credentials are currently present in the public repository. This Debug APK is for personal testing only, not production distribution. Before a production release, move signing to protected GitHub secrets and plan key rotation without risking user data or update compatibility.
+- Next: user tests the exact-run Debug APK over the existing installation without uninstalling or clearing data, then confirms whether the update succeeds and existing data remains. Keep Stage 1's physical-device reminder diagnosis separate; only after those sequential gates are closed may Stage 2 begin.
 
 ## Completed work
 - [x] Created/used isolated branch `spark-5.0-v2`; no edits to protected branches.
@@ -376,3 +378,11 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - **CI:** Run [501](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50447295342) targets exact source SHA `1df37f34b27f618c3744f8121b0ce5a2fe9f8449`. At this checkpoint, wrapper validation, committed Room v8 schema verification, JDK setup, and Gradle setup passed; the Gradle unit-test/APK-build step is still running. No final conclusion or artifact is claimed. Runs 498–500 were cancelled by newer pushes under the configured concurrency policy; cancellations are not test failures.
 - **Still pending:** Stage 0 requires the user to install a current CI APK over the existing installation and confirm data preservation. Stage 1 requires a controlled physical-device reminder test using the new diagnostic screen to establish whether the alarm itself is late/missing, whether receiver execution is late, or whether Android blocks notification delivery. Keep the final Stage 1 root-cause checkbox unchecked until that evidence exists.
 - **Sequence:** Do not start Stage 2 implementation until Stage 0 and Stage 1 gates are closed. Stage 7 remains blocked. Only `spark-5.0-v2` was updated; protected branches and PR merge state were not changed.
+
+
+## 2026-12-19 — CI 501 final verification and APK handoff
+
+- CI run [501](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50447295342) concluded `success` on source SHA `1df37f34b27f618c3744f8121b0ce5a2fe9f8449`. Build/unit tests and all 4 emulator instrumentation tests passed.
+- Instrumentation results: v6→v9 migration/data preservation; v8→v9 migration/data preservation; Gym backup export/import round-trip; weekly planning persistence after database reopen. No tests were removed, disabled, or skipped.
+- Debug APK artifact ID `17293072232` was downloaded from this exact run, ZIP contents checked, and `app-debug.apk` extracted. SHA-256: `5292e7c0b93b710c88f6c993eaa1f43e7ae207c3be0f8b715f30b0227f6306ae`.
+- Remaining Stage 0 and Stage 1 checks are device-dependent and remain unchecked until explicit results are supplied. Do not mark the entire Stage 0/1 complete from CI alone.
