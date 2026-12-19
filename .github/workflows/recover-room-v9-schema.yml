@@ -1,0 +1,84 @@
+name: Recover generated Room v9 schema
+
+on:
+  push:
+    branches: [spark-5.0-v2]
+    paths:
+      - ".github/workflows/recover-room-v9-schema.yml"
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: recover-room-v9-schema
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    name: Commit verified Room v9 schema from CI artifact
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v6
+        with:
+          ref: spark-5.0-v2
+          fetch-depth: 0
+
+      - name: Download schema artifact from green CI 501
+        uses: actions/download-artifact@v4
+        with:
+          name: Spark-room-schemas
+          path: recovered-schema
+          repository: ${{ github.repository }}
+          run-id: 50447295342
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify generated v9 snapshot and copy it
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import shutil
+
+          source = Path("recovered-schema/com.spark.habittracker.SparkDatabase/9.json")
+          target = Path("app/schemas/com.spark.habittracker.SparkDatabase/9.json")
+          if not source.is_file():
+              raise SystemExit(f"Artifact did not contain expected schema: {source}")
+          raw = source.read_bytes()
+          data = json.loads(raw)
+          database = data.get("database", {})
+          if database.get("version") != 9:
+              raise SystemExit(f"Expected Room schema v9, got {database.get('version')!r}")
+          expected_identity = "d507fd7ad0ee769464df590a4be1fd5f"
+          if database.get("identityHash") != expected_identity:
+              raise SystemExit("Room v9 identity hash does not match the reviewed CI artifact.")
+          expected_sha256 = "c23cd4b9962e97db6c1affda5cfd6990ddf3ff5112cab3bc8b9f08942d262547"
+          actual_sha256 = hashlib.sha256(raw).hexdigest()
+          if actual_sha256 != expected_sha256:
+              raise SystemExit(f"Room v9 artifact checksum mismatch: {actual_sha256}")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(source, target)
+          print(f"Verified Room v9 schema: {target}")
+          print(f"Identity hash: {expected_identity}")
+          print(f"SHA-256: {actual_sha256}")
+          print(f"Entity count: {len(database.get('entities', []))}")
+          PY
+
+      - name: Commit schema snapshot to working branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/schemas/com.spark.habittracker.SparkDatabase/9.json
+          if git diff --cached --quiet; then
+            echo "Room v9 schema is already committed."
+            exit 0
+          fi
+          git commit -m "chore(database): commit generated Room v9 schema"
+          git push origin HEAD:spark-5.0-v2
