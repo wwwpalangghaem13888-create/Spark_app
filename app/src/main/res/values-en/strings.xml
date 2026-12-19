@@ -188,12 +188,12 @@
     <string name="calendar_day">Day</string>
     <string name="calendar_week">Week</string>
     <string name="calendar_month">Month</string>
-    <string name="calendar_weekday_sat">S</string>
-    <string name="calendar_weekday_sun">S</string>
+    <string name="calendar_weekday_sat">Sa</string>
+    <string name="calendar_weekday_sun">Su</string>
     <string name="calendar_weekday_mon">M</string>
-    <string name="calendar_weekday_tue">T</string>
+    <string name="calendar_weekday_tue">Tu</string>
     <string name="calendar_weekday_wed">W</string>
-    <string name="calendar_weekday_thu">T</string>
+    <string name="calendar_weekday_thu">Th</string>
     <string name="calendar_weekday_fri">F</string>
     <string name="calendar_schedule_heading">Schedule for %1$s</string>
     <string name="calendar_empty_day">Nothing is scheduled for this day.</string>

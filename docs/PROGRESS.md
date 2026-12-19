@@ -486,3 +486,10 @@ Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-pl
 - New tasks now receive the localized default category before opening the editor. Task creation and duplication pass localized defaults/suffixes into the repository layer.
 - Corrected the remaining Dashboard call to combine the app reduced-motion preference with Android system animation settings; habit check and content-size animations now use the same combined policy.
 - English apostrophes in Android string resources are escaped. The previous AAPT failure is documented above; the latest full CI run is still pending.
+
+
+## 2026-12-19 — Locale-aware date labels
+
+- Calendar month/day labels now use the active app locale: Persian uses the Persian calendar formatter; English uses its locale-specific Gregorian labels. Weekday headings use distinct English abbreviations to avoid duplicate S/T labels.
+- The habit date header in MainActivity and the weekly planner date range now format according to the active locale instead of forcing Persian or ISO-only labels.
+- This is a formatting-only change; persisted dates remain ISO-8601 LocalDate values and no database migration is needed.

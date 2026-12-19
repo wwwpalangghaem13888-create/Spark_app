@@ -35,16 +35,22 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 
 
 @Composable
 fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskEntity>, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val dateFormatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     val plannerDayNames = listOf(stringResource(R.string.weekday_sat_full), stringResource(R.string.weekday_sun_full), stringResource(R.string.weekday_mon_full), stringResource(R.string.weekday_tue_full), stringResource(R.string.weekday_wed_full), stringResource(R.string.weekday_thu_full), stringResource(R.string.weekday_fri_full))
     var weekStart by remember { mutableStateOf(saturdayWeekStart(LocalDate.now())) }
     val weekEnd = weekStart.plusDays(7)
@@ -72,7 +78,7 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                 }
             }
         }
-        Text(stringResource(R.string.weekly_date_range, weekStart.toString(), weekEnd.minusDays(1).toString()), style = MaterialTheme.typography.bodySmall,
+        Text(stringResource(R.string.weekly_date_range, weekStart.format(dateFormatter), weekEnd.minusDays(1).format(dateFormatter)), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10), modifier = Modifier.fillMaxSize()) {
             item {

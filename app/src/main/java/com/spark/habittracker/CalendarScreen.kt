@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import java.util.Date
@@ -64,8 +64,8 @@ fun SparkCalendarScreen(
 ) {
     var modeIndex by remember { mutableIntStateOf(2) }
     val mode = CalendarMode.entries[modeIndex]
-    val locale = Locale("fa")
-    val monthLabel = remember(selectedDate) { persianDateLabel(selectedDate, "MMMM yyyy") }
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val monthLabel = remember(selectedDate, locale) { localizedDateLabel(selectedDate, "MMMM yyyy", locale) }
     val today = LocalDate.now()
     val doneIds = logs.filter { it.date == selectedDate.toString() && it.isCompleted }
         .map { it.habitId }.toSet()
@@ -109,7 +109,7 @@ fun SparkCalendarScreen(
                 })
             }) { Icon(Icons.Default.ChevronRight, contentDescription = stringResource(R.string.calendar_previous_period)) }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (mode == CalendarMode.MONTH) monthLabel else persianDateLabel(selectedDate, "d MMMM yyyy"), style = MaterialTheme.typography.titleMedium)
+                Text(if (mode == CalendarMode.MONTH) monthLabel else localizedDateLabel(selectedDate, "d MMMM yyyy", locale), style = MaterialTheme.typography.titleMedium)
                 Text(if (selectedDate == today) stringResource(R.string.calendar_today) else selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, locale), style = MaterialTheme.typography.bodySmall)
             }
             IconButton(onClick = {
@@ -148,7 +148,7 @@ fun SparkCalendarScreen(
                                     .clickable { onDateChange(date) }.padding(vertical = SparkDimensions.dp7),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text(persianDateLabel(date, "d"), style = MaterialTheme.typography.bodyMedium)
+                                Text(localizedDateLabel(date, "d", locale), style = MaterialTheme.typography.bodyMedium)
                                 Text(
                                     if (habitCount + taskCount == 0) " " else "•".repeat(minOf(3, habitCount + taskCount)),
                                     color = MaterialTheme.colorScheme.primary,
@@ -199,12 +199,12 @@ fun SparkCalendarScreen(
 }
 
 
-private fun persianDateLabel(date: LocalDate, pattern: String): String {
+private fun localizedDateLabel(date: LocalDate, pattern: String, locale: Locale): String {
     val millis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    val persianLocale = ULocale("fa_IR@calendar=persian")
-    val calendar = Calendar.getInstance(TimeZone.getDefault(), persianLocale)
+    val displayLocale = if (locale.language == "fa") ULocale("fa_IR@calendar=persian") else ULocale.forLocale(locale)
+    val calendar = Calendar.getInstance(TimeZone.getDefault(), displayLocale)
     calendar.timeInMillis = millis
-    val formatter = IcuSimpleDateFormat(pattern, persianLocale)
+    val formatter = IcuSimpleDateFormat(pattern, displayLocale)
     formatter.calendar = calendar
     return formatter.format(Date(millis))
 }

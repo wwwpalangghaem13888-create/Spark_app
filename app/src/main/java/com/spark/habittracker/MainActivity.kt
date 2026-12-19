@@ -57,6 +57,7 @@ import com.spark.habittracker.ui.theme.SparkTheme
 import com.spark.habittracker.ui.theme.SparkSpacing
 import com.spark.habittracker.ui.theme.SparkCorners
 import com.spark.habittracker.ui.theme.SparkMotion
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
@@ -715,7 +716,9 @@ private fun HabitCard(h: HabitEntity, completed: Boolean, streak: Int, reducedMo
 
 @Composable
 private fun History(date: LocalDate, changeDate: (LocalDate) -> Unit, habits: List<HabitEntity>, done: Set<Long>) {
-    val formatter = remember { DateTimeFormatter.ofPattern("EEEE، d MMMM", Locale("fa")) }
+    val appLocale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val datePattern = if (appLocale.language == "fa") "EEEE، d MMMM" else "EEEE, MMMM d"
+    val formatter = remember(appLocale, datePattern) { DateTimeFormatter.ofPattern(datePattern, appLocale) }
     Column(Modifier.fillMaxSize().padding(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
         Row(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             IconButton(onClick = { changeDate(date.minusDays(1)) }) { Icon(Icons.Default.ChevronRight, stringResource(R.string.main_previous_day), tint = White) }
