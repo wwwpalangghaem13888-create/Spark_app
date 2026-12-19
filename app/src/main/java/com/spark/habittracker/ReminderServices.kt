@@ -341,6 +341,7 @@ class ReminderReceiver : BroadcastReceiver() {
 class SparkBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!shouldRescheduleRemindersForAction(intent.action)) return
+        GymRestTimerScheduler.reschedule(context)
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {

@@ -439,3 +439,22 @@ Current stage: **Stage 0–1 verification gates** (the current checklist keeps t
 - Run [509](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50451906615) was cancelled by the subsequent branch push under the configured same-branch CI concurrency policy. This is not a test failure. Run [501](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50447295342) remains the latest fully green completed run for app source tests and four emulator instrumentation tests, but it predates the new v8+v9 schema assertion.
 - **Manual gates remain open:** Stage 0 requires installing a current green CI Debug APK over the existing installation and confirming data preservation. Stage 1 requires a controlled physical-device reminder test with the diagnostic screen to establish the actual cause of delayed/missing notifications. These cannot be honestly closed by CI alone.
 - Stage 2 implementation is not accepted as complete. Stage 7 remains blocked until all earlier stages are complete. No protected branch was modified and no PR was merged.
+
+## 2026-12-19 — Gym session comparison and duplicate-name audit fixes
+
+- Updated active-session history comparison to use only the most recent completed session for the same workout. The session stream is ordered by `startedAt DESC`; unfinished sessions and older sessions are no longer mixed into the previous-best baseline.
+- Set logging now unwraps validated weight and repetition values once into non-null local values before persistence and estimated-1RM calculation.
+- Added an emulator regression test proving exercise-name uniqueness is case-insensitive and ignores surrounding whitespace, and that a rejected duplicate does not create another row.
+- The merge preserves the latest base-branch Room v8 schema snapshot, schema-recovery workflow, XP documentation, checklist changes, reminder diagnostics, and CI schema verification. No Room entity, schema version, migration, or backup serialization was changed by the gym work.
+- Validation must be recorded against the exact two-parent merge commit. The earlier CI run for the pre-merge feature head is not sufficient evidence for this final tree. Physical-device checks remain separate and unclaimed.
+
+
+## 2026-12-19 — Stage 4 Gym module completion implementation
+
+- Seed the four-day starter plan once, transactionally, with localized day-plan names. Existing user plans are never overwritten.
+- Added editing for workout names/days and exercise names/muscle groups, plus confirmed exercise removal. Workout deletion is blocked when session history exists so historical links are not silently detached.
+- Session history now displays all completed sessions rather than truncating the visible list to eight.
+- Added per-exercise trend charts for maximum working-set weight, total working-set volume, and estimated 1RM across the latest seven sessions of the same workout. Warmups and ambiguous legacy duplicate movement names are excluded from misleading comparisons.
+- Rest timers now persist their absolute deadline in app-private preferences and schedule an AlarmManager completion broadcast. Exact alarms are used only when Android allows them; otherwise the supported inexact fallback is used. Completion posts a notification through a dedicated sound/vibration channel, the manifest declares VIBRATE, and delivery checks both app-level notification access and the channel's enabled state. The active screen provides haptic feedback, and pending timers are restored after reboot, app replacement, time changes, and exact-alarm permission changes. Exact timing falls back to Android's inexact alarm when exact-alarm access is unavailable.
+- No Room entity, schema version, migration, or backup serialization change is introduced.
+- Regression coverage added for starter-plan idempotency, workout/exercise editing and uniqueness, history-preserving deletion guard, metric validation, timer deadline restoration, and per-exercise trend calculations. CI on the final stage commit remains the acceptance gate; physical-device notification behavior must still be checked separately.
