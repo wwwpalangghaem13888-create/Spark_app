@@ -512,3 +512,16 @@ Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-pl
 - A new Android CI run [546](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50548571952) was observed for the final source commit and was still in progress at the end of this check. No green result or APK is claimed.
 - Canonical checklist still has unchecked requirements in Stages 1–6. Stage 1's proven physical-device root cause remains open; Stage 2 has incomplete navigation/theme/localization/visual QA; Stages 3–6 contain unchecked functional and verification items. Stage 7 remains blocked.
 - Note: the branch `spark-5.0-v2` has been updated. The existing PR #11 is open/draft and its displayed scope is the gym dashboard redesign; this check did not establish that its head ref is `spark-5.0-v2`. Do not claim the above commits are included in PR #11 until the PR head is confirmed.
+
+
+## 2026-12-20 04:00 — Android CI 546 completed
+
+- Exact branch head validated: `spark-5.0-v2` at `e7c984cd00b8242de2af6ca05fad26104041914e`.
+- Android CI run [546](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50548571952) completed with conclusion `success`.
+- Job `Unit tests and APK builds` completed successfully. Its steps include unit tests, Debug APK assembly, unsigned Release APK assembly, and uploads.
+- Job `Database migration instrumentation tests` completed successfully. This confirms the configured emulator migration test job passed; it does not prove physical-device reminder delivery or full UI acceptance.
+- Exact-run artifacts: Debug APK [17333768605](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50548571952/artifacts/17333768605); unsigned Release APK [17334357070](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50548571952/artifacts/17334357070); Room schemas [17333914108](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50548571952/artifacts/17333914108); instrumentation diagnostics [17333864834](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50548571952/artifacts/17333864834).
+- The run's workflow metadata confirms `head_branch=spark-5.0-v2` and the exact SHA above. Both CI jobs were inspected after completion.
+- PR #11 remains open/draft. Its changed-file inventory is the Gym dashboard scope; this audit did not establish that PR #11's head ref equals `spark-5.0-v2`. CI 546 must not be presented as validation of PR #11 unless its head is confirmed. A checkpoint comment was added to PR #11 to preserve this distinction.
+- Canonical `docs/CHECKLIST.md` still has unchecked requirements in stages 1–6. Stage 1's physical-device notification root-cause evidence is pending; stage 2's complete visual/localization acceptance and stages 3–6 are incomplete. Stage 7 remains blocked and was not started.
+- No application source changes were made in this checkpoint; the three Kotlin fixes in commits `b0d1c94`, `0794b0c`, and `e7c984c` are covered by this green CI run. No merge was performed.
