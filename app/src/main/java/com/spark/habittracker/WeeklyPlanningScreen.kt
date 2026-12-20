@@ -140,6 +140,7 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                             val task = taskById[plan.taskId]
                             if (task != null) PlannedTaskRow(
                                 task = task, plan = plan, weekStart = weekStart, dayNames = plannerDayNames,
+                                occupiedDates = plansByTask[plan.taskId].orEmpty().map { it.plannedDate }.toSet(),
                                 onMove = { date -> scope.launch { repository.move(plan.id, date) } },
                                 onRemove = { scope.launch { repository.remove(plan.id) } }
                             )
@@ -159,8 +160,15 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
 }
 
 @Composable
-private fun PlannedTaskRow(task: TaskEntity, plan: TaskPlanEntity, weekStart: LocalDate, dayNames: List<String>,
-    onMove: (LocalDate) -> Unit, onRemove: () -> Unit) {
+private fun PlannedTaskRow(
+    task: TaskEntity,
+    plan: TaskPlanEntity,
+    weekStart: LocalDate,
+    dayNames: List<String>,
+    occupiedDates: Set<String>,
+    onMove: (LocalDate) -> Unit,
+    onRemove: () -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
@@ -174,8 +182,12 @@ private fun PlannedTaskRow(task: TaskEntity, plan: TaskPlanEntity, weekStart: Lo
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             (0L..6L).forEach { offset ->
                 val date = weekStart.plusDays(offset)
-                DropdownMenuItem(text = { Text(dayNames[offset.toInt()] + " · " + date) },
-                    onClick = { expanded = false; if (date.toString() != plan.plannedDate) onMove(date) })
+                val alreadyScheduled = date.toString() in occupiedDates && date.toString() != plan.plannedDate
+                DropdownMenuItem(
+                    text = { Text(dayNames[offset.toInt()] + " · " + date) },
+                    enabled = !alreadyScheduled,
+                    onClick = { expanded = false; if (date.toString() != plan.plannedDate) onMove(date) }
+                )
             }
             DropdownMenuItem(text = { Text(stringResource(R.string.weekly_remove)) }, onClick = { expanded = false; onRemove() })
         }
