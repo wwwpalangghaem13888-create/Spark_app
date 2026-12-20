@@ -8,6 +8,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -43,6 +44,9 @@ interface WeeklyPlanningDao {
     @Query("SELECT * FROM task_plans WHERE taskId = :taskId AND plannedDate = :date LIMIT 1")
     suspend fun findPlan(taskId: Long, date: String): TaskPlanEntity?
 
+    @Query("SELECT * FROM task_plans WHERE id = :planId LIMIT 1")
+    suspend fun findPlanById(planId: Long): TaskPlanEntity?
+
     @Query("SELECT * FROM task_plans")
     suspend fun getAllPlans(): List<TaskPlanEntity>
 
@@ -66,6 +70,19 @@ interface WeeklyPlanningDao {
 
     @Query("DELETE FROM task_plans WHERE id = :planId")
     suspend fun deletePlan(planId: Long): Int
+
+    /**
+     * Moves a planned session atomically. A task may only have one session per date;
+     * a collision is reported as false instead of leaking a SQLite constraint exception
+     * into the UI coroutine.
+     */
+    @Transaction
+    suspend fun movePlanIfAvailable(planId: Long, date: String, updatedAt: Long): Boolean {
+        val current = findPlanById(planId) ?: return false
+        val destination = findPlan(current.taskId, date)
+        if (destination != null && destination.id != planId) return false
+        return movePlan(planId, date, updatedAt) == 1
+    }
 }
 
 class WeeklyPlanningRepository internal constructor(private val dao: WeeklyPlanningDao) {
@@ -93,11 +110,13 @@ class WeeklyPlanningRepository internal constructor(private val dao: WeeklyPlann
             ?: error("Could not save the task plan.")
     }
 
-    suspend fun move(planId: Long, date: LocalDate) {
+    /**
+     * @return true when moved; false when the plan disappeared or that task is
+     * already scheduled on the destination date.
+     */
+    suspend fun move(planId: Long, date: LocalDate): Boolean {
         require(planId > 0)
-        require(dao.movePlan(planId, date.toString(), System.currentTimeMillis()) == 1) {
-            "The planned task no longer exists."
-        }
+        return dao.movePlanIfAvailable(planId, date.toString(), System.currentTimeMillis())
     }
 
     suspend fun remove(planId: Long) {
