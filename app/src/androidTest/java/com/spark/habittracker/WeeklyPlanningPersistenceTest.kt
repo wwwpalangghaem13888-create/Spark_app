@@ -13,6 +13,36 @@ import java.time.LocalDate
 @RunWith(AndroidJUnit4::class)
 class WeeklyPlanningPersistenceTest {
     @Test
+    fun movingIntoAnAlreadyScheduledDateIsRejectedWithoutLosingEitherPlan() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "weekly-plan-collision-test.db"
+        context.deleteDatabase(databaseName)
+        try {
+            val db = Room.databaseBuilder(context, SparkDatabase::class.java, databaseName)
+                .addMigrations(*SparkDatabaseFactory.migrations)
+                .allowMainThreadQueries()
+                .build()
+            val taskId = db.taskDao().insert(TaskEntity(title = "Math practice"))
+            val repository = WeeklyPlanningRepository(db.weeklyPlanningDao())
+            val monday = LocalDate.parse("2026-12-07")
+            val tuesday = monday.plusDays(1)
+            val firstPlan = repository.schedule(taskId, monday, 30)
+            val secondPlan = repository.schedule(taskId, tuesday, 45)
+
+            assertEquals(false, repository.move(firstPlan, tuesday))
+            val plans = db.weeklyPlanningDao().getAllPlans().sortedBy { it.plannedDate }
+            assertEquals(2, plans.size)
+            assertEquals(monday.toString(), plans[0].plannedDate)
+            assertEquals(30, plans[0].estimatedMinutes)
+            assertEquals(tuesday.toString(), plans[1].plannedDate)
+            assertEquals(45, plans[1].estimatedMinutes)
+            db.close()
+        } finally {
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
     fun assigningAndMovingExistingTaskPersistsAfterReopenWithoutChangingDeadline() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val databaseName = "weekly-plan-persistence-test.db"
@@ -30,7 +60,7 @@ class WeeklyPlanningPersistenceTest {
             val planId = repository.schedule(taskId, tuesday, 25)
             assertEquals(planId, repository.schedule(taskId, tuesday, 25))
             repository.setCapacity(tuesday, 30)
-            repository.move(planId, wednesday)
+            assertEquals(true, repository.move(planId, wednesday))
             db.close()
 
             db = Room.databaseBuilder(context, SparkDatabase::class.java, databaseName)
