@@ -199,7 +199,7 @@ fun SparkCalendarScreen(
 }
 
 
-private fun localizedDateLabel(date: LocalDate, pattern: String, locale: Locale): String {
+internal fun localizedDateLabel(date: LocalDate, pattern: String, locale: Locale): String {
     val millis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
     val displayLocale = if (locale.language == "fa") ULocale("fa_IR@calendar=persian") else ULocale.forLocale(locale)
     val calendar = Calendar.getInstance(TimeZone.getDefault(), displayLocale)
