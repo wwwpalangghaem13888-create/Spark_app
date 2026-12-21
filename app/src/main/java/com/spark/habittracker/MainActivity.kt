@@ -652,27 +652,31 @@ private fun Metric(label: String, value: String, modifier: Modifier) {
         animationSpec = tween(if (motionEnabled && numericValue != null) SparkMotion.standardMillis else 0),
         label = "metric-number"
     )
-    AnimatedContent(
-        targetState = if (numericValue == null) value else animatedNumber.toString(),
-        transitionSpec = {
-            if (motionEnabled) {
-                (fadeIn(tween(SparkMotion.fastMillis)) + slideInHorizontally(tween(SparkMotion.fastMillis)) { it / 3 }) togetherWith
-                    (fadeOut(tween(SparkMotion.fastMillis)) + slideOutHorizontally(tween(SparkMotion.fastMillis)) { -it / 3 })
-            } else fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-        },
-        label = "metric-value"
-    ) { animatedValue ->
-        Column(
-            modifier.shadow(SparkElevation.card, SparkCorners.medium)
-                .clip(SparkCorners.medium)
-                .background(Panel)
-                .animateContentSize(tween(if (motionEnabled) SparkMotion.standardMillis else 0))
-                .padding(SparkDimensions.dp13),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(animatedValue, color = Cyan, fontSize = SparkDimensions.sp21, fontWeight = FontWeight.Bold)
-            Text(label, color = Muted, fontSize = SparkDimensions.sp11)
+    Column(
+        modifier.shadow(SparkElevation.card, SparkCorners.medium)
+            .clip(SparkCorners.medium)
+            .background(Panel)
+            .animateContentSize(tween(if (motionEnabled) SparkMotion.standardMillis else 0))
+            .padding(SparkDimensions.dp13),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (numericValue != null) {
+            Text(animatedNumber.toString(), color = Cyan, fontSize = SparkDimensions.sp21, fontWeight = FontWeight.Bold)
+        } else {
+            AnimatedContent(
+                targetState = value,
+                transitionSpec = {
+                    if (motionEnabled) {
+                        (fadeIn(tween(SparkMotion.fastMillis)) + slideInHorizontally(tween(SparkMotion.fastMillis)) { it / 3 }) togetherWith
+                            (fadeOut(tween(SparkMotion.fastMillis)) + slideOutHorizontally(tween(SparkMotion.fastMillis)) { -it / 3 })
+                    } else fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                },
+                label = "metric-text"
+            ) { animatedValue ->
+                Text(animatedValue, color = Cyan, fontSize = SparkDimensions.sp21, fontWeight = FontWeight.Bold)
+            }
         }
+        Text(label, color = Muted, fontSize = SparkDimensions.sp11)
     }
 }
 
