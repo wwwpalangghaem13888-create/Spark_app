@@ -38,6 +38,9 @@ internal fun nextHabitReminder(habit: HabitEntity, afterMillis: Long, zoneId: Zo
 internal fun reminderDeliveryDelayMillis(expectedTriggerAt: Long?, deliveredAt: Long): Long? =
     expectedTriggerAt?.let { deliveredAt - it }
 
+internal fun reminderTestTriggerAt(nowMillis: Long, delayMillis: Long): Long =
+    nowMillis + delayMillis.coerceAtLeast(1L)
+
 internal data class ReminderDiagnosticSnapshot(
     val scheduledAt: Long,
     val scheduledTriggerAt: Long,
@@ -153,6 +156,8 @@ internal fun scheduleAlarmWithFallback(
 object ReminderScheduler {
     const val ACTION_FIRE = "com.spark.habittracker.REMINDER_FIRE"
     const val ACTION_SNOOZE = "com.spark.habittracker.REMINDER_SNOOZE"
+    const val ACTION_TEST_FIRE = "com.spark.habittracker.REMINDER_TEST_FIRE"
+    private const val TEST_REMINDER_DIAGNOSTIC_ID = Long.MAX_VALUE - 0x53504B
     internal const val CHANNEL_ID = "spark_reminders"
     private const val TEST_NOTIFICATION_ID = 0x53504B
 
@@ -248,6 +253,25 @@ object ReminderScheduler {
         }.getOrDefault(false)
     }
 
+    fun scheduleTestNotification(context: Context, delayMillis: Long = 60_000L): ReminderSchedulePrecision {
+        val triggerAt = reminderTestTriggerAt(System.currentTimeMillis(), delayMillis)
+        val intent = Intent(context, ReminderReceiver::class.java).setAction(ACTION_TEST_FIRE)
+        val pending = PendingIntent.getBroadcast(
+            context, TEST_REMINDER_ID_REQUEST_CODE, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val precision = scheduleAlarmWithFallback(
+            useExactAlarm = shouldUseExactAlarm(Build.VERSION.SDK_INT, canScheduleExactAlarms(context)),
+            scheduleExact = { alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending) },
+            scheduleInexact = { alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending) }
+        )
+        ReminderDiagnosticsStore.recordScheduled(context, TEST_REMINDER_DIAGNOSTIC_ID, triggerAt, precision)
+        return precision
+    }
+
+    private const val TEST_REMINDER_ID_REQUEST_CODE = 0x53504C
+
     fun showTestNotification(context: Context): Boolean {
         ensureChannel(context)
         if (!notificationsAllowed(context)) return false
@@ -279,6 +303,17 @@ object ReminderScheduler {
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ReminderScheduler.ACTION_TEST_FIRE) {
+            val deliveredAt = System.currentTimeMillis()
+            val posted = ReminderScheduler.showTestNotification(context)
+            ReminderDiagnosticsStore.recordDelivery(
+                context,
+                Long.MAX_VALUE - 0x53504B,
+                deliveredAt,
+                posted
+            )
+            return
+        }
         if (intent.action != ReminderScheduler.ACTION_FIRE && intent.action != ReminderScheduler.ACTION_SNOOZE) return
         val reminderId = intent.getLongExtra("reminder_id", -1L)
         if (reminderId <= 0L) return
