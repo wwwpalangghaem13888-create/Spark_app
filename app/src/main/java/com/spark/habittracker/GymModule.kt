@@ -12,6 +12,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -304,8 +305,13 @@ private fun GymActiveSession(repository: GymRepository, session: GymSessionEntit
                 Column(Modifier.fillMaxWidth().padding(top = SparkDimensions.dp8), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)) {
                     Text(remainingRest.toString() + "s", style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator(progress = (remainingRest.toFloat() / restSeconds.coerceAtLeast(1)).coerceIn(0f, 1f),
-                        modifier = Modifier.fillMaxWidth())
+                    val restProgress = (remainingRest.toFloat() / restSeconds.coerceAtLeast(1)).coerceIn(0f, 1f)
+                    val animatedRestProgress by animateFloatAsState(
+                        targetValue = restProgress,
+                        animationSpec = tween(if (motionEnabled) SparkMotion.progressMillis else 0),
+                        label = "gym-rest-progress"
+                    )
+                    LinearProgressIndicator(progress = animatedRestProgress, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
