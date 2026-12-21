@@ -412,4 +412,6 @@
     <string name="spark_error_permission">The required permission is unavailable.</string>
     <string name="spark_error_unexpected">An unexpected error occurred.</string>
     <string name="task_copy_suffix">(copy)</string>
+    <string name="weekly_operation_error">The operation could not be saved. Please try again.</string>
+    <string name="weekly_move_conflict">This task already has a session on the destination day.</string>
 </resources>
