@@ -179,6 +179,12 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
         if (it.mode == "STOPWATCH" || it.plannedDurationSeconds <= 0) 0f
         else (1f - (remaining ?: 0L).toFloat() / it.plannedDurationSeconds).coerceIn(0f, 1f)
     } ?: 0f
+    val motionEnabled = LocalSparkMotionEnabled.current
+    val animatedFocusProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = tween(if (motionEnabled) SparkMotion.progressMillis else 0),
+        label = "focus-progress"
+    )
 
     LaunchedEffect(activeSession?.id, remaining, activeSession?.pausedAt) {
         val current = activeSession
@@ -250,7 +256,7 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                     }, style = MaterialTheme.typography.titleMedium)
                 }
             }
-            if (activeSession.mode != "STOPWATCH") LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp10))
+            if (activeSession.mode != "STOPWATCH") LinearProgressIndicator(progress = animatedFocusProgress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp10))
             Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
                 if (activeSession.pausedAt == null) Button(onClick = { scope.launch {
                     repository.updateFocusPause(activeSession.id, now, activeSession.accumulatedPausedSeconds)
