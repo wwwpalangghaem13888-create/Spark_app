@@ -29,6 +29,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -309,7 +310,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
         },
         bottomBar = {
             NavigationBar(
-                modifier = Modifier.height(SparkSpacing.navBarHeight),
+                modifier = Modifier.height(58.dp),
                 containerColor = Panel,
                 tonalElevation = SparkDimensions.dp0
             ) {
@@ -645,15 +646,33 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier) {
     val motionEnabled = LocalSparkMotionEnabled.current
+    val numericValue = value.toIntOrNull()
+    val animatedNumber by animateIntAsState(
+        targetValue = numericValue ?: 0,
+        animationSpec = tween(if (motionEnabled && numericValue != null) SparkMotion.standardMillis else 0),
+        label = "metric-number"
+    )
     AnimatedContent(
-        targetState = value,
-        transitionSpec = { if (motionEnabled) fadeIn(tween(SparkMotion.fastMillis)) togetherWith fadeOut(tween(SparkMotion.fastMillis)) else fadeIn(tween(0)) togetherWith fadeOut(tween(0)) },
+        targetState = if (numericValue == null) value else animatedNumber.toString(),
+        transitionSpec = {
+            if (motionEnabled) {
+                (fadeIn(tween(SparkMotion.fastMillis)) + slideInHorizontally(tween(SparkMotion.fastMillis)) { it / 3 }) togetherWith
+                    (fadeOut(tween(SparkMotion.fastMillis)) + slideOutHorizontally(tween(SparkMotion.fastMillis)) { -it / 3 })
+            } else fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+        },
         label = "metric-value"
     ) { animatedValue ->
-    Column(modifier.shadow(SparkElevation.card, SparkCorners.medium).clip(SparkCorners.medium).background(Panel).animateContentSize(tween(if (motionEnabled) SparkMotion.standardMillis else 0)).padding(SparkDimensions.dp13), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(animatedValue, color = Cyan, fontSize = SparkDimensions.sp21, fontWeight = FontWeight.Bold)
-        Text(label, color = Muted, fontSize = SparkDimensions.sp11)
-    }
+        Column(
+            modifier.shadow(SparkElevation.card, SparkCorners.medium)
+                .clip(SparkCorners.medium)
+                .background(Panel)
+                .animateContentSize(tween(if (motionEnabled) SparkMotion.standardMillis else 0))
+                .padding(SparkDimensions.dp13),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(animatedValue, color = Cyan, fontSize = SparkDimensions.sp21, fontWeight = FontWeight.Bold)
+            Text(label, color = Muted, fontSize = SparkDimensions.sp11)
+        }
     }
 }
 
