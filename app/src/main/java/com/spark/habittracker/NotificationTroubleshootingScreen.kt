@@ -159,6 +159,14 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) { Text(stringResource(R.string.send_test_notification)) }
         testResult?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.primary) }
+        OutlinedButton(
+            onClick = {
+                ReminderScheduler.scheduleTestNotification(context)
+                testResult = R.string.test_notification_scheduled
+                refreshed = !refreshed
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(stringResource(R.string.schedule_test_notification)) }
         OutlinedButton(onClick = { refreshed = !refreshed }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.refresh_status))
         }
