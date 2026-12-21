@@ -310,7 +310,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
         },
         bottomBar = {
             NavigationBar(
-                modifier = Modifier.height(58.dp),
+                modifier = Modifier.height(SparkSpacing.navBarHeight),
                 containerColor = Panel,
                 tonalElevation = SparkDimensions.dp0
             ) {
@@ -839,9 +839,23 @@ private fun Statistics(
 
 @Composable
 private fun MetricCard(title: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.clip(SparkCorners.medium).background(Panel).padding(SparkDimensions.dp14)) {
+    val motionEnabled = LocalSparkMotionEnabled.current
+    val numericValue = value.toIntOrNull()
+    val animatedNumber by animateIntAsState(
+        targetValue = numericValue ?: 0,
+        animationSpec = tween(if (motionEnabled && numericValue != null) SparkMotion.standardMillis else 0),
+        label = "report-metric-number"
+    )
+    Column(
+        modifier.clip(SparkCorners.medium).background(Panel)
+            .animateContentSize(tween(if (motionEnabled) SparkMotion.standardMillis else 0))
+            .padding(SparkDimensions.dp14)
+    ) {
         Text(title, color = Muted, fontSize = SparkDimensions.sp11)
-        Text(value, color = White, fontSize = SparkDimensions.sp19, fontWeight = FontWeight.Bold)
+        Text(
+            if (numericValue != null) animatedNumber.toString() else value,
+            color = White, fontSize = SparkDimensions.sp19, fontWeight = FontWeight.Bold
+        )
     }
 }
 
