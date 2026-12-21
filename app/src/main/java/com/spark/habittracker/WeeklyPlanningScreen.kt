@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -51,6 +52,9 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
     val scope = rememberCoroutineScope()
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val dateFormatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+    val operationError = stringResource(R.string.weekly_operation_error)
+    val moveConflictError = stringResource(R.string.weekly_move_conflict)
+    var operationMessage by remember { mutableStateOf<String?>(null) }
     val plannerDayNames = listOf(stringResource(R.string.weekday_sat_full), stringResource(R.string.weekday_sun_full), stringResource(R.string.weekday_mon_full), stringResource(R.string.weekday_tue_full), stringResource(R.string.weekday_wed_full), stringResource(R.string.weekday_thu_full), stringResource(R.string.weekday_fri_full))
     var weekStart by remember { mutableStateOf(saturdayWeekStart(LocalDate.now())) }
     val weekEnd = weekStart.plusDays(7)
@@ -78,8 +82,9 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                 }
             }
         }
-        Text(stringResource(R.string.weekly_date_range, weekStart.format(dateFormatter), weekEnd.minusDays(1).format(dateFormatter)), style = MaterialTheme.typography.bodySmall,
+        Text(stringResource(R.string.weekly_date_range, localizedDateLabel(weekStart, "d MMMM yyyy", locale), localizedDateLabel(weekEnd.minusDays(1), "d MMMM yyyy", locale)), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+        operationMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp10), modifier = Modifier.fillMaxSize()) {
             item {
                 Text(stringResource(R.string.weekly_open_tasks), style = MaterialTheme.typography.titleMedium)
@@ -109,7 +114,7 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                 val load = plannedDayLoad(dayPlans, capacity)
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp12), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
-                        Text("${plannerDayNames[offset.toInt()]} · $day", style = MaterialTheme.typography.titleMedium)
+                        Text("${plannerDayNames[offset.toInt()]} · ${localizedDateLabel(day, "d MMMM yyyy", locale)}", style = MaterialTheme.typography.titleMedium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OutlinedTextField(
                                 value = capacityInputs[day.toString()].orEmpty(),
@@ -120,7 +125,7 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                             )
                             Button(onClick = {
                                 capacityInputs[day.toString()]?.toIntOrNull()?.takeIf { it > 0 }?.let { minutes ->
-                                    scope.launch { repository.setCapacity(day, minutes) }
+                                    scope.launch { try { repository.setCapacity(day, minutes); operationMessage = null } catch (error: Exception) { if (error is CancellationException) throw error; operationMessage = operationError } }
                                 }
                             }) { Text(stringResource(R.string.weekly_save)) }
                         }
@@ -141,8 +146,8 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
                             if (task != null) PlannedTaskRow(
                                 task = task, plan = plan, weekStart = weekStart, dayNames = plannerDayNames,
                                 occupiedDates = plansByTask[plan.taskId].orEmpty().map { it.plannedDate }.toSet(),
-                                onMove = { date -> scope.launch { repository.move(plan.id, date) } },
-                                onRemove = { scope.launch { repository.remove(plan.id) } }
+                                onMove = { date -> scope.launch { try { operationMessage = if (repository.move(plan.id, date)) null else moveConflictError } catch (error: Exception) { if (error is CancellationException) throw error; operationMessage = operationError } } },
+                                onRemove = { scope.launch { try { repository.remove(plan.id); operationMessage = null } catch (error: Exception) { if (error is CancellationException) throw error; operationMessage = operationError } } }
                             )
                         }
                     }
@@ -154,7 +159,7 @@ fun WeeklyPlanningScreen(repository: WeeklyPlanningRepository, tasks: List<TaskE
     selectedTask?.let { task ->
         ScheduleTaskDialog(task, weekStart, plannerDayNames, onDismiss = { selectedTask = null }) { date, estimate ->
             selectedTask = null
-            scope.launch { repository.schedule(task.id, date, estimate) }
+            scope.launch { try { repository.schedule(task.id, date, estimate); operationMessage = null } catch (error: Exception) { if (error is CancellationException) throw error; operationMessage = operationError } }
         }
     }
 }
