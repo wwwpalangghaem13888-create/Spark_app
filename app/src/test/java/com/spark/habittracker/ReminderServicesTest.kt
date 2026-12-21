@@ -86,6 +86,13 @@ class ReminderServicesTest {
     }
 
     @Test
+    fun scheduledTestReminderUsesPositiveDelayAndKeepsRequestedInterval() {
+        assertEquals(70_000L, reminderTestTriggerAt(10_000L, 60_000L))
+        assertEquals(10_001L, reminderTestTriggerAt(10_000L, 0L))
+        assertEquals(10_001L, reminderTestTriggerAt(10_000L, -5L))
+    }
+
+    @Test
     fun reminderDeliveryDelayIsMeasuredAgainstScheduledTime() {
         assertEquals(2_500L, reminderDeliveryDelayMillis(10_000L, 12_500L))
         assertEquals(-500L, reminderDeliveryDelayMillis(10_000L, 9_500L))
