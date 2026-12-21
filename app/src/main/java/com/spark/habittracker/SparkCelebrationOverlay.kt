@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -61,12 +62,26 @@ fun SparkCelebrationOverlay(heading: String, title: String, onDismiss: () -> Uni
         ) {
             Box(Modifier.fillMaxWidth().height(SparkDimensions.dp220), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxWidth().height(SparkDimensions.dp220)) {
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    repeat(20) { index ->
-                        val angle = index * (2.0 * PI / 20.0)
-                        val distance = size.minDimension * (0.06f + progress.value * 0.38f)
-                        val point = Offset(center.x + cos(angle).toFloat() * distance, center.y + sin(angle).toFloat() * distance)
-                        drawCircle(colors[index % colors.size], radius = SparkDimensions.dp4.toPx() * (1f - progress.value * 0.25f), center = point, alpha = 1f - progress.value * 0.35f)
+                    // Lightweight falling confetti: deterministic particles avoid per-frame allocations.
+                    if (motionEnabled) {
+                        val travel = size.height + SparkDimensions.dp16.toPx()
+                        repeat(28) { index ->
+                            val seed = index.toFloat()
+                            val startX = ((index * 47) % 101) / 100f * size.width
+                            val startY = -((index * 29) % 80).toFloat() / 100f * size.height
+                            val drift = ((index % 5) - 2) * SparkDimensions.dp18.toPx()
+                            val y = startY + progress.value * travel
+                            val x = (startX + drift * progress.value + size.width) % size.width
+                            val particleWidth = SparkDimensions.dp4.toPx() + (index % 3) * SparkDimensions.dp1.toPx()
+                            val particleHeight = SparkDimensions.dp8.toPx() + (index % 4) * SparkDimensions.dp2.toPx()
+                            drawRoundRect(
+                                color = colors[index % colors.size],
+                                topLeft = Offset(x, y),
+                                size = Size(particleWidth, particleHeight),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(particleWidth / 3f),
+                                alpha = 1f - progress.value * 0.15f
+                            )
+                        }
                     }
                 }
                 Column(
