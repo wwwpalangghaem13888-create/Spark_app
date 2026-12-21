@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -74,6 +75,11 @@ fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, hab
                 ) + repository.completedLinkedHabits(goal.id, startDate.toString(), endDate.toString())
             }
             val progress = goalProgressRatio(completed, goal.targetValue)
+            val animatedProgress by animateFloatAsState(
+                targetValue = progress,
+                animationSpec = tween(if (motionEnabled) SparkMotion.progressMillis else 0),
+                label = "goal-progress"
+            )
             Card(modifier = Modifier.animateContentSize(tween(if (motionEnabled) SparkMotion.standardMillis else 0)).animateItem(
                 fadeInSpec = if (motionEnabled) tween(SparkMotion.fastMillis) else null,
                 placementSpec = if (motionEnabled) tween(SparkMotion.standardMillis) else null,
@@ -84,7 +90,7 @@ fun GoalsScreen(repository: ProductivityRepository, tasks: List<TaskEntity>, hab
                     if (goal.description.isNotBlank()) Text(goal.description, style = MaterialTheme.typography.bodySmall)
                     goal.targetDate?.let { Text(stringResource(R.string.goal_due_prefix, it), style = MaterialTheme.typography.labelSmall) }
                     Text(stringResource(R.string.goal_linked_progress, completed, goal.targetValue.toInt()), style = MaterialTheme.typography.bodySmall)
-                    LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp8))
+                    LinearProgressIndicator(progress = animatedProgress, modifier = Modifier.fillMaxWidth().height(SparkDimensions.dp8))
                     Text(stringResource(R.string.goal_linked_summary, (progress * 100).toInt(), linkedTasks.size, linkedHabitIds.size), style = MaterialTheme.typography.labelSmall)
                     TextButton(onClick = { scope.launch { repository.archiveGoal(goal.id, System.currentTimeMillis()) } }) { Text(stringResource(R.string.goal_archive)) }
                 }
