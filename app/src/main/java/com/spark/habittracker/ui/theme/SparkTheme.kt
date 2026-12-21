@@ -86,7 +86,7 @@ object SparkSpacing {
     val xxl = 32.dp
     val page = 16.dp
     val cardGap = 14.dp
-    val navBarHeight = 58.dp
+    val navBarHeight = 68.dp
     val iconSmall = 18.dp
     val iconMedium = 22.dp
     val iconLarge = 32.dp
