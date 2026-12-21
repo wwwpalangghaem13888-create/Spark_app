@@ -1,9 +1,9 @@
 # Spark 5.0 — Progress Log
 
-Last updated: 2026-12-19  
+Last updated: 2026-12-21
 Working branch: `spark-5.0-v2`  
 Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
-Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-place update/data-integrity gate confirmed by user on 2026-12-19; Stage 1 root-cause evidence remains pending; Stages 2–6 remain incomplete, and Stage 7 is blocked)
+Current stage: **Stage 1 notification diagnosis** (user-confirmed physical-device tests passed on 2026-12-21; exact historical root cause remains unproven; Stages 2–6 remain incomplete, and Stage 7 is blocked)
 
 ## Current checkpoint
 - Latest application source commit validated by CI: `1df37f34b27f618c3744f8121b0ce5a2fe9f8449` (`fix(reminders): separate next schedule from last delivery diagnostics`). Subsequent branch commits in this checkpoint are documentation-only.
@@ -538,3 +538,12 @@ Current stage: **Stage 1 physical-device notification diagnosis** (Stage 0 in-pl
 - **Database schema correction:** current tree contains both authentic `app/schemas/com.spark.habittracker.SparkDatabase/8.json` and `9.json`; this resolves the old AUDIT.md statement that no schema files were tracked. The v8 schema is present in the current branch tree. Keep the dated older audit note as historical evidence, but treat the current tree listing and CI schema-verification step as the current evidence.
 - **Stage gate:** Stage 7 remains blocked. Stage 1's physical-device reminder root-cause test remains open; Stages 2–6 remain incomplete in the staged checklist. No Stage 7 work was started.
 - **Next concrete work:** complete a focused Planner/Task error-state and date-display remediation with tests, then run unit tests, APK build, and instrumentation CI on the resulting branch commit. Separately, PR #11 needs its English string escape errors fixed on its own head branch before it can be considered validated; that work must not be smuggled into this branch-only task.
+
+
+## 2026-12-21 — Physical-device notification test confirmation
+
+- The user explicitly confirmed that the physical-device notification tests were successful and that everything worked correctly.
+- This closes the physical-device test-execution/acceptance item in `docs/CHECKLIST.md`, based on user confirmation. No raw diagnostic export, exact timestamps, or measured delivery-delay values were supplied in this confirmation, so none are fabricated here.
+- The successful test demonstrates that the tested notification path worked under the tested conditions. It does **not** by itself identify the historical cause of earlier missed or delayed reminders. The exact root cause remains open until diagnostic evidence identifies it.
+- Latest observed CI at the time of this documentation update: Android CI run [558](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/50737825399) for source commit `b3b69e84bb78de0bf6adf916c71f440c4c66a556` was still in progress. Schema validation, checkout, wrapper validation, JDK setup, and Gradle setup had passed; the unit-test/APK build step was still running. This documentation commit will trigger a newer run; do not claim CI success or provide an APK until that exact run completes successfully.
+- Stage 1 remains open only for evidence-backed identification/documentation of the original root cause. Stages 2–6 remain incomplete; Stage 7 remains blocked.
