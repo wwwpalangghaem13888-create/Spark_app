@@ -8,6 +8,8 @@
     <string name="reminder_snooze_action">تعویق ۱۰ دقیقه</string>
     <string name="notification_test_title">اعلان آزمایشی Spark</string>
     <string name="notification_test_text">اعلان‌های Spark به‌درستی نمایش داده می‌شوند.</string>
+    <string name="schedule_test_notification">زمان‌بندی اعلان آزمایشی برای ۱ دقیقه بعد</string>
+    <string name="test_notification_scheduled">اعلان آزمایشی زمان‌بندی شد؛ پس از دریافت، گزارش را تازه‌سازی کن.</string>
     <string name="notification_diagnostics_title">عیب‌یابی اعلان</string>
     <string name="notification_diagnostics_intro">وضعیت مجوزها و محدودیت‌های پس‌زمینه را بررسی کن. محدودیت‌های سازندهٔ گوشی ممکن است روی زمان تحویل اعلان اثر بگذارند.</string>
     <string name="open_notification_diagnostics">بررسی وضعیت اعلان‌ها</string>
