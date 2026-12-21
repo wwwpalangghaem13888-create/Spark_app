@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -49,6 +50,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.res.painterResource
@@ -171,12 +175,18 @@ private fun TaskCard(
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val motionEnabled = LocalSparkMotionEnabled.current
+    val haptic = LocalHapticFeedback.current
+    val checkScale by animateFloatAsState(
+        targetValue = if (task.completed && motionEnabled) 1.12f else 1f,
+        animationSpec = tween(if (motionEnabled) SparkMotion.standardMillis else 0),
+        label = "task-check-bounce"
+    )
     val overdue = taskIsOverdue(task, LocalDate.now())
     Row(
         Modifier.fillMaxWidth().animateContentSize(tween(if (motionEnabled) SparkMotion.standardMillis else 0)).padding(SparkDimensions.dp2),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onToggle) {
+        IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onToggle() }, modifier = Modifier.scale(checkScale)) {
             Icon(
                 if (task.completed) Icons.Default.CheckCircle else Icons.Default.Circle,
                 contentDescription = if (task.completed) stringResource(R.string.task_restore) else stringResource(R.string.task_complete),
