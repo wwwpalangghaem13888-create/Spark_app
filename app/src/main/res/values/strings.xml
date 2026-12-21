@@ -412,4 +412,6 @@
     <string name="spark_error_permission">مجوز لازم در دسترس نیست.</string>
     <string name="spark_error_unexpected">خطای غیرمنتظره‌ای رخ داد.</string>
     <string name="task_copy_suffix">(کپی)</string>
+    <string name="weekly_operation_error">عملیات ذخیره نشد. دوباره تلاش کن.</string>
+    <string name="weekly_move_conflict">برای این وظیفه در روز مقصد جلسه‌ای وجود دارد.</string>
 </resources>
