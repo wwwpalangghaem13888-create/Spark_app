@@ -418,23 +418,24 @@ private fun GymVolumeChart(allSets: List<GymSetEntity>, sessions: List<GymSessio
 
 @Composable
 private fun GymPersonalRecordsCard(allSets: List<GymSetEntity>, sessions: List<GymSessionEntity>) {
-    val completedSessionIds = remember(sessions) { sessions.filter { it.endedAt != null }.map { it.id }.toSet() }
-    val records = remember(allSets, completedSessionIds) {
-        allSets.asSequence()
-            .filter { it.sessionId in completedSessionIds && !it.isWarmup }
-            .mapNotNull { set -> estimateGymOneRepMax(set.weightKg, set.reps)?.let { Triple(set.exerciseName, it, set.weightKg) } }
-            .groupBy { it.first.trim().lowercase(Locale.ROOT) }
-            .values.mapNotNull { group -> group.maxByOrNull { it.second } }
-            .sortedByDescending { it.second }.take(3)
-    }
+    val records = remember(allSets, sessions) { gymPersonalRecords(sessions, allSets) }
     if (records.isEmpty()) return
     Card(shape = SparkCorners.card, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp15), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
             Text(stringResource(R.string.gym_personal_records), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             records.forEachIndexed { index, record ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${index + 1}. ${record.first}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Text("${formatGymNumber(record.second)} kg", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp2)) {
+                        Text("${index + 1}. ${record.exerciseName}", style = MaterialTheme.typography.bodyMedium)
+                        Text(record.workoutName, style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("${formatGymNumber(record.estimatedOneRepMaxKg)} kg", color = MaterialTheme.colorScheme.secondary,
+                            fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.gym_best_weight) + ": ${formatGymNumber(record.bestWeightKg)} kg",
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
