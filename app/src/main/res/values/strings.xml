@@ -2,6 +2,12 @@
 <resources>
     <string name="reminder_channel_name">یادآورهای Spark</string>
     <string name="reminder_channel_description">اعلان‌های زمان‌بندی‌شده برای عادت‌ها، کارها و تمرکز</string>
+    <string name="reminder_alert_channel_name">هشدارهای Spark</string>
+    <string name="reminder_alert_channel_description">هشدارهای زمان‌بندی‌شده با اولویت بالا، صدا و لرزش</string>
+    <string name="reminder_delivery_mode_title">شیوهٔ یادآوری</string>
+    <string name="reminder_delivery_mode_description">نوتیفیکیشن آرام نمایش داده می‌شود؛ هشدار با اولویت بالا، صدا و لرزش اعلان می‌دهد. رفتار نهایی به تنظیمات کانال اندروید وابسته است.</string>
+    <string name="reminder_mode_notification">نوتیفیکیشن</string>
+    <string name="reminder_mode_alert">هشدار</string>
     <string name="reminder_notification_title">یادآوری Spark</string>
     <string name="reminder_task_text">زمان انجام این کار رسیده است.</string>
     <string name="reminder_habit_text">زمان انجام عادت برنامه‌ریزی‌شده رسیده است.</string>
