@@ -113,6 +113,28 @@ class GymCalculationsTest {
     }
 
     @Test
+    fun personalRecordsKeepSameNamedExercisesSeparateAcrossWorkouts() {
+        val sessions = listOf(
+            GymSessionEntity(id = 1, workoutId = 10, workoutName = "Upper A", startedAt = 1_000L, endedAt = 2_000L),
+            GymSessionEntity(id = 2, workoutId = 20, workoutName = "Upper B", startedAt = 3_000L, endedAt = 4_000L),
+            GymSessionEntity(id = 3, workoutId = 10, workoutName = "Upper A", startedAt = 5_000L, endedAt = null)
+        )
+        val sets = listOf(
+            GymSetEntity(sessionId = 1, exerciseName = "Bench Press", setNumber = 1, weightKg = 80.0, reps = 8),
+            GymSetEntity(sessionId = 2, exerciseName = "Bench Press", setNumber = 1, weightKg = 100.0, reps = 5),
+            GymSetEntity(sessionId = 3, exerciseName = "Bench Press", setNumber = 1, weightKg = 150.0, reps = 5),
+            GymSetEntity(sessionId = 1, exerciseName = "Bench Press", setNumber = 2, weightKg = 60.0, reps = 10, isWarmup = true)
+        )
+
+        val records = gymPersonalRecords(sessions, sets)
+
+        assertEquals(2, records.size)
+        assertEquals(setOf(10L, 20L), records.map { it.workoutId }.toSet())
+        assertEquals(100.0, records.first { it.workoutId == 20L }.bestWeightKg, 0.0)
+        assertEquals(80.0, records.first { it.workoutId == 10L }.bestWeightKg, 0.0)
+    }
+
+    @Test
     fun estimatedOneRepMaxUsesEpleyFormulaWithinSupportedRepRange() {
         assertEquals(80.0, estimateGymOneRepMax(60.0, 10)!!, 0.0001)
         assertEquals(100.0, estimateGymOneRepMax(100.0, 1)!!, 0.0001)
