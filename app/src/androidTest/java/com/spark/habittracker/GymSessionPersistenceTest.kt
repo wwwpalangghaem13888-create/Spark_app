@@ -19,6 +19,43 @@ import org.junit.runner.RunWith
 class GymSessionPersistenceTest {
 
     @Test
+    fun exerciseReorderingSwapsPositionsWithoutChangingExerciseIdentity() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), SparkDatabase::class.java
+        ).build()
+        try {
+            val dao = db.gymDao()
+            val workoutId = dao.insertWorkout(GymWorkoutEntity(name = "Order", dayOfWeek = "SATURDAY"))
+            val first = dao.insertExercise(GymExerciseEntity(workoutId = workoutId, name = "Bench", muscleGroup = "Chest", position = 0))
+            val second = dao.insertExercise(GymExerciseEntity(workoutId = workoutId, name = "Row", muscleGroup = "Back", position = 1))
+            GymRepository(dao).moveExercise(second, -1)
+            val ordered = dao.getAllExercises().filter { it.workoutId == workoutId }.sortedBy { it.position }
+            assertEquals(listOf(second, first), ordered.map { it.id })
+            assertEquals(setOf("Bench", "Row"), ordered.map { it.name }.toSet())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun warmupSetIsPersistedAndExcludedFromTrainingVolume() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(), SparkDatabase::class.java
+        ).build()
+        try {
+            val dao = db.gymDao()
+            val workoutId = dao.insertWorkout(GymWorkoutEntity(name = "Warmup", dayOfWeek = "MONDAY"))
+            val sessionId = dao.getOrCreateActiveSession(dao.getAllWorkouts().single { it.id == workoutId })
+            GymRepository(dao).recordSet(sessionId, "Squat", 1, 40.0, 10, null, null, isWarmup = true)
+            val stored = dao.getAllSets().single()
+            assertEquals(true, stored.isWarmup)
+            assertEquals(0.0, gymSetVolume(stored), 0.0)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun concurrentStartRequestsReuseOneActiveSession() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, SparkDatabase::class.java).build()
