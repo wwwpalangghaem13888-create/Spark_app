@@ -422,6 +422,43 @@ fun bestHistoricalExerciseOneRepMax(
         .maxOrNull()
 }
 
+data class GymPersonalRecord(
+    val workoutId: Long,
+    val workoutName: String,
+    val exerciseName: String,
+    val estimatedOneRepMaxKg: Double,
+    val bestWeightKg: Double
+)
+
+fun gymPersonalRecords(
+    sessions: List<GymSessionEntity>,
+    sets: List<GymSetEntity>,
+    limit: Int = 3
+): List<GymPersonalRecord> {
+    if (limit <= 0) return emptyList()
+    val completed = sessions.filter { it.endedAt != null }.associateBy { it.id }
+    return sets.asSequence()
+        .filter { !it.isWarmup && it.sessionId in completed }
+        .mapNotNull { set ->
+            val session = completed[set.sessionId] ?: return@mapNotNull null
+            val oneRepMax = estimateGymOneRepMax(set.weightKg, set.reps) ?: return@mapNotNull null
+            Triple(session, set, oneRepMax)
+        }
+        .groupBy { (session, set, _) -> session.workoutId to set.exerciseName.trim().lowercase(Locale.ROOT) }
+        .values.mapNotNull { group ->
+            val best = group.maxByOrNull { it.third } ?: return@mapNotNull null
+            GymPersonalRecord(
+                workoutId = best.first.workoutId ?: return@mapNotNull null,
+                workoutName = best.first.workoutName,
+                exerciseName = best.second.exerciseName,
+                estimatedOneRepMaxKg = best.third,
+                bestWeightKg = best.second.weightKg
+            )
+        }
+        .sortedByDescending { it.estimatedOneRepMaxKg }
+        .take(limit)
+}
+
 data class GymExerciseTrendPoint(
     val sessionId: Long,
     val startedAt: Long,
