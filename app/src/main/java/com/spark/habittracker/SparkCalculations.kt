@@ -111,3 +111,11 @@ internal fun bestProductivityHour(
     val maximum = counts.values.maxOrNull() ?: return null
     return counts.filterValues { it == maximum }.keys.minOrNull()
 }
+
+internal fun isHabitStreakAtRisk(
+    habit: HabitEntity,
+    completedToday: Boolean,
+    currentStreak: Int,
+    today: java.time.LocalDate,
+    zoneId: java.time.ZoneId = java.time.ZoneId.systemDefault()
+): Boolean = habit.isScheduledOn(today, zoneId) && !completedToday && currentStreak > 0
