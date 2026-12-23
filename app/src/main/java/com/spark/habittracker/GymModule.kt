@@ -41,6 +41,10 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.*
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,9 +100,11 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
         .mapNotNull { estimateGymOneRepMax(it.weightKg, it.reps) }.maxOrNull()
 
     if (activeSession != null) {
-        GymActiveSession(repository, activeSession, allSets, sessions) {
+        Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            GymActiveSession(repository, activeSession, allSets, sessions) {
             GymRestTimerScheduler.cancel(context, activeSession.id)
             scope.launch { repository.finishSession(activeSession) }
+            }
         }
     } else {
         LazyColumn(
@@ -503,6 +509,12 @@ private fun GymActiveSession(
     val motionEnabled = LocalSparkMotionEnabled.current
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
+    val hostView = LocalView.current
+    DisposableEffect(hostView) {
+        val wasKeepingScreenOn = hostView.keepScreenOn
+        hostView.keepScreenOn = true
+        onDispose { hostView.keepScreenOn = wasKeepingScreenOn }
+    }
     val exercises by (session.workoutId?.let(repository::observeExercises) ?: flowOf(emptyList<GymExerciseEntity>()))
         .collectAsState(initial = emptyList())
     val sets by repository.observeSets(session.id).collectAsState(initial = emptyList())
@@ -652,8 +664,8 @@ private fun GymExerciseLogger(
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val saveErrorText = stringResource(R.string.gym_set_save_error)
-    var weight by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
-    var reps by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
+    var weight by rememberSaveable(exercise.id, sessionId) { mutableStateOf(previousSets.lastOrNull { !it.isWarmup }?.weightKg?.let(::formatGymNumber) ?: "") }
+    var reps by rememberSaveable(exercise.id, sessionId) { mutableStateOf(previousSets.lastOrNull { !it.isWarmup }?.reps?.toString() ?: "") }
     var rpe by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
     var rir by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
