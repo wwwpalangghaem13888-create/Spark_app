@@ -8,6 +8,15 @@ import org.junit.Test
 
 class GymCalculationsTest {
     @Test
+    fun barbellPlateCalculatorReturnsSymmetricPerSideLoadout() {
+        assertEquals(listOf(20.0, 10.0), barbellPlatesPerSide(80.0))
+        assertEquals(emptyList<Double>(), barbellPlatesPerSide(20.0))
+        assertNull(barbellPlatesPerSide(19.0))
+        assertNull(barbellPlatesPerSide(41.0))
+        assertNull(barbellPlatesPerSide(Double.NaN))
+    }
+
+    @Test
     fun setVolumeUsesWeightTimesRepetitionsAndIgnoresWarmups() {
         val working = GymSetEntity(sessionId = 1, exerciseName = "Squat", setNumber = 1, weightKg = 60.0, reps = 8)
         val warmup = working.copy(isWarmup = true)
