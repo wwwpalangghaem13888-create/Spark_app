@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +53,8 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
     val notificationsEnabled = notificationPermissionGranted &&
         NotificationManagerCompat.from(context).areNotificationsEnabled()
-    val reminderChannelEnabled = ReminderScheduler.isReminderChannelEnabled(context)
+    var selectedDeliveryMode by remember { mutableStateOf(ReminderScheduler.deliveryMode(context)) }
+    val reminderChannelEnabled = ReminderScheduler.isReminderChannelEnabled(context, selectedDeliveryMode)
     val exactAlarmsEnabled = ReminderScheduler.canScheduleExactAlarms(context)
     val powerManager = context.getSystemService(android.content.Context.POWER_SERVICE) as PowerManager
     val batteryUnrestricted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
@@ -83,6 +85,33 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
             )
         }
         Text(stringResource(R.string.notification_diagnostics_intro), style = MaterialTheme.typography.bodyMedium)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(
+                Modifier.fillMaxWidth().padding(SparkDimensions.dp16),
+                verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)
+            ) {
+                Text(stringResource(R.string.reminder_delivery_mode_title), fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.reminder_delivery_mode_description), style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
+                    FilterChip(
+                        selected = selectedDeliveryMode == ReminderDeliveryMode.NOTIFICATION,
+                        onClick = {
+                            selectedDeliveryMode = ReminderDeliveryMode.NOTIFICATION
+                            ReminderScheduler.setDeliveryMode(context, selectedDeliveryMode)
+                        },
+                        label = { Text(stringResource(R.string.reminder_mode_notification)) }
+                    )
+                    FilterChip(
+                        selected = selectedDeliveryMode == ReminderDeliveryMode.ALERT,
+                        onClick = {
+                            selectedDeliveryMode = ReminderDeliveryMode.ALERT
+                            ReminderScheduler.setDeliveryMode(context, selectedDeliveryMode)
+                        },
+                        label = { Text(stringResource(R.string.reminder_mode_alert)) }
+                    )
+                }
+            }
+        }
         NotificationStatusCard(
             stringResource(R.string.notification_status_label),
             stringResource(if (notificationsEnabled) R.string.status_enabled else R.string.status_disabled),
@@ -126,7 +155,11 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
                 context.startActivity(
                     Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                         .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                        .putExtra(Settings.EXTRA_CHANNEL_ID, ReminderScheduler.CHANNEL_ID)
+                        .putExtra(
+                            Settings.EXTRA_CHANNEL_ID,
+                            if (selectedDeliveryMode == ReminderDeliveryMode.ALERT) ReminderScheduler.ALERT_CHANNEL_ID
+                            else ReminderScheduler.CHANNEL_ID
+                        )
                 )
             },
             modifier = Modifier.fillMaxWidth()
@@ -150,7 +183,7 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
         ) { Text(stringResource(R.string.open_battery_settings)) }
         Button(
             onClick = {
-                testResult = if (ReminderScheduler.showTestNotification(context)) {
+                testResult = if (ReminderScheduler.showTestNotification(context, selectedDeliveryMode)) {
                     R.string.test_notification_sent
                 } else {
                     R.string.test_notification_blocked
@@ -161,7 +194,7 @@ internal fun NotificationTroubleshootingScreen(onBack: () -> Unit) {
         testResult?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.primary) }
         OutlinedButton(
             onClick = {
-                ReminderScheduler.scheduleTestNotification(context)
+                ReminderScheduler.scheduleTestNotification(context, mode = selectedDeliveryMode)
                 testResult = R.string.test_notification_scheduled
                 refreshed = !refreshed
             },
