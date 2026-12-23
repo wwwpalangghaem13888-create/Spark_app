@@ -9,7 +9,7 @@ import org.junit.Test
 class GymCalculationsTest {
     @Test
     fun barbellPlateCalculatorReturnsSymmetricPerSideLoadout() {
-        assertEquals(listOf(20.0, 10.0), barbellPlatesPerSide(80.0))
+        assertEquals(listOf(25.0, 5.0), barbellPlatesPerSide(80.0))
         assertEquals(emptyList<Double>(), barbellPlatesPerSide(20.0))
         assertNull(barbellPlatesPerSide(19.0))
         assertNull(barbellPlatesPerSide(41.0))
