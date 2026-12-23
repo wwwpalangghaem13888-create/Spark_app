@@ -1034,14 +1034,14 @@ private fun GymExerciseDialog(
         "MACHINE" to R.string.gym_equipment_machine,
         "BODYWEIGHT" to R.string.gym_equipment_bodyweight
     )
-    val visibleMovements = catalog.filter { movement ->
+    val equipmentMovements = filterGymMovements(catalog, equipmentFilter)
+    val visibleMovements = equipmentMovements.filter { movement ->
         val movementName = contextString(movement.nameRes)
         val muscleName = contextString(movement.muscleRes)
         val equipmentName = contextString(movement.equipmentRes)
-        (search.isBlank() || movementName.contains(search, ignoreCase = true) ||
+        search.isBlank() || movementName.contains(search, ignoreCase = true) ||
             muscleName.contains(search, ignoreCase = true) ||
-            equipmentName.contains(search, ignoreCase = true)) &&
-            (equipmentFilter == "ALL" || movement.equipmentKey == equipmentFilter)
+            equipmentName.contains(search, ignoreCase = true)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
