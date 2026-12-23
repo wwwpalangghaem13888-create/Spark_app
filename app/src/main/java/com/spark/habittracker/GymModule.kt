@@ -657,10 +657,13 @@ private fun GymActiveSession(
                             exercise.name, session.workoutId, session.id, allSessions, allSets
                         ),
                         historyIsAmbiguous = ambiguous,
-                        onAddSet = { weight, reps, rpe, rir, isWarmup ->
-                            repository.recordSet(session.id, exercise.name,
+                        onAddSet = { weight, reps, rpe, rir, isWarmup, setType, groupLabel, durationSeconds, distanceMeters ->
+                            repository.recordSet(
+                                session.id, exercise.name,
                                 sets.count { it.exerciseName.equals(exercise.name, ignoreCase = true) } + 1,
-                                weight, reps, rpe, rir, isWarmup)
+                                weight, reps, rpe, rir, isWarmup,
+                                setType, groupLabel, durationSeconds, distanceMeters
+                            )
                             restUntilEpochMillis = System.currentTimeMillis() + restSeconds * 1000L
                             now = System.currentTimeMillis()
                         }
@@ -678,7 +681,7 @@ private fun GymExerciseLogger(
     trendPoints: List<GymExerciseTrendPoint>,
     historicalBestOneRepMax: Double?,
     historyIsAmbiguous: Boolean,
-    onAddSet: suspend (Double, Int, Double?, Int?, Boolean) -> Unit
+    onAddSet: suspend (Double, Int, Double?, Int?, Boolean, String, String?, Int?, Double?) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -688,6 +691,10 @@ private fun GymExerciseLogger(
     var rpe by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
     var rir by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
     var isWarmup by rememberSaveable(exercise.id, sessionId) { mutableStateOf(false) }
+    var setType by rememberSaveable(exercise.id, sessionId) { mutableStateOf(GYM_SET_TYPE_NORMAL) }
+    var groupLabel by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
+    var durationMinutes by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
+    var distanceKm by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
     var showRecordCelebration by rememberSaveable(exercise.id, sessionId) { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -751,22 +758,87 @@ private fun GymExerciseLogger(
                     Text("#${set.setNumber}", modifier = Modifier.width(SparkDimensions.dp34),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Bold)
-                    Text("${formatGymNumber(set.weightKg)} kg × ${set.reps}",
-                        modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    val detail = if (set.setType == GYM_SET_TYPE_CARDIO) {
+                        listOfNotNull(
+                            set.durationSeconds?.let { stringResource(R.string.gym_cardio_duration_value, it) },
+                            set.distanceMeters?.let { stringResource(R.string.gym_cardio_distance_value, formatGymNumber(it / 1000.0)) }
+                        ).joinToString(" · ")
+                    } else "${formatGymNumber(set.weightKg)} kg × ${set.reps}"
+                    Text(detail, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    if (set.setType != GYM_SET_TYPE_NORMAL) {
+                        Text(
+                            when (set.setType) {
+                                GYM_SET_TYPE_SUPERSET -> stringResource(R.string.gym_set_superset)
+                                GYM_SET_TYPE_DROPSET -> stringResource(R.string.gym_set_dropset)
+                                else -> stringResource(R.string.gym_set_cardio)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
                     Text(listOfNotNull(set.rpe?.let { "RPE ${formatGymNumber(it)}" },
                         set.rir?.let { "RIR $it" }).joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
-                OutlinedTextField(weight, { weight = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                    modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_weight_kg)) },
-                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                OutlinedTextField(reps, { reps = it.filter(Char::isDigit) },
-                    modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_reps)) },
-                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            Text(stringResource(R.string.gym_set_kind), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)
+            ) {
+                listOf(
+                    GYM_SET_TYPE_NORMAL to R.string.gym_set_normal,
+                    GYM_SET_TYPE_SUPERSET to R.string.gym_set_superset,
+                    GYM_SET_TYPE_DROPSET to R.string.gym_set_dropset,
+                    GYM_SET_TYPE_CARDIO to R.string.gym_set_cardio
+                ).forEach { (type, label) ->
+                    FilterChip(
+                        selected = setType == type,
+                        onClick = {
+                            setType = type
+                            if (type == GYM_SET_TYPE_NORMAL || type == GYM_SET_TYPE_CARDIO) groupLabel = ""
+                            if (type == GYM_SET_TYPE_CARDIO) isWarmup = false
+                        },
+                        label = { Text(stringResource(label)) }
+                    )
+                }
             }
-            if (exercise.name.contains("هالتر") || exercise.name.contains("barbell", ignoreCase = true)) {
+            if (setType == GYM_SET_TYPE_SUPERSET || setType == GYM_SET_TYPE_DROPSET) {
+                OutlinedTextField(
+                    groupLabel, { groupLabel = it.take(60) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.gym_set_group_label)) },
+                    supportingText = { Text(stringResource(if (setType == GYM_SET_TYPE_SUPERSET) R.string.gym_superset_hint else R.string.gym_dropset_hint)) },
+                    singleLine = true
+                )
+            }
+            if (setType == GYM_SET_TYPE_CARDIO) {
+                Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
+                    OutlinedTextField(
+                        durationMinutes, { durationMinutes = it.filter(Char::isDigit).take(4) },
+                        modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_cardio_minutes)) },
+                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                    OutlinedTextField(
+                        distanceKm, { distanceKm = it.filter { ch -> ch.isDigit() || ch == '.' }.take(7) },
+                        modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_cardio_distance_km)) },
+                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    )
+                }
+                Text(stringResource(R.string.gym_cardio_hint), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
+                    OutlinedTextField(weight, { weight = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_weight_kg)) },
+                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    OutlinedTextField(reps, { reps = it.filter(Char::isDigit) },
+                        modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_reps)) },
+                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                }
+            }
+            if (setType != GYM_SET_TYPE_CARDIO && (exercise.name.contains("هالتر") || exercise.name.contains("barbell", ignoreCase = true))) {
                 val plates = weight.toDoubleOrNull()?.let { barbellPlatesPerSide(it) }
                 Text(
                     plates?.let { plateList -> stringResource(R.string.gym_barbell_plates, plateList.joinToString(" + ") { plate -> formatGymNumber(plate) }) }
@@ -775,7 +847,7 @@ private fun GymExerciseLogger(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
+            if (setType != GYM_SET_TYPE_CARDIO) Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 OutlinedTextField(rpe, { rpe = it.filter { ch -> ch.isDigit() || ch == '.' } },
                     modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_rpe)) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
@@ -783,7 +855,7 @@ private fun GymExerciseLogger(
                     modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_rir)) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (setType != GYM_SET_TYPE_CARDIO) Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = isWarmup, onCheckedChange = { isWarmup = it })
                 Text(stringResource(R.string.gym_warmup_set), style = MaterialTheme.typography.bodySmall)
             }
@@ -794,9 +866,18 @@ private fun GymExerciseLogger(
                     val r = reps.toIntOrNull()
                     val rp = rpe.toDoubleOrNull()
                     val ri = rir.toIntOrNull()
-                    val valid = w != null && w.isFinite() && w >= 0.0 && r != null && r in 1..100 &&
+                    val cardioMinutes = durationMinutes.toIntOrNull()
+                    val cardioDistanceMeters = distanceKm.toDoubleOrNull()?.times(1000.0)
+                    val isCardio = setType == GYM_SET_TYPE_CARDIO
+                    val validStrength = w != null && w.isFinite() && w >= 0.0 && r != null && r in 1..100 &&
+                        (setType == GYM_SET_TYPE_NORMAL || groupLabel.isNotBlank()) &&
                         (rpe.isBlank() || rp?.let { it.isFinite() && it in 1.0..10.0 } == true) &&
                         (rir.isBlank() || ri?.let { it in 0..10 } == true)
+                    val validCardio = isCardio &&
+                        ((cardioMinutes ?: 0) in 1..1440 || (cardioDistanceMeters ?: 0.0) > 0.0) &&
+                        (durationMinutes.isBlank() || (cardioMinutes ?: 0) in 1..1440) &&
+                        (cardioDistanceMeters == null || (cardioDistanceMeters.isFinite() && cardioDistanceMeters > 0.0))
+                    val valid = if (isCardio) validCardio else validStrength
                     if (!saving && valid) {
                         val previousEstimate = (listOfNotNull(historicalBestOneRepMax) +
                             currentSets.filterNot { it.isWarmup }.mapNotNull { estimateGymOneRepMax(it.weightKg, it.reps) })
@@ -804,13 +885,23 @@ private fun GymExerciseLogger(
                         saving = true
                         scope.launch {
                             try {
-                                val safeWeight = requireNotNull(w)
-                                val safeReps = requireNotNull(r)
-                                onAddSet(safeWeight, safeReps, rp, ri, isWarmup)
+                                val safeWeight = if (isCardio) 0.0 else requireNotNull(w)
+                                val safeReps = if (isCardio) 1 else requireNotNull(r)
+                                onAddSet(
+                                    safeWeight, safeReps,
+                                    if (isCardio) null else rp,
+                                    if (isCardio) null else ri,
+                                    if (isCardio) false else isWarmup,
+                                    setType,
+                                    groupLabel.takeIf { setType == GYM_SET_TYPE_SUPERSET || setType == GYM_SET_TYPE_DROPSET },
+                                    cardioMinutes?.takeIf { isCardio && it > 0 }?.times(60),
+                                    cardioDistanceMeters.takeIf { isCardio && it != null }
+                                )
                                 if (isGymPersonalRecordCandidate(safeWeight, safeReps, isWarmup, previousEstimate)) {
                                     showRecordCelebration = true
                                 }
                                 weight = ""; reps = ""; rpe = ""; rir = ""; isWarmup = false
+                                durationMinutes = ""; distanceKm = ""; groupLabel = ""; setType = GYM_SET_TYPE_NORMAL
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                 throw cancelled
@@ -822,10 +913,17 @@ private fun GymExerciseLogger(
                         }
                     }
                 },
-                enabled = !saving && weight.toDoubleOrNull()?.let { it.isFinite() && it >= 0.0 } == true &&
-                    reps.toIntOrNull()?.let { it in 1..100 } == true &&
-                    (rpe.isBlank() || rpe.toDoubleOrNull()?.let { it.isFinite() && it in 1.0..10.0 } == true) &&
-                    (rir.isBlank() || rir.toIntOrNull()?.let { it in 0..10 } == true),
+                enabled = !saving && if (setType == GYM_SET_TYPE_CARDIO) {
+                    ((durationMinutes.toIntOrNull() ?: 0) in 1..1440 || (distanceKm.toDoubleOrNull() ?: 0.0) > 0.0) &&
+                        (durationMinutes.isBlank() || (durationMinutes.toIntOrNull() ?: 0) in 1..1440) &&
+                        (distanceKm.isBlank() || distanceKm.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true)
+                } else {
+                    weight.toDoubleOrNull()?.let { it.isFinite() && it >= 0.0 } == true &&
+                        reps.toIntOrNull()?.let { it in 1..100 } == true &&
+                        (setType == GYM_SET_TYPE_NORMAL || groupLabel.isNotBlank()) &&
+                        (rpe.isBlank() || rpe.toDoubleOrNull()?.let { it.isFinite() && it in 1.0..10.0 } == true) &&
+                        (rir.isBlank() || rir.toIntOrNull()?.let { it in 0..10 } == true)
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.Add, null); Spacer(Modifier.size(SparkDimensions.dp5))
