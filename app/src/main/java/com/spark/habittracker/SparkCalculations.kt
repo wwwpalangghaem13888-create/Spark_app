@@ -76,3 +76,38 @@ internal fun calculateHabitStreak(
     }
     return streak
 }
+
+/**
+ * Finds the most common local completion hour over the trailing 14 calendar days.
+ * Returns null until enough timestamped completions exist; this is a descriptive
+ * pattern, not a causal or guaranteed productivity recommendation.
+ */
+internal fun bestProductivityHour(
+    habitLogs: List<HabitLogEntity>,
+    taskHistory: List<TaskCompletionEntity>,
+    nowMillis: Long,
+    zoneId: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    minimumSamples: Int = 5
+): Int? {
+    require(minimumSamples > 0)
+    val today = java.time.Instant.ofEpochMilli(nowMillis).atZone(zoneId).toLocalDate()
+    val start = today.minusDays(13)
+    val timestamps = buildList {
+        habitLogs.asSequence().filter { it.isCompleted }.forEach { log ->
+            val day = runCatching { java.time.LocalDate.parse(log.date) }.getOrNull()
+            if (day != null && day in start..today && log.completionTimestamp in 1L..nowMillis) {
+                add(log.completionTimestamp)
+            }
+        }
+        taskHistory.asSequence().filter { it.completed }.forEach { event ->
+            val day = runCatching { java.time.LocalDate.parse(event.activityDate) }.getOrNull()
+            if (day != null && day in start..today && event.completedAt in 1L..nowMillis) {
+                add(event.completedAt)
+            }
+        }
+    }
+    if (timestamps.size < minimumSamples) return null
+    val counts = timestamps.groupingBy { java.time.Instant.ofEpochMilli(it).atZone(zoneId).hour }.eachCount()
+    val maximum = counts.values.maxOrNull() ?: return null
+    return counts.filterValues { it == maximum }.keys.minOrNull()
+}
