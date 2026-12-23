@@ -133,6 +133,21 @@ interface GymDao {
     @Update
     suspend fun updateExercise(exercise: GymExerciseEntity)
 
+    @Transaction
+    suspend fun moveExercise(exerciseId: Long, direction: Int) {
+        require(direction == -1 || direction == 1) { "Direction must be -1 or 1." }
+        val exercise = requireNotNull(getAllExercises().firstOrNull { it.id == exerciseId }) {
+            "Exercise no longer exists."
+        }
+        val ordered = getAllExercises().filter { it.workoutId == exercise.workoutId }.sortedBy { it.position }
+        val index = ordered.indexOfFirst { it.id == exerciseId }
+        val targetIndex = index + direction
+        if (index < 0 || targetIndex !in ordered.indices) return
+        val target = ordered[targetIndex]
+        updateExercise(exercise.copy(position = target.position))
+        updateExercise(target.copy(position = exercise.position))
+    }
+
     @Query("SELECT COUNT(*) FROM gym_exercises WHERE workoutId = :workoutId AND lower(trim(name)) = lower(trim(:name)) AND id != :excludedId")
     suspend fun countExerciseNameExcept(workoutId: Long, name: String, excludedId: Long): Int
 
@@ -285,6 +300,7 @@ class GymRepository internal constructor(private val dao: GymDao) {
     }
 
     suspend fun deleteExercise(exercise: GymExerciseEntity) = dao.deleteExercise(exercise)
+    suspend fun moveExercise(exerciseId: Long, direction: Int) = dao.moveExercise(exerciseId, direction)
 
     suspend fun startSession(workout: GymWorkoutEntity): Long {
         require(workout.id > 0L && workout.name.isNotBlank()) { "A valid workout is required." }
