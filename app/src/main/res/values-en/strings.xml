@@ -483,4 +483,9 @@
     <string name="gym_rest_notification_title">Rest time is over</string>
     <string name="gym_rest_notification_text">Get ready for your next set.</string>
     <string name="gym_general">General</string>
+    <string name="gym_personal_records">Personal records</string>
+    <string name="gym_catalog_search">Search movement library</string>
+    <string name="gym_warmup_set">Warm-up set (excluded from training volume)</string>
+    <string name="gym_barbell_plates">Plates per side on a 20 kg bar: %1$s kg</string>
+    <string name="gym_barbell_plates_invalid">Total weight must be at least 20 kg and match standard plate combinations.</string>
 </resources>
