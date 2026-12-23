@@ -304,6 +304,10 @@
     <string name="main_minutes">%1$d minutes</string>
     <string name="main_quick_access">Quick access</string>
     <string name="main_upcoming_tasks">Upcoming tasks</string>
+    <string name="main_smart_suggestion_title">Suggestion from your history</string>
+    <string name="main_smart_best_hour">Most successful activity in the last 14 days happened around %1$s. This is a pattern, not a guarantee.</string>
+    <string name="main_streak_at_risk_title">Streak at risk</string>
+    <string name="main_streak_at_risk">“%1$s” is scheduled for today but is not recorded yet; its previous streak may be interrupted.</string>
     <string name="main_no_tasks_today">No tasks scheduled for today.</string>
     <string name="main_done">Done</string>
     <string name="main_today_list">Today’s list</string>
