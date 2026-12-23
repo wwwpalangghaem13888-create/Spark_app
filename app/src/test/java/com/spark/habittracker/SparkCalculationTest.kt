@@ -111,4 +111,51 @@ class SparkCalculationTest {
     }
 
 
+    @Test
+    fun bestProductivityHourUsesOnlyRecentTimestampedCompletionsAndRequiresEnoughSamples() {
+        val zone = ZoneId.of("UTC")
+        val now = java.time.Instant.parse("2026-12-23T12:00:00Z").toEpochMilli()
+        val recent = LocalDate.of(2026, 12, 20)
+        val logs = listOf(
+            HabitLogEntity(id = 1, habitId = 1, date = recent.toString(), isCompleted = true,
+                completionTimestamp = java.time.Instant.parse("2026-12-20T09:10:00Z").toEpochMilli()),
+            HabitLogEntity(id = 2, habitId = 1, date = recent.toString(), isCompleted = true,
+                completionTimestamp = java.time.Instant.parse("2026-12-20T09:40:00Z").toEpochMilli()),
+            HabitLogEntity(id = 3, habitId = 1, date = recent.toString(), isCompleted = true,
+                completionTimestamp = java.time.Instant.parse("2026-12-20T09:50:00Z").toEpochMilli()),
+            HabitLogEntity(id = 4, habitId = 1, date = recent.toString(), isCompleted = true,
+                completionTimestamp = java.time.Instant.parse("2026-12-20T14:10:00Z").toEpochMilli())
+        )
+        val tasks = listOf(
+            TaskCompletionEntity(id = 5, taskId = 5, completed = true, activityDate = recent.toString(),
+                completedAt = java.time.Instant.parse("2026-12-20T09:15:00Z").toEpochMilli())
+        )
+        assertEquals(9, bestProductivityHour(logs, tasks, now, zone))
+        assertEquals(null, bestProductivityHour(logs.take(3), emptyList(), now, zone))
+    }
+
+    @Test
+    fun bestProductivityHourIgnoresFutureAndOutOfWindowActivity() {
+        val zone = ZoneId.of("UTC")
+        val now = java.time.Instant.parse("2026-12-23T12:00:00Z").toEpochMilli()
+        val old = HabitLogEntity(id = 1, habitId = 1, date = "2026-12-01", isCompleted = true,
+            completionTimestamp = java.time.Instant.parse("2026-12-01T09:00:00Z").toEpochMilli())
+        val future = HabitLogEntity(id = 2, habitId = 1, date = "2026-12-24", isCompleted = true,
+            completionTimestamp = java.time.Instant.parse("2026-12-24T09:00:00Z").toEpochMilli())
+        assertEquals(null, bestProductivityHour(listOf(old, future), emptyList(), now, zone))
+    }
+
+    @Test
+    fun streakRiskRequiresScheduledTodayAnUncompletedHabitAndExistingStreak() {
+        val today = LocalDate.of(2026, 12, 23)
+        val habit = HabitEntity(
+            id = 21, title = "Study", note = "", category = "School",
+            createdAt = today.minusDays(20).atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli(),
+            scheduledDays = today.dayOfWeek.name
+        )
+        assertEquals(true, isHabitStreakAtRisk(habit, false, 4, today, ZoneId.of("UTC")))
+        assertEquals(false, isHabitStreakAtRisk(habit, true, 4, today, ZoneId.of("UTC")))
+        assertEquals(false, isHabitStreakAtRisk(habit, false, 0, today, ZoneId.of("UTC")))
+    }
+
 }
