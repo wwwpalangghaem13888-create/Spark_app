@@ -85,7 +85,11 @@ data class GymSetEntity(
     val rpe: Double? = null,
     val rir: Int? = null,
     val isWarmup: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val setType: String = GYM_SET_TYPE_NORMAL,
+    val groupLabel: String? = null,
+    val durationSeconds: Int? = null,
+    val distanceMeters: Double? = null
 )
 
 @Dao
@@ -316,13 +320,29 @@ class GymRepository internal constructor(private val dao: GymDao) {
         reps: Int,
         rpe: Double?,
         rir: Int?,
-        isWarmup: Boolean = false
+        isWarmup: Boolean = false,
+        setType: String = GYM_SET_TYPE_NORMAL,
+        groupLabel: String? = null,
+        durationSeconds: Int? = null,
+        distanceMeters: Double? = null
     ): Long {
         require(sessionId > 0L && exerciseName.isNotBlank() && setNumber > 0)
         require(weightKg.isFinite() && weightKg >= 0.0)
         require(reps in 1..100)
         require(rpe == null || (rpe.isFinite() && rpe in 1.0..10.0))
         require(rir == null || rir in 0..10)
+        require(setType in GYM_SET_TYPES) { "Unsupported gym set type." }
+        if (setType == GYM_SET_TYPE_CARDIO) {
+            require(!isWarmup && weightKg == 0.0 && reps == 1)
+            require((durationSeconds ?: 0) > 0 || (distanceMeters ?: 0.0) > 0.0)
+            require(durationSeconds == null || durationSeconds in 1..86_400)
+            require(distanceMeters == null || (distanceMeters.isFinite() && distanceMeters > 0.0))
+            require(groupLabel.isNullOrBlank() && rpe == null && rir == null)
+        } else {
+            require(durationSeconds == null && distanceMeters == null)
+            require(setType == GYM_SET_TYPE_NORMAL || !groupLabel.isNullOrBlank())
+            require(groupLabel == null || groupLabel.length <= 60)
+        }
         return dao.insertSetIfSessionActive(
             GymSetEntity(
                 sessionId = sessionId,
@@ -332,7 +352,11 @@ class GymRepository internal constructor(private val dao: GymDao) {
                 reps = reps,
                 rpe = rpe,
                 rir = rir,
-                isWarmup = isWarmup
+                isWarmup = isWarmup,
+                setType = setType,
+                groupLabel = groupLabel?.trim()?.takeIf(String::isNotEmpty),
+                durationSeconds = durationSeconds,
+                distanceMeters = distanceMeters
             )
         )
     }
@@ -346,6 +370,12 @@ class GymRepository internal constructor(private val dao: GymDao) {
     suspend fun getAllSessions(): List<GymSessionEntity> = dao.getAllSessions()
     suspend fun getAllSets(): List<GymSetEntity> = dao.getAllSets()
 }
+
+const val GYM_SET_TYPE_NORMAL = "NORMAL"
+const val GYM_SET_TYPE_SUPERSET = "SUPERSET"
+const val GYM_SET_TYPE_DROPSET = "DROPSET"
+const val GYM_SET_TYPE_CARDIO = "CARDIO"
+val GYM_SET_TYPES = setOf(GYM_SET_TYPE_NORMAL, GYM_SET_TYPE_SUPERSET, GYM_SET_TYPE_DROPSET, GYM_SET_TYPE_CARDIO)
 
 val GYM_WEEKDAYS = setOf("SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY")
 
@@ -368,7 +398,8 @@ fun remainingGymRestSeconds(restUntilEpochMillis: Long, nowEpochMillis: Long): I
     else (((restUntilEpochMillis - nowEpochMillis + 999L) / 1000L).coerceAtLeast(0L))
         .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
-fun gymSetVolume(set: GymSetEntity): Double = if (set.isWarmup) 0.0 else set.weightKg * set.reps
+fun gymSetVolume(set: GymSetEntity): Double =
+    if (set.isWarmup || set.setType == GYM_SET_TYPE_CARDIO) 0.0 else set.weightKg * set.reps
 
 fun isGymPersonalRecordCandidate(
     weightKg: Double,
@@ -405,7 +436,7 @@ fun previousCompletedExerciseSets(
         .filter { it.id != currentSessionId && it.endedAt != null && it.workoutId == workoutId }
         .sortedByDescending { it.startedAt }
         .firstOrNull { session ->
-            sets.any { it.sessionId == session.id && it.exerciseName.equals(normalizedName, ignoreCase = true) }
+            sets.any { it.sessionId == session.id && it.exerciseName.equals(normalizedName, ignoreCase = true) && it.setType != GYM_SET_TYPE_CARDIO }
         }?.id ?: return emptyList()
     return sets.filter {
         it.sessionId == previousSessionId && it.exerciseName.equals(normalizedName, ignoreCase = true)
@@ -428,7 +459,7 @@ fun bestHistoricalExerciseOneRepMax(
         .filter {
             it.sessionId in historicalSessionIds &&
                 it.exerciseName.equals(exerciseName.trim(), ignoreCase = true) &&
-                !it.isWarmup
+                !it.isWarmup && it.setType != GYM_SET_TYPE_CARDIO
         }
         .mapNotNull { estimateGymOneRepMax(it.weightKg, it.reps) }
         .maxOrNull()
@@ -450,7 +481,7 @@ fun gymPersonalRecords(
     if (limit <= 0) return emptyList()
     val completed = sessions.filter { it.endedAt != null }.associateBy { it.id }
     return sets.asSequence()
-        .filter { !it.isWarmup && it.sessionId in completed }
+        .filter { !it.isWarmup && it.setType != GYM_SET_TYPE_CARDIO && it.sessionId in completed }
         .mapNotNull { set ->
             val session = completed[set.sessionId] ?: return@mapNotNull null
             val oneRepMax = estimateGymOneRepMax(set.weightKg, set.reps) ?: return@mapNotNull null
@@ -495,7 +526,7 @@ fun gymExerciseTrendPoints(
             val movementSets = sets.filter {
                 it.sessionId == session.id &&
                     it.exerciseName.equals(exerciseName.trim(), ignoreCase = true) &&
-                    !it.isWarmup
+                    !it.isWarmup && it.setType != GYM_SET_TYPE_CARDIO
             }
             if (movementSets.isEmpty()) return@mapNotNull null
             GymExerciseTrendPoint(
