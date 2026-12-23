@@ -191,6 +191,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                         onEditWorkout = { editingWorkout = workout },
                         onEditExercise = { editingExercise = it },
                         onDeleteExercise = { deletingExercise = it },
+                        onMoveExercise = { exercise, direction -> scope.launch { repository.moveExercise(exercise.id, direction) } },
                         onStart = { scope.launch { repository.startSession(workout) } }
                     )
                     }
@@ -459,6 +460,7 @@ private fun GymWorkoutCard(
     onEditWorkout: () -> Unit,
     onEditExercise: (GymExerciseEntity) -> Unit,
     onDeleteExercise: (GymExerciseEntity) -> Unit,
+    onMoveExercise: (GymExerciseEntity, Int) -> Unit,
     onStart: () -> Unit
 ) {
     val exercises by repository.observeExercises(workout.id).collectAsState(initial = emptyList())
@@ -493,6 +495,8 @@ private fun GymWorkoutCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         }
+                        TextButton(onClick = { onMoveExercise(exercise, -1) }, contentPadding = PaddingValues(horizontal = 2.dp)) { Text("↑") }
+                        TextButton(onClick = { onMoveExercise(exercise, 1) }, contentPadding = PaddingValues(horizontal = 2.dp)) { Text("↓") }
                         IconButton(onClick = { onEditExercise(exercise) }, modifier = Modifier.size(SparkDimensions.dp34)) {
                             Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.gym_edit_exercise), tint = MaterialTheme.colorScheme.secondary)
                         }
