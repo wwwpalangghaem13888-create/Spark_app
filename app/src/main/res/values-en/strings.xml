@@ -498,4 +498,45 @@
     <string name="gym_recommend_hold_title">Keep the current load</string>
     <string name="gym_recommend_hold_body">There is not enough evidence to suggest increasing or reducing the load. Continue with controlled effort and sound technique.</string>
 
+
+    <string name="gym_catalog_results">%1$d movements found</string>
+    <string name="gym_equipment_all">All</string>
+    <string name="gym_equipment_barbell">Barbell</string>
+    <string name="gym_equipment_dumbbell">Dumbbell</string>
+    <string name="gym_equipment_cable">Cable</string>
+    <string name="gym_equipment_machine">Machine</string>
+    <string name="gym_equipment_bodyweight">Bodyweight</string>
+    <string name="gym_move_bench_press">Barbell bench press</string>
+    <string name="gym_move_incline_dumbbell_press">Incline dumbbell press</string>
+    <string name="gym_move_cable_fly">Cable fly</string>
+    <string name="gym_move_push_up">Push-up</string>
+    <string name="gym_move_lat_pulldown">Lat pulldown</string>
+    <string name="gym_move_seated_row">Seated cable row</string>
+    <string name="gym_move_pull_up">Pull-up</string>
+    <string name="gym_move_barbell_row">Bent-over barbell row</string>
+    <string name="gym_move_squat">Squat</string>
+    <string name="gym_move_leg_press">Leg press</string>
+    <string name="gym_move_leg_extension">Leg extension</string>
+    <string name="gym_move_lying_leg_curl">Lying leg curl</string>
+    <string name="gym_move_romanian_deadlift">Romanian deadlift</string>
+    <string name="gym_move_hip_thrust">Hip thrust</string>
+    <string name="gym_move_dumbbell_shoulder_press">Dumbbell shoulder press</string>
+    <string name="gym_move_lateral_raise">Dumbbell lateral raise</string>
+    <string name="gym_move_face_pull">Face pull</string>
+    <string name="gym_move_dumbbell_curl">Dumbbell curl</string>
+    <string name="gym_move_triceps_pushdown">Cable triceps pushdown</string>
+    <string name="gym_move_calf_raise">Machine calf raise</string>
+    <string name="gym_move_plank">Plank</string>
+    <string name="gym_muscle_chest">Chest</string>
+    <string name="gym_muscle_upper_chest">Upper chest</string>
+    <string name="gym_muscle_back">Back</string>
+    <string name="gym_muscle_quads">Quadriceps</string>
+    <string name="gym_muscle_hamstrings">Hamstrings</string>
+    <string name="gym_muscle_glutes">Glutes</string>
+    <string name="gym_muscle_shoulders">Shoulders</string>
+    <string name="gym_muscle_biceps">Biceps</string>
+    <string name="gym_muscle_triceps">Triceps</string>
+    <string name="gym_muscle_calves">Calves</string>
+    <string name="gym_muscle_core">Core</string>
+
 </resources>
