@@ -403,11 +403,15 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                             0 -> Dashboard(
                                 scheduledHabits, done, progress, streaksByHabit, !motionEnabled, tasks, allLogs, taskHistory, focusSessions,
                                 onNavigate = { navigateTo(it) },
-                                onToggle = { h, wasDone -> scope.launch { habitRepository.record(HabitLogEntity(habitId = h.id, date = date.toString(), isCompleted = !wasDone)) } },
+                                onToggle = { h, wasDone -> scope.launch {
+                                    habitRepository.record(HabitLogEntity(habitId = h.id, date = date.toString(), isCompleted = !wasDone))
+                                    SparkWidgetProvider.refreshAll(context)
+                                } },
                                 onEdit = { editing = it; editorOpen = true },
                                 onDelete = { h -> scope.launch {
                                     habitRepository.delete(h.id)
                                     db.productivityDao().deleteRemindersForOwner("HABIT", h.id)
+                                    SparkWidgetProvider.refreshAll(context)
                                 } }
                             )
                             1 -> if (weeklyPlannerOpen) WeeklyPlanningScreen(weeklyPlanningRepository, tasks) { weeklyPlannerOpen = false } else Column {
@@ -497,6 +501,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
             )
             val habitId = habitRepository.save(habit)
             db.productivityDao().deleteRemindersForOwner("HABIT", habitId)
+            SparkWidgetProvider.refreshAll(context)
             nextHabitReminder(habit, System.currentTimeMillis())?.let { triggerAt ->
                 val reminder = ReminderEntity(ownerType = "HABIT", ownerId = habitId, triggerAt = triggerAt)
                 val reminderId = db.productivityDao().insertReminder(reminder)
@@ -557,6 +562,8 @@ private suspend fun recordTaskCompletionAndSyncReminder(
 private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Float, streaks: Map<Long, Int>, reducedMotion: Boolean, tasks: List<TaskEntity>, logs: List<HabitLogEntity>, taskHistory: List<TaskCompletionEntity>, focusSessions: List<FocusSessionEntity>, onNavigate: (SparkDestination) -> Unit, onToggle: (HabitEntity, Boolean) -> Unit, onEdit: (HabitEntity) -> Unit, onDelete: (HabitEntity) -> Unit) {
     val today = LocalDate.now()
     val tasksDueToday = tasks.filter { it.dueDate == today.toString() }
+    val nextTask = tasksDueToday.firstOrNull { !it.completed && !it.archived }
+    val nextHabit = if (nextTask == null) habits.firstOrNull { it.id !in done } else null
     val completedTasksToday = countUniqueTaskRewards(taskHistory, today) -
         countUniqueTaskRewards(taskHistory, today.minusDays(1))
     val focusMinutesToday = focusSessions.filter { Instant.ofEpochMilli(it.startedAt).atZone(ZoneId.systemDefault()).toLocalDate() == today }
@@ -615,6 +622,12 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
                 Metric(stringResource(R.string.main_tasks_today), tasksDueToday.size.toString(), Modifier.weight(1f))
                 Metric(stringResource(R.string.main_tasks_completed_today), completedTasksToday.toString(), Modifier.weight(1f))
                 Metric(stringResource(R.string.focus_mode_focus), stringResource(R.string.main_minutes, focusMinutesToday), Modifier.weight(1f))
+            }
+        }
+        if (nextTask != null || nextHabit != null) item {
+            Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp14), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)) {
+                Text(stringResource(R.string.main_next_action_title), color = VioletLight, fontWeight = FontWeight.Bold)
+                Text(if (nextTask != null) stringResource(R.string.main_next_action_task, nextTask.title) else stringResource(R.string.main_next_action_habit, nextHabit!!.title), color = White, fontSize = SparkDimensions.sp12)
             }
         }
         item { Text(stringResource(R.string.main_quick_access), color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
@@ -811,6 +824,13 @@ private fun Statistics(
     val report = remember(habits, logs, tasks, taskHistory, focusSessions, periodDays, today) {
         buildAnalyticsReport(habits, logs, tasks, taskHistory, focusSessions, today.minusDays(periodDays.toLong() - 1), today)
     }
+    val trendPoints = remember(report.days, periodDays) { aggregateAnalyticsTrend(report.days, periodDays) }
+    val trendMax = trendPoints.maxOfOrNull { it.completedActivities }?.coerceAtLeast(1) ?: 1
+    val trendLabel = when (periodDays) {
+        7 -> stringResource(R.string.main_daily_trend)
+        30 -> stringResource(R.string.main_weekly_trend)
+        else -> stringResource(R.string.main_monthly_trend)
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(SparkDimensions.dp16), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp14)) {
         item {
             Text(stringResource(R.string.main_analytics_center), color = White, fontSize = SparkDimensions.sp20, fontWeight = FontWeight.Bold)
@@ -840,18 +860,18 @@ private fun Statistics(
             }
         }
         item {
-            Text(stringResource(R.string.main_daily_trend), color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp16)
-            Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp14),
-                verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
-                report.days.takeLast(14).forEach { day ->
-                    val total = day.completedHabits + day.completedTasks
+            Text(trendLabel, color = White, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp16)
+            Column(Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp14), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
+                trendPoints.forEach { point ->
+                    val pattern = if (periodDays == 7) "EEE d" else if (periodDays == 30) "d MMM" else "MMM yy"
+                    val label = point.bucketStart.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+                    val ratio = point.completedActivities.toFloat() / trendMax
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(day.date.dayOfMonth.toString() + "/" + day.date.monthValue, color = Muted, modifier = Modifier.width(SparkDimensions.dp42), fontSize = SparkDimensions.sp10)
+                        Text(label, color = Muted, modifier = Modifier.width(SparkDimensions.dp54), fontSize = SparkDimensions.sp10)
                         Box(Modifier.weight(1f).height(SparkDimensions.dp9).clip(CircleShape).background(PanelAlt)) {
-                            val ratio = (total / 10f).coerceIn(0f, 1f)
                             Box(Modifier.fillMaxWidth(ratio).fillMaxSize().clip(CircleShape).background(Violet))
                         }
-                        Text(total.toString(), color = White, modifier = Modifier.width(SparkDimensions.dp24), fontSize = SparkDimensions.sp10)
+                        Text(point.completedActivities.toString(), color = White, modifier = Modifier.width(SparkDimensions.dp24), fontSize = SparkDimensions.sp10)
                     }
                 }
             }

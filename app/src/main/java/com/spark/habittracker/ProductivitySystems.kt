@@ -426,6 +426,22 @@ data class AnalyticsDay(
     val focusSeconds: Long
 )
 
+data class AnalyticsTrendPoint(val bucketStart: LocalDate, val completedActivities: Int)
+
+internal fun aggregateAnalyticsTrend(days: List<AnalyticsDay>, periodDays: Int): List<AnalyticsTrendPoint> {
+    require(periodDays in setOf(7, 30, 90, 365)) { "Unsupported analytics period." }
+    val grouped = days.groupBy { day ->
+        when (periodDays) {
+            7 -> day.date
+            30 -> day.date.minusDays(((day.date.dayOfWeek.value + 1) % 7).toLong())
+            else -> day.date.withDayOfMonth(1)
+        }
+    }
+    return grouped.toSortedMap().map { (start, bucket) ->
+        AnalyticsTrendPoint(start, bucket.sumOf { it.completedHabits + it.completedTasks })
+    }
+}
+
 data class AnalyticsReport(
     val startDate: LocalDate,
     val endDate: LocalDate,

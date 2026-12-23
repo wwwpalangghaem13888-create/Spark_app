@@ -432,4 +432,16 @@
     <string name="task_copy_suffix">(کپی)</string>
     <string name="weekly_operation_error">عملیات ذخیره نشد. دوباره تلاش کن.</string>
     <string name="weekly_move_conflict">برای این وظیفه در روز مقصد جلسه‌ای وجود دارد.</string>
+
+    <string name="main_weekly_trend">روند هفتگی</string>
+    <string name="main_monthly_trend">روند ماهانه</string>
+    <string name="main_next_action_title">قدم بعدی پیشنهادی</string>
+    <string name="main_next_action_task">اول این کار را انجام بده: %1$s</string>
+    <string name="main_next_action_habit">قدم بعدی: انجام عادت %1$s</string>
+    <string name="widget_habits_title">SPARK • عادت‌های امروز</string>
+    <string name="widget_empty_habits">برای امروز عادتی برنامه‌ریزی نشده است.</string>
+    <string name="widget_open_app">باز کردن Spark</string>
+    <string name="widget_habits_description">نمایش عادت‌های برنامه‌ریزی‌شدهٔ امروز و وضعیت انجام آن‌ها</string>
+    <string name="widget_tasks_description">نمایش وظایف باز با داده‌های ذخیره‌شدهٔ Spark</string>
+
 </resources>

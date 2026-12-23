@@ -63,6 +63,15 @@
             android:name=".SparkWidgetActionReceiver"
             android:exported="false" />
 
+        <receiver android:name=".SparkTasksGlanceReceiver" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/spark_glance_tasks_info" />
+        </receiver>
+        <receiver android:name=".SparkHabitsGlanceReceiver" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/spark_glance_habits_info" />
+        </receiver>
+
     </application>
 
 </manifest>

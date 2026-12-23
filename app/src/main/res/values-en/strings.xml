@@ -432,4 +432,16 @@
     <string name="task_copy_suffix">(copy)</string>
     <string name="weekly_operation_error">The operation could not be saved. Please try again.</string>
     <string name="weekly_move_conflict">This task already has a session on the destination day.</string>
+
+    <string name="main_weekly_trend">Weekly trend</string>
+    <string name="main_monthly_trend">Monthly trend</string>
+    <string name="main_next_action_title">Suggested next action</string>
+    <string name="main_next_action_task">Start with this task: %1$s</string>
+    <string name="main_next_action_habit">Next step: complete the %1$s habit</string>
+    <string name="widget_habits_title">SPARK • Today's habits</string>
+    <string name="widget_empty_habits">No habits are scheduled for today.</string>
+    <string name="widget_open_app">Open Spark</string>
+    <string name="widget_habits_description">Today's scheduled habits and their completion status</string>
+    <string name="widget_tasks_description">Open tasks backed by saved Spark data</string>
+
 </resources>

@@ -20,6 +20,7 @@ class SparkWidgetProvider : AppWidgetProvider() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 refreshWidgets(context, manager, ids)
+                refreshSparkGlanceWidgets(context)
             } finally {
                 pending.finish()
             }
@@ -32,6 +33,7 @@ class SparkWidgetProvider : AppWidgetProvider() {
             val ids = manager.getAppWidgetIds(ComponentName(context, SparkWidgetProvider::class.java))
             CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                 refreshWidgets(context, manager, ids)
+                refreshSparkGlanceWidgets(context)
             }
         }
 
@@ -39,6 +41,7 @@ class SparkWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, SparkWidgetProvider::class.java))
             refreshWidgets(context, manager, ids)
+            refreshSparkGlanceWidgets(context)
         }
 
         private suspend fun refreshWidgets(context: Context, manager: AppWidgetManager, ids: IntArray) {
