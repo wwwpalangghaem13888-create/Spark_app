@@ -670,7 +670,7 @@ private fun GymActiveSession(
                         onAddSet = { weight, reps, rpe, rir ->
                             repository.recordSet(session.id, exercise.name,
                                 sets.count { it.exerciseName.equals(exercise.name, ignoreCase = true) } + 1,
-                                weight, reps, rpe, rir)
+                                weight, reps, rpe, rir, isWarmup)
                             restUntilEpochMillis = System.currentTimeMillis() + restSeconds * 1000L
                             now = System.currentTimeMillis()
                         }
@@ -688,7 +688,7 @@ private fun GymExerciseLogger(
     trendPoints: List<GymExerciseTrendPoint>,
     historicalBestOneRepMax: Double?,
     historyIsAmbiguous: Boolean,
-    onAddSet: suspend (Double, Int, Double?, Int?) -> Unit
+    onAddSet: suspend (Double, Int, Double?, Int?, Boolean) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
@@ -697,6 +697,7 @@ private fun GymExerciseLogger(
     var reps by rememberSaveable(exercise.id, sessionId) { mutableStateOf(previousSets.lastOrNull { !it.isWarmup }?.reps?.toString() ?: "") }
     var rpe by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
     var rir by rememberSaveable(exercise.id, sessionId) { mutableStateOf("") }
+    var isWarmup by rememberSaveable(exercise.id, sessionId) { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var showRecordCelebration by rememberSaveable(exercise.id, sessionId) { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -780,6 +781,10 @@ private fun GymExerciseLogger(
                     modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_rir)) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = isWarmup, onCheckedChange = { isWarmup = it })
+                Text("ست گرم‌کردنی (در حجم تمرین محاسبه نشود)", style = MaterialTheme.typography.bodySmall)
+            }
             SnackbarHost(hostState = snackbarHostState)
             Button(
                 onClick = {
@@ -799,12 +804,12 @@ private fun GymExerciseLogger(
                             try {
                                 val safeWeight = requireNotNull(w)
                                 val safeReps = requireNotNull(r)
-                                onAddSet(safeWeight, safeReps, rp, ri)
+                                onAddSet(safeWeight, safeReps, rp, ri, isWarmup)
                                 val newEstimate = estimateGymOneRepMax(safeWeight, safeReps)
                                 if (newEstimate != null && previousEstimate != null && newEstimate > previousEstimate) {
                                     showRecordCelebration = true
                                 }
-                                weight = ""; reps = ""; rpe = ""; rir = ""
+                                weight = ""; reps = ""; rpe = ""; rir = ""; isWarmup = false
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                 throw cancelled
