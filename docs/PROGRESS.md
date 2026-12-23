@@ -62,7 +62,7 @@ Current stage: **Stage 1 dual reminder delivery** (user confirms ordinary notifi
 | 0 — Preparation and baseline | ✅ Complete | User confirmed on 2026-12-19 that the app updated in place successfully and all existing information remained intact; Stage 0 device gate closed. |
 | 1 — Notifications | ⚠️ Source and emulator coverage present; physical-device diagnosis pending | Exact-alarm grant recovery and local diagnostics exist; historical delayed/missing-notification cause is not yet proven on the user's phone. |
 | 2 — Structure and appearance | ⚠️ Partial source exists; full checklist and visual QA incomplete | Navigation/theme/motion components exist, but hard-coded strings, palette consistency, reduced-motion coverage and four-way RTL/LTR + light/dark QA remain open. |
-| 3 — Spark 5.0 core | ⚠️ Existing features present; full checklist incomplete | Existing task, habit, calendar, goal, focus and analytics code still needs requirement-by-requirement audit and tests. |
+| 3 — Spark 5.0 core | ⚠️ Core source features implemented; CI and acceptance pending | Added next-action guidance, daily/weekly/monthly analytics aggregation, Glance task/habit widgets, local insights, and an Android 14+ focus foreground service. Exact-run CI and device QA remain open. |
 | 4 — Gym | ⚠️ Gym schema v9 and tracker source exist; feature audit incomplete | Workout/session/set persistence and a basic screen exist; complete functionality, usability, test and visual acceptance are not established. |
 | 5 — Settings and profile | ⚠️ Existing settings/backup source; full acceptance incomplete | Complete profile, localization, theme, backup/restore coverage and corrupted-file QA remain open. |
 | 6 — Testing and delivery | ⚠️ Current CI green; final manual QA and delivery incomplete | Run 501 is green for source SHA 1df37f3; user device checks, full stage audit and unmerged delivery PR remain. |
@@ -584,3 +584,14 @@ Current stage: **Stage 1 dual reminder delivery** (user confirms ordinary notifi
 - Confirmed Stage 3 gaps in source: focus sessions recover elapsed time from Room/AlarmManager but do not use a foreground service for Android 14+; the repository contains one legacy RemoteViews task widget, not the two required Glance widgets for habits and tasks; the statistics UI currently draws a daily trend only and does not provide distinct weekly/monthly aggregation charts. These are not marked complete.
 - Dashboard currently surfaces due-today tasks and incomplete habits but still needs a deliberate next-action recommendation rule.
 - Stage 2 source work includes three-section navigation, shared palette/dimension/motion tokens, reduced-motion gating, page/list/progress/metric animations, haptics, and vector empty state. Visual acceptance in Persian/English × light/dark remains unverified on a physical device; Stage 2 stays open.
+
+
+## 2026-12-23 — Stage 3 implementation expansion
+
+- Added a dashboard next-action suggestion: first unfinished task due today, otherwise the first scheduled incomplete habit.
+- Analytics trend now adapts to the selected range: daily buckets for 7 days, Saturday-start weekly buckets for 30 days, and calendar-month buckets for 90/365 days. The chart scales against the actual maximum instead of a fixed arbitrary target.
+- Added two Jetpack Glance widgets backed by Room data: today's scheduled habits with completion state, and open tasks. Both refresh periodically (30 minutes) and are refreshed after relevant habit/task changes through the shared widget refresh path. The legacy task widget remains available for compatibility.
+- Added a user-started foreground service for timed focus sessions. It posts an ongoing low-importance countdown notification visible on the lock screen; AlarmManager remains responsible for the end-of-session reminder, so the service is not the sole timer or delivery mechanism. Android 14+ uses the declared `specialUse` foreground-service type and subtype.
+- Exact source commit: `a4cd51e` (Glance widgets, dashboard recommendation, adaptive analytics, manifest/resources/dependency); test commit `0823286` (trend aggregation tests); focus service commit `9ea6b52`.
+- Latest CI run [587](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/51413311271) targets exact branch HEAD `082328607354257f96c7e876e94cb657abe86d35`. Its build/unit-test and emulator jobs must both pass before these source changes are accepted.
+- Remaining acceptance: install the exact green-run APK on the user's Redmi/HyperOS device; verify focus countdown survives backgrounding and appears on the lock screen, end reminder arrives in both delivery modes, and both Glance widgets show/refresh real data. Stage 2's four-way locale/theme visual QA also remains outstanding.
