@@ -314,7 +314,8 @@ class GymRepository internal constructor(private val dao: GymDao) {
         weightKg: Double,
         reps: Int,
         rpe: Double?,
-        rir: Int?
+        rir: Int?,
+        isWarmup: Boolean = false
     ): Long {
         require(sessionId > 0L && exerciseName.isNotBlank() && setNumber > 0)
         require(weightKg.isFinite() && weightKg >= 0.0)
@@ -329,7 +330,8 @@ class GymRepository internal constructor(private val dao: GymDao) {
                 weightKg = weightKg,
                 reps = reps,
                 rpe = rpe,
-                rir = rir
+                rir = rir,
+                isWarmup = isWarmup
             )
         )
     }
