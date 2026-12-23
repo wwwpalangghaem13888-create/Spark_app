@@ -59,6 +59,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+// Gym uses the teal secondary palette and local muscle maps for its Liftora-inspired visual language.
 @Composable
 fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
     val motionEnabled = LocalSparkMotionEnabled.current
