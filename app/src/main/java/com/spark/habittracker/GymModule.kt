@@ -801,8 +801,7 @@ private fun GymExerciseLogger(
                                 val safeWeight = requireNotNull(w)
                                 val safeReps = requireNotNull(r)
                                 onAddSet(safeWeight, safeReps, rp, ri, isWarmup)
-                                val newEstimate = estimateGymOneRepMax(safeWeight, safeReps)
-                                if (newEstimate != null && previousEstimate != null && newEstimate > previousEstimate) {
+                                if (isGymPersonalRecordCandidate(safeWeight, safeReps, isWarmup, previousEstimate)) {
                                     showRecordCelebration = true
                                 }
                                 weight = ""; reps = ""; rpe = ""; rir = ""; isWarmup = false
