@@ -5,7 +5,7 @@
     <string name="reminder_alert_channel_name">Spark alerts</string>
     <string name="reminder_alert_channel_description">High-priority scheduled alerts with sound and vibration</string>
     <string name="reminder_delivery_mode_title">Reminder delivery</string>
-    <string name="reminder_delivery_mode_description">Notification uses a quiet channel. Alert uses a high-priority channel with sound and vibration. Final behavior remains subject to Android channel settings.</string>
+    <string name="reminder_delivery_mode_description">Notification uses a standard-priority channel. Alert uses a high-priority channel with sound and vibration. Final behavior remains subject to Android channel settings.</string>
     <string name="reminder_mode_notification">Notification</string>
     <string name="reminder_mode_alert">Alert</string>
     <string name="reminder_notification_title">Spark reminder</string>
