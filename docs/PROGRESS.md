@@ -602,3 +602,15 @@ Current stage: **Stage 1 dual reminder delivery** (user confirms ordinary notifi
 - CI run [587](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/51413311271) failed in `:app:mergeDebugResources`, before Kotlin compilation. AAPT identified two unescaped apostrophes in the newly added English widget strings (`widget_habits_title` and `widget_habits_description`); the Glance implementation itself was not yet compiled by that run.
 - Corrected both resource strings with Android string escaping in commit `fb1f74f`.
 - CI run [588](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/51413681557) is running against the corrected commit. Its final result is still required; do not treat run 587 as a passing validation.
+
+
+## 2026-12-24 — Gym module delivery candidate
+
+- Rebased the feature work safely onto the latest `spark-5.0-v2` source using a two-parent merge commit; the protected base branch was not modified.
+- Restored the complete gym dashboard/session implementation: editable four-day split, editable workouts and exercises, full session history, previous-session comparison, movement trends (top weight, total volume, estimated 1RM), set validation, duplicate-name protection, and history-safe workout deletion.
+- Added original Compose Canvas muscle illustrations to each movement card and active logger. The highlighted anatomy changes for chest, back, shoulders, arms/forearms, core, legs, calves, and glutes; no external image licensing or network dependency.
+- Added persistent rest-timer deadlines with AlarmManager exact scheduling and inexact fallback, high-importance sound/vibration notification channel, and boot/time-change/app-update rescheduling. The existing Spark boot receiver and all Focus/Glance declarations were preserved.
+- Added Persian and English strings. The starter split uses Saturday chest, Monday legs, Tuesday back, and Thursday shoulders/arms; movement lists remain user-editable rather than being filled with sample exercises.
+- Added/retained JVM and instrumentation coverage for calculations, trend aggregation, timer restore, concurrent session start, session recovery, editing, duplicate names, history preservation, and invalid set rejection. Existing gym backup round-trip coverage remains on the current base.
+- Source commit: `66dc7ff8fcab0b2924efe703d765d6eaa1fdfee6`. The pull request remains Draft and unmerged.
+- Validation is pending for this exact merge commit. The previous failure `50454129551` was in AAPT resource flattening, before Kotlin compilation; do not mark Stage 4 complete or distribute an APK until the new build and emulator tests pass.
