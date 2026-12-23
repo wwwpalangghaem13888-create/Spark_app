@@ -23,6 +23,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import java.util.Calendar
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -1033,9 +1035,9 @@ private fun GymExerciseDialog(
         "BODYWEIGHT" to R.string.gym_equipment_bodyweight
     )
     val visibleMovements = catalog.filter { movement ->
-        val movementName = stringResource(movement.nameRes)
-        val muscleName = stringResource(movement.muscleRes)
-        val equipmentName = stringResource(movement.equipmentRes)
+        val movementName = contextString(movement.nameRes)
+        val muscleName = contextString(movement.muscleRes)
+        val equipmentName = contextString(movement.equipmentRes)
         (search.isBlank() || movementName.contains(search, ignoreCase = true) ||
             muscleName.contains(search, ignoreCase = true) ||
             equipmentName.contains(search, ignoreCase = true)) &&
