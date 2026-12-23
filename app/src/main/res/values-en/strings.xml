@@ -227,6 +227,12 @@
     <string name="goal_target_invalid">Target must be a number greater than zero.</string>
     <string name="goal_date_invalid">Goal date must use yyyy-MM-dd format.</string>
     <string name="goal_date_past">Goal date cannot be in the past.</string>
+
+    <string name="focus_timer_channel_name">Focus timer</string>
+    <string name="focus_timer_channel_description">Shows the remaining focus-session time in the background and on the lock screen</string>
+    <string name="focus_timer_notification_title">Focus session is active</string>
+    <string name="focus_timer_notification_remaining">Time remaining: %1$s</string>
+
     <string name="focus_session_saved_note">The session uses real elapsed time. Closing the app does not reset the timer.</string>
     <string name="focus_session_saved">Session saved successfully.</string>
     <string name="focus_session_type">Session type</string>

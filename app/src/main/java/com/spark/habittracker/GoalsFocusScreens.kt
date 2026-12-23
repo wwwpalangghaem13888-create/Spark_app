@@ -199,6 +199,7 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
             )
             if (changed > 0) {
                 repository.disableRemindersForOwner("FOCUS", current.id)
+                FocusTimerService.stop(context)
                 lastSessionCompleted = true
             }
         }
@@ -236,6 +237,7 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                 val planned = if (selectedMode == "STOPWATCH") 31_536_000L else selectedMinutes * 60
                 val id = repository.insertFocusSession(FocusSessionEntity(mode = selectedMode, startedAt = start, plannedDurationSeconds = planned))
                 if (selectedMode != "STOPWATCH") {
+                    FocusTimerService.start(context, id, start + planned * 1000)
                     val reminder = ReminderEntity(ownerType = "FOCUS", ownerId = id, triggerAt = start + planned * 1000)
                     val reminderId = repository.insertReminder(reminder)
                     ReminderScheduler.schedule(context, reminder.copy(id = reminderId))
@@ -261,12 +263,14 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                 if (activeSession.pausedAt == null) Button(onClick = { scope.launch {
                     repository.updateFocusPause(activeSession.id, now, activeSession.accumulatedPausedSeconds)
                     repository.disableRemindersForOwner("FOCUS", activeSession.id)
+                    FocusTimerService.stop(context)
                 } }) { Text(stringResource(R.string.focus_pause)) }
                 else Button(onClick = { scope.launch {
                     val pausedSeconds = ((now - (activeSession.pausedAt ?: now)) / 1000).coerceAtLeast(0)
                     repository.updateFocusPause(activeSession.id, null, activeSession.accumulatedPausedSeconds + pausedSeconds)
                     val left = if (activeSession.mode == "STOPWATCH") 0L else remaining ?: 0L
                     if (left > 0) {
+                        FocusTimerService.start(context, activeSession.id, now + left * 1000)
                         repository.deleteRemindersForOwner("FOCUS", activeSession.id)
                         val reminder = ReminderEntity(ownerType = "FOCUS", ownerId = activeSession.id, triggerAt = now + left * 1000)
                         val reminderId = repository.insertReminder(reminder)
@@ -278,6 +282,7 @@ fun FocusScreen(repository: ProductivityRepository, modifier: Modifier = Modifie
                     val actual = if (activeSession.mode == "STOPWATCH") elapsed else (activeSession.plannedDurationSeconds - (remaining ?: 0L)).coerceAtLeast(0)
                     repository.finishFocusSession(activeSession.id, actual, activeSession.mode == "STOPWATCH" || remaining == 0L, now)
                     repository.disableRemindersForOwner("FOCUS", activeSession.id)
+                    FocusTimerService.stop(context)
                 } }) { Text(stringResource(R.string.focus_end_session)) }
             }
             if (activeSession.mode != "STOPWATCH" && remaining == 0L) Text(stringResource(R.string.focus_session_finished), color = MaterialTheme.colorScheme.primary)

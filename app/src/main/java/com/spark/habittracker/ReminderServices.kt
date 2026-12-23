@@ -407,6 +407,7 @@ class ReminderReceiver : BroadcastReceiver() {
                                     if (remaining == 0L) {
                                         dao.finishFocusSession(session.id, elapsed.coerceAtMost(session.plannedDurationSeconds), true, now)
                                         dao.setReminderEnabled(reminder.id, false)
+                                        FocusTimerService.stop(context)
                                     } else {
                                         val nextTrigger = now + remaining * 1000L
                                         dao.updateReminderTrigger(reminder.id, nextTrigger)

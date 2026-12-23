@@ -227,6 +227,12 @@
     <string name="goal_target_invalid">هدف باید عددی بزرگ‌تر از صفر باشد.</string>
     <string name="goal_date_invalid">تاریخ هدف باید با قالب yyyy-MM-dd باشد.</string>
     <string name="goal_date_past">تاریخ هدف نمی‌تواند قبل از امروز باشد.</string>
+
+    <string name="focus_timer_channel_name">موقت تمرکز</string>
+    <string name="focus_timer_channel_description">نمایش زمان باقی‌ماندهٔ جلسهٔ تمرکز در پس‌زمینه و صفحهٔ قفل</string>
+    <string name="focus_timer_notification_title">جلسهٔ تمرکز فعال است</string>
+    <string name="focus_timer_notification_remaining">زمان باقی‌مانده: %1$s</string>
+
     <string name="focus_session_saved_note">جلسه با زمان واقعی ذخیره می‌شود؛ بستن برنامه تایمر را صفر نمی‌کند.</string>
     <string name="focus_session_saved">جلسه با موفقیت ثبت شد.</string>
     <string name="focus_session_type">نوع جلسه</string>

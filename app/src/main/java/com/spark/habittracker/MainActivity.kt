@@ -126,8 +126,20 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching {
-                container.database.productivityDao().getEnabledReminders()
-                    .forEach { ReminderScheduler.schedule(this@MainActivity, it) }
+                val dao = container.database.productivityDao()
+                dao.getEnabledReminders().forEach { ReminderScheduler.schedule(this@MainActivity, it) }
+                val now = System.currentTimeMillis()
+                val activeFocus = dao.getAllFocusSessions().firstOrNull {
+                    it.endedAt == null && it.pausedAt == null && it.mode != "STOPWATCH"
+                }
+                if (activeFocus != null) {
+                    val endAt = activeFocus.startedAt +
+                        (activeFocus.plannedDurationSeconds + activeFocus.accumulatedPausedSeconds) * 1000L
+                    if (endAt > now) FocusTimerService.start(this@MainActivity, activeFocus.id, endAt)
+                    else FocusTimerService.stop(this@MainActivity)
+                } else {
+                    FocusTimerService.stop(this@MainActivity)
+                }
             }
         }
     }
