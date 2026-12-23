@@ -151,4 +151,17 @@ class GymCalculationsTest {
         assertNull(estimateGymOneRepMax(60.0, 13))
         assertNull(estimateGymOneRepMax(-1.0, 5))
     }
+    @Test
+    fun progressionAdviceIgnoresWarmupsAndRequiresEnoughEffortData() {
+        val working = listOf(
+            GymSetEntity(sessionId = 1, exerciseName = "Bench", setNumber = 1, weightKg = 40.0, reps = 10, rpe = 7.0),
+            GymSetEntity(sessionId = 1, exerciseName = "Bench", setNumber = 2, weightKg = 40.0, reps = 10, rpe = 8.0)
+        )
+        assertEquals(GymLoadRecommendation.INCREASE, gymLoadRecommendation(working))
+        assertEquals(GymLoadRecommendation.HOLD, gymLoadRecommendation(working.take(1)))
+        assertEquals(GymLoadRecommendation.HOLD, gymLoadRecommendation(working.map { it.copy(rpe = null) }))
+        assertEquals(GymLoadRecommendation.DELOAD, gymLoadRecommendation(working.map { it.copy(rpe = 9.5) }))
+        assertEquals(GymLoadRecommendation.HOLD, gymLoadRecommendation(working.map { it.copy(isWarmup = true) }))
+    }
+
 }
