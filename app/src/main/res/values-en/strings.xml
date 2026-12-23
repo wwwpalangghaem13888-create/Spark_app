@@ -488,4 +488,14 @@
     <string name="gym_warmup_set">Warm-up set (excluded from training volume)</string>
     <string name="gym_barbell_plates">Plates per side on a 20 kg bar: %1$s kg</string>
     <string name="gym_barbell_plates_invalid">Total weight must be at least 20 kg and match standard plate combinations.</string>
+
+    <string name="gym_calendar_title">Weekly training calendar</string>
+    <string name="gym_calendar_rest_day">No workout is scheduled for this day.</string>
+    <string name="gym_recommend_increase_title">Progression suggestion</string>
+    <string name="gym_recommend_increase_body">All working sets in the previous session reached at least 10 reps with average RPE at or below 8. Consider a small load increase only if form remains solid.</string>
+    <string name="gym_recommend_deload_title">Recovery suggestion</string>
+    <string name="gym_recommend_deload_body">Average RPE in the previous session was at least 9. Avoid increasing the load and consider a lighter recovery session.</string>
+    <string name="gym_recommend_hold_title">Keep the current load</string>
+    <string name="gym_recommend_hold_body">There is not enough evidence to suggest increasing or reducing the load. Continue with controlled effort and sound technique.</string>
+
 </resources>
