@@ -614,3 +614,11 @@ Current stage: **Stage 1 dual reminder delivery** (user confirms ordinary notifi
 - Added/retained JVM and instrumentation coverage for calculations, trend aggregation, timer restore, concurrent session start, session recovery, editing, duplicate names, history preservation, and invalid set rejection. Existing gym backup round-trip coverage remains on the current base.
 - Source commit: `66dc7ff8fcab0b2924efe703d765d6eaa1fdfee6`. The pull request remains Draft and unmerged.
 - Validation is pending for this exact merge commit. The previous failure `50454129551` was in AAPT resource flattening, before Kotlin compilation; do not mark Stage 4 complete or distribute an APK until the new build and emulator tests pass.
+
+
+## 2026-12-24 — Gym planning and progression pass
+
+- Added a seven-day interactive training calendar sourced from the user's saved workouts; no default workouts are created and no database schema changes are made.
+- Added conservative progression/recovery suggestions from the previous completed session. Warm-up sets are excluded, missing RPE blocks an increase recommendation, and the UI never changes the user's load automatically.
+- Added Persian and English resources and unit coverage for increase, recovery, insufficient-data, and warm-up-only cases.
+- Validation is pending CI for the exact updated branch head. The existing emulator migration job on the previous source head was still running when this pass began; no final CI result or APK is claimed.
