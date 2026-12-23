@@ -551,7 +551,7 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
         .sumOf { it.actualDurationSeconds.coerceAtLeast(0) } / 60
     val suggestedHour = bestProductivityHour(logs, taskHistory, System.currentTimeMillis())
     val streakAtRisk = habits.firstOrNull { habit ->
-        habit.isScheduledOn(today) && habit.id !in done && (streaks[habit.id] ?: 0) > 0
+        isHabitStreakAtRisk(habit, habit.id in done, streaks[habit.id] ?: 0, today)
     }
     val suggestedHourLabel = suggestedHour?.let {
         java.time.LocalTime.of(it, 0).format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
