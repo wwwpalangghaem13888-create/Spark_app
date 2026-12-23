@@ -164,4 +164,12 @@ class GymCalculationsTest {
         assertEquals(GymLoadRecommendation.HOLD, gymLoadRecommendation(working.map { it.copy(isWarmup = true) }))
     }
 
+    @Test
+    fun movementCatalogFiltersByEquipmentWithoutDroppingCustomEntrySupport() {
+        assertEquals(GYM_MOVEMENT_CATALOG.size, filterGymMovements(GYM_MOVEMENT_CATALOG, "ALL").size)
+        assertTrue(filterGymMovements(GYM_MOVEMENT_CATALOG, "BARBELL").isNotEmpty())
+        assertTrue(filterGymMovements(GYM_MOVEMENT_CATALOG, "BARBELL").all { it.equipmentKey == "BARBELL" })
+        assertTrue(filterGymMovements(GYM_MOVEMENT_CATALOG, "UNKNOWN").isEmpty())
+    }
+
 }
