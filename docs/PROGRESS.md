@@ -631,3 +631,13 @@ Current stage: **Stage 1 dual reminder delivery** (user confirms ordinary notifi
 - Added Persian and English resources and unit coverage for equipment filtering.
 - No database schema change was needed because catalog metadata is only used to prefill the existing user-owned exercise fields.
 - Educational movement videos remain unimplemented; the current preview is a muscle-group illustration, not a claim of technique demonstration.
+
+
+## 2026-12-24 — Structured strength sets and cardio (Room v10)
+
+- Added NORMAL, SUPERSET, DROPSET, and CARDIO entry types to the gym logger.
+- Superset and drop-set records share a user-entered group label; cardio records duration and/or distance without contaminating strength volume, personal records, 1RM trends, or load recommendations.
+- Added Room migration 9→10 with non-destructive columns and the NORMAL default for historical sets.
+- Extended JSON backup serialization/import and added persistence and round-trip tests for all new record types. Older backups remain accepted because missing fields default to a normal set.
+- Added Persian and English UI strings.
+- Exact source head at this point: 53aa592ca44dfb875e2264b7739eb09621c965ea; CI run 51462389358 is pending. No APK from this head is approved until both build and emulator jobs pass.
