@@ -67,11 +67,30 @@ class GymBackupRoundTripTest {
                     createdAt = 1_800_000_100_000L
                 )
             )
+            val supersetId = gym.insertSet(
+                GymSetEntity(
+                    sessionId = sessionId, exerciseName = "Bench Press", setNumber = 2,
+                    weightKg = 55.0, reps = 10, setType = GYM_SET_TYPE_SUPERSET, groupLabel = "A"
+                )
+            )
+            val dropsetId = gym.insertSet(
+                GymSetEntity(
+                    sessionId = sessionId, exerciseName = "Bench Press", setNumber = 3,
+                    weightKg = 40.0, reps = 12, setType = GYM_SET_TYPE_DROPSET, groupLabel = "Finisher"
+                )
+            )
+            val cardioId = gym.insertSet(
+                GymSetEntity(
+                    sessionId = sessionId, exerciseName = "Treadmill", setNumber = 1,
+                    weightKg = 0.0, reps = 1, setType = GYM_SET_TYPE_CARDIO,
+                    durationSeconds = 1_200, distanceMeters = 3_000.0
+                )
+            )
 
             SparkBackupManager.export(backupContext, source, backupUri)
             val restoredCount = SparkBackupManager.import(backupContext, restored, backupUri)
 
-            assertEquals(4, restoredCount)
+            assertEquals(7, restoredCount)
             assertEquals(gym.getAllWorkouts(), restored.gymDao().getAllWorkouts())
             assertEquals(gym.getAllExercises(), restored.gymDao().getAllExercises())
             assertEquals(gym.getAllSessions(), restored.gymDao().getAllSessions())
@@ -79,7 +98,13 @@ class GymBackupRoundTripTest {
             assertEquals(workoutId, restored.gymDao().getAllWorkouts().single().id)
             assertEquals(exerciseId, restored.gymDao().getAllExercises().single().id)
             assertEquals(sessionId, restored.gymDao().getAllSessions().single().id)
-            assertEquals(setId, restored.gymDao().getAllSets().single().id)
+            assertEquals(setId, restored.gymDao().getAllSets().first { it.id == setId }.id)
+            assertEquals(supersetId, restored.gymDao().getAllSets().first { it.id == supersetId }.id)
+            assertEquals(dropsetId, restored.gymDao().getAllSets().first { it.id == dropsetId }.id)
+            val restoredCardio = restored.gymDao().getAllSets().first { it.id == cardioId }
+            assertEquals(GYM_SET_TYPE_CARDIO, restoredCardio.setType)
+            assertEquals(1_200, restoredCardio.durationSeconds)
+            assertEquals(3_000.0, restoredCardio.distanceMeters!!, 0.0)
         } finally {
             source.close()
             restored.close()
