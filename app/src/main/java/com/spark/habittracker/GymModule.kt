@@ -44,7 +44,6 @@ import androidx.compose.material3.*
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -143,6 +142,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
             item {
                 GymVolumeChart(allSets = allSets, sessions = sessions)
             }
+            item { GymPersonalRecordsCard(allSets, sessions) }
             actionError?.let { error ->
                 item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
@@ -409,6 +409,31 @@ private fun GymVolumeChart(allSets: List<GymSetEntity>, sessions: List<GymSessio
                     R.string.gym_today).forEach {
                     Text(stringResource(it), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GymPersonalRecordsCard(allSets: List<GymSetEntity>, sessions: List<GymSessionEntity>) {
+    val completedSessionIds = remember(sessions) { sessions.filter { it.endedAt != null }.map { it.id }.toSet() }
+    val records = remember(allSets, completedSessionIds) {
+        allSets.asSequence()
+            .filter { it.sessionId in completedSessionIds && !it.isWarmup }
+            .mapNotNull { set -> estimateGymOneRepMax(set.weightKg, set.reps)?.let { Triple(set.exerciseName, it, set.weightKg) } }
+            .groupBy { it.first.trim().lowercase(Locale.ROOT) }
+            .values.mapNotNull { group -> group.maxByOrNull { it.second } }
+            .sortedByDescending { it.second }.take(3)
+    }
+    if (records.isEmpty()) return
+    Card(shape = SparkCorners.card, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp15), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
+            Text("رکوردهای شخصی", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            records.forEachIndexed { index, record ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${index + 1}. ${record.first}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text("${formatGymNumber(record.second)} kg", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
                 }
             }
         }
