@@ -1,9 +1,9 @@
 # Spark 5.0 — Progress Log
 
-Last updated: 2026-12-21
+Last updated: 2026-12-23
 Working branch: `spark-5.0-v2`  
 Protected branches: `main`, `spark-5.0`, `spark-5.0-backup` (do not modify)  
-Current stage: **Stage 1 notification diagnosis** (user-confirmed physical-device tests passed on 2026-12-21; exact historical root cause remains unproven; Stages 2–6 remain incomplete, and Stage 7 is blocked)
+Current stage: **Stage 1 dual reminder delivery** (user confirms ordinary notifications now work; separate alert/notification modes are implemented in source and awaiting CI validation; historical root cause remains unproven; Stages 2–6 remain incomplete, and Stage 7 is blocked)
 
 ## Current checkpoint
 - Latest application source commit validated by CI: `1df37f34b27f618c3744f8121b0ce5a2fe9f8449` (`fix(reminders): separate next schedule from last delivery diagnostics`). Subsequent branch commits in this checkpoint are documentation-only.
@@ -560,3 +560,15 @@ Current stage: **Stage 1 notification diagnosis** (user-confirmed physical-devic
 - One shared custom vector empty-state illustration is present and used by the task and goal empty states. This is a shared vector asset, not separate artwork per screen.
 - **Validation gate:** earlier CI runs were cancelled by subsequent pushes. The run started on commit `34a80c0` did not complete during this audit window; it does not include the final focus-progress change `141046c`. A fresh CI run on the final source/documentation commit is required before Stage 2 can be closed. Build success and device-level visual acceptance are not claimed here.
 - **Manual acceptance still required:** inspect the 68dp bottom bar for clipping and verify transition/empty-state rendering in Persian and English, in light and dark themes, on a physical device. No screenshots or device instrumentation for these visual checks are available in this audit.
+
+
+## 2026-12-23 — Separate alert and notification delivery modes
+
+- User-confirmed update: ordinary notifications now work reliably on the user's device. This confirms current delivery under the tested conditions; it does not identify the historical cause of earlier delays.
+- Added a persistent app-wide reminder delivery preference with two values: `NOTIFICATION` and `ALERT`. Existing installs default safely to `NOTIFICATION`; no Room schema migration or user-data rewrite is required.
+- The ordinary mode uses the existing standard-priority reminder channel. The alert mode uses a separate high-importance channel configured with the system alarm sound and a vibration pattern. Android users can still override channel sound/importance in system settings.
+- The notification troubleshooting screen now allows switching modes, opens the selected channel's settings, and sends immediate or scheduled test deliveries using the selected mode. Both labels/descriptions are localized in Persian and English.
+- Unit coverage adds defensive parsing for both modes and safe fallback to ordinary notifications for missing/unknown preference values.
+- Source commits: `56f028f` (delivery channels and mode), `0d20163` (settings UI), `025f229` / `74c3373` (localized labels), `1fdd493` / `1f9364f` / `6a53f9b` (mode test and duplicate-test cleanup).
+- CI run [577](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/51411801696) is running for exact branch HEAD `6a53f9b390b7d11f8ad74bf76551bf3241eded3c`. Do not mark the new dual-mode item complete until both CI jobs pass.
+- Device acceptance still required after installing the exact green-run APK: test both modes separately, including immediate and scheduled delivery, then verify the alert channel's sound/vibration behavior on the user's Redmi/HyperOS device.
