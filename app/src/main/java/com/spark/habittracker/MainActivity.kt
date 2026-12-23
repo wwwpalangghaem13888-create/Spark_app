@@ -389,7 +389,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                         target == SparkDestination.Backup -> BackupScreen(db)
                         else -> when (target.tabIndex) {
                             0 -> Dashboard(
-                                scheduledHabits, done, progress, streaksByHabit, !motionEnabled, tasks, taskHistory, focusSessions,
+                                scheduledHabits, done, progress, streaksByHabit, !motionEnabled, tasks, allLogs, taskHistory, focusSessions,
                                 onNavigate = { navigateTo(it) },
                                 onToggle = { h, wasDone -> scope.launch { habitRepository.record(HabitLogEntity(habitId = h.id, date = date.toString(), isCompleted = !wasDone)) } },
                                 onEdit = { editing = it; editorOpen = true },
@@ -542,13 +542,20 @@ private suspend fun recordTaskCompletionAndSyncReminder(
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Float, streaks: Map<Long, Int>, reducedMotion: Boolean, tasks: List<TaskEntity>, taskHistory: List<TaskCompletionEntity>, focusSessions: List<FocusSessionEntity>, onNavigate: (SparkDestination) -> Unit, onToggle: (HabitEntity, Boolean) -> Unit, onEdit: (HabitEntity) -> Unit, onDelete: (HabitEntity) -> Unit) {
+private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Float, streaks: Map<Long, Int>, reducedMotion: Boolean, tasks: List<TaskEntity>, logs: List<HabitLogEntity>, taskHistory: List<TaskCompletionEntity>, focusSessions: List<FocusSessionEntity>, onNavigate: (SparkDestination) -> Unit, onToggle: (HabitEntity, Boolean) -> Unit, onEdit: (HabitEntity) -> Unit, onDelete: (HabitEntity) -> Unit) {
     val today = LocalDate.now()
     val tasksDueToday = tasks.filter { it.dueDate == today.toString() }
     val completedTasksToday = countUniqueTaskRewards(taskHistory, today) -
         countUniqueTaskRewards(taskHistory, today.minusDays(1))
     val focusMinutesToday = focusSessions.filter { Instant.ofEpochMilli(it.startedAt).atZone(ZoneId.systemDefault()).toLocalDate() == today }
         .sumOf { it.actualDurationSeconds.coerceAtLeast(0) } / 60
+    val suggestedHour = bestProductivityHour(logs, taskHistory, System.currentTimeMillis())
+    val streakAtRisk = habits.firstOrNull { habit ->
+        habit.isScheduledOn(today) && habit.id !in done && (streaks[habit.id] ?: 0) > 0
+    }
+    val suggestedHourLabel = suggestedHour?.let {
+        java.time.LocalTime.of(it, 0).format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
+    }
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = if (reducedMotion) 0 else SparkMotion.progressMillis, easing = FastOutSlowInEasing),
@@ -615,6 +622,24 @@ private fun Dashboard(habits: List<HabitEntity>, done: Set<Long>, progress: Floa
             Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp10)) {
                 QuickActionCard(stringResource(R.string.focus_mode_focus), Icons.Default.Timer, Modifier.weight(1f)) { onNavigate(SparkDestination.Focus) }
                 QuickActionCard(stringResource(R.string.weekly_title), Icons.Default.CalendarViewWeek, Modifier.weight(1f)) { onNavigate(SparkDestination.Tasks) }
+            }
+        }
+        if (suggestedHourLabel != null) item {
+            Column(
+                Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp14),
+                verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)
+            ) {
+                Text(stringResource(R.string.main_smart_suggestion_title), color = White, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.main_smart_best_hour, suggestedHourLabel), color = Muted, fontSize = SparkDimensions.sp12)
+            }
+        }
+        if (streakAtRisk != null) item {
+            Column(
+                Modifier.fillMaxWidth().clip(SparkCorners.card).background(Panel).padding(SparkDimensions.dp14),
+                verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)
+            ) {
+                Text(stringResource(R.string.main_streak_at_risk_title), color = VioletLight, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.main_streak_at_risk, streakAtRisk.title), color = Muted, fontSize = SparkDimensions.sp12)
             }
         }
         item { Text(stringResource(R.string.main_upcoming_tasks), color = White, fontSize = SparkDimensions.sp17, fontWeight = FontWeight.Bold) }
