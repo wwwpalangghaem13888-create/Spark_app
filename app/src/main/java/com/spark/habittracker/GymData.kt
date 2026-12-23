@@ -440,7 +440,8 @@ fun previousCompletedExerciseSets(
             sets.any { it.sessionId == session.id && it.exerciseName.equals(normalizedName, ignoreCase = true) && it.setType != GYM_SET_TYPE_CARDIO }
         }?.id ?: return emptyList()
     return sets.filter {
-        it.sessionId == previousSessionId && it.exerciseName.equals(normalizedName, ignoreCase = true)
+        it.sessionId == previousSessionId && it.exerciseName.equals(normalizedName, ignoreCase = true) &&
+            it.setType != GYM_SET_TYPE_CARDIO
     }
 }
 
