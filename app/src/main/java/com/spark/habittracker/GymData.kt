@@ -370,6 +370,17 @@ fun remainingGymRestSeconds(restUntilEpochMillis: Long, nowEpochMillis: Long): I
 
 fun gymSetVolume(set: GymSetEntity): Double = if (set.isWarmup) 0.0 else set.weightKg * set.reps
 
+fun isGymPersonalRecordCandidate(
+    weightKg: Double,
+    reps: Int,
+    isWarmup: Boolean,
+    previousBestOneRepMaxKg: Double?
+): Boolean {
+    if (isWarmup) return false
+    val current = estimateGymOneRepMax(weightKg, reps) ?: return false
+    return previousBestOneRepMaxKg == null || current > previousBestOneRepMaxKg
+}
+
 fun estimateGymOneRepMax(weightKg: Double, reps: Int): Double? =
     if (!weightKg.isFinite() || weightKg <= 0.0 || reps !in 1..12) null
     else if (reps == 1) weightKg
