@@ -172,4 +172,34 @@ class GymCalculationsTest {
         assertTrue(filterGymMovements(GYM_MOVEMENT_CATALOG, "UNKNOWN").isEmpty())
     }
 
+    @Test
+    fun cardioIsExcludedFromStrengthVolumeAndPersonalRecords() {
+        val cardio = GymSetEntity(
+            sessionId = 1, exerciseName = "Treadmill", setNumber = 1,
+            weightKg = 0.0, reps = 1, setType = GYM_SET_TYPE_CARDIO,
+            durationSeconds = 1_200, distanceMeters = 3_000.0
+        )
+        assertEquals(0.0, gymSetVolume(cardio), 0.0)
+        assertFalse(isGymPersonalRecordCandidate(cardio.weightKg, cardio.reps, false, null))
+        assertEquals(
+            GymLoadRecommendation.HOLD,
+            gymLoadRecommendation(listOf(cardio, cardio.copy(setNumber = 2)))
+        )
+    }
+
+    @Test
+    fun supersetAndDropsetGroupsAreStoredAsExplicitTypes() {
+        val superset = GymSetEntity(
+            sessionId = 1, exerciseName = "Bench", setNumber = 1,
+            weightKg = 50.0, reps = 10, setType = GYM_SET_TYPE_SUPERSET, groupLabel = "A"
+        )
+        val dropset = superset.copy(
+            exerciseName = "Fly", setType = GYM_SET_TYPE_DROPSET, groupLabel = "Chest finisher"
+        )
+        assertEquals(GYM_SET_TYPE_SUPERSET, superset.setType)
+        assertEquals("A", superset.groupLabel)
+        assertEquals(GYM_SET_TYPE_DROPSET, dropset.setType)
+        assertEquals("Chest finisher", dropset.groupLabel)
+    }
+
 }
