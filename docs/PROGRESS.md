@@ -602,3 +602,42 @@ Current stage: **Stage 1 dual reminder delivery** (user confirms ordinary notifi
 - CI run [587](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/51413311271) failed in `:app:mergeDebugResources`, before Kotlin compilation. AAPT identified two unescaped apostrophes in the newly added English widget strings (`widget_habits_title` and `widget_habits_description`); the Glance implementation itself was not yet compiled by that run.
 - Corrected both resource strings with Android string escaping in commit `fb1f74f`.
 - CI run [588](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/51413681557) is running against the corrected commit. Its final result is still required; do not treat run 587 as a passing validation.
+
+
+## 2026-12-24 — Gym module delivery candidate
+
+- Rebased the feature work safely onto the latest `spark-5.0-v2` source using a two-parent merge commit; the protected base branch was not modified.
+- Restored the complete gym dashboard/session implementation: editable four-day split, editable workouts and exercises, full session history, previous-session comparison, movement trends (top weight, total volume, estimated 1RM), set validation, duplicate-name protection, and history-safe workout deletion.
+- Added original Compose Canvas muscle illustrations to each movement card and active logger. The highlighted anatomy changes for chest, back, shoulders, arms/forearms, core, legs, calves, and glutes; no external image licensing or network dependency.
+- Added persistent rest-timer deadlines with AlarmManager exact scheduling and inexact fallback, high-importance sound/vibration notification channel, and boot/time-change/app-update rescheduling. The existing Spark boot receiver and all Focus/Glance declarations were preserved.
+- Added Persian and English strings. The starter split uses Saturday chest, Monday legs, Tuesday back, and Thursday shoulders/arms; movement lists remain user-editable rather than being filled with sample exercises.
+- Added/retained JVM and instrumentation coverage for calculations, trend aggregation, timer restore, concurrent session start, session recovery, editing, duplicate names, history preservation, and invalid set rejection. Existing gym backup round-trip coverage remains on the current base.
+- Source commit: `66dc7ff8fcab0b2924efe703d765d6eaa1fdfee6`. The pull request remains Draft and unmerged.
+- Validation is pending for this exact merge commit. The previous failure `50454129551` was in AAPT resource flattening, before Kotlin compilation; do not mark Stage 4 complete or distribute an APK until the new build and emulator tests pass.
+
+
+## 2026-12-24 — Gym planning and progression pass
+
+- Added a seven-day interactive training calendar sourced from the user's saved workouts; no default workouts are created and no database schema changes are made.
+- Added conservative progression/recovery suggestions from the previous completed session. Warm-up sets are excluded, missing RPE blocks an increase recommendation, and the UI never changes the user's load automatically.
+- Added Persian and English resources and unit coverage for increase, recovery, insufficient-data, and warm-up-only cases.
+- Validation is pending CI for the exact updated branch head. The existing emulator migration job on the previous source head was still running when this pass began; no final CI result or APK is claimed.
+
+
+## 2026-12-24 — Movement library expansion
+
+- Replaced the short hard-coded list with a localized offline catalog of 21 movements across barbell, dumbbell, cable, machine, and bodyweight equipment.
+- Added equipment filters, search across movement/muscle/equipment labels, and a muscle-group illustration on each catalog row. Manual custom exercise entry remains available.
+- Added Persian and English resources and unit coverage for equipment filtering.
+- No database schema change was needed because catalog metadata is only used to prefill the existing user-owned exercise fields.
+- Educational movement videos remain unimplemented; the current preview is a muscle-group illustration, not a claim of technique demonstration.
+
+
+## 2026-12-24 — Structured strength sets and cardio (Room v10)
+
+- Added NORMAL, SUPERSET, DROPSET, and CARDIO entry types to the gym logger.
+- Superset and drop-set records share a user-entered group label; cardio records duration and/or distance without contaminating strength volume, personal records, 1RM trends, or load recommendations.
+- Added Room migration 9→10 with non-destructive columns and the NORMAL default for historical sets.
+- Extended JSON backup serialization/import and added persistence and round-trip tests for all new record types. Older backups remain accepted because missing fields default to a normal set.
+- Added Persian and English UI strings.
+- Exact source head: 60f7fc8833f8f4de247742672b709bd02c77a1b2; latest PR CI run 51462610460 is in progress. Earlier overlapping runs were cancelled by the branch concurrency policy. No APK from this head is approved until both build and emulator jobs pass.

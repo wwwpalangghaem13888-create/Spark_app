@@ -414,6 +414,9 @@ object SparkBackupManager {
         .put("setNumber", setNumber).put("weightKg", weightKg).put("reps", reps)
         .put("rpe", rpe ?: JSONObject.NULL).put("rir", rir ?: JSONObject.NULL)
         .put("isWarmup", isWarmup).put("createdAt", createdAt)
+        .put("setType", setType).put("groupLabel", groupLabel ?: JSONObject.NULL)
+        .put("durationSeconds", durationSeconds ?: JSONObject.NULL)
+        .put("distanceMeters", distanceMeters ?: JSONObject.NULL)
 
     private fun JSONObject.toGymWorkout() = GymWorkoutEntity(
         id = requiredLong("id"), name = requiredString("name"),
@@ -439,11 +442,26 @@ object SparkBackupManager {
         weightKg = getDouble("weightKg"), reps = getInt("reps"),
         rpe = if (has("rpe") && !isNull("rpe")) getDouble("rpe") else null,
         rir = if (has("rir") && !isNull("rir")) getInt("rir") else null,
-        isWarmup = optBoolean("isWarmup"), createdAt = requiredLong("createdAt")
+        isWarmup = optBoolean("isWarmup"), createdAt = requiredLong("createdAt"),
+        setType = optString("setType", GYM_SET_TYPE_NORMAL),
+        groupLabel = if (has("groupLabel") && !isNull("groupLabel")) getString("groupLabel") else null,
+        durationSeconds = if (has("durationSeconds") && !isNull("durationSeconds")) getInt("durationSeconds") else null,
+        distanceMeters = if (has("distanceMeters") && !isNull("distanceMeters")) getDouble("distanceMeters") else null
     ).also {
         require(it.setNumber > 0 && it.weightKg.isFinite() && it.weightKg >= 0.0 && it.reps in 1..100)
         require(it.rpe == null || (it.rpe.isFinite() && it.rpe in 1.0..10.0))
         require(it.rir == null || it.rir in 0..10)
+        require(it.setType in GYM_SET_TYPES)
+        if (it.setType == GYM_SET_TYPE_CARDIO) {
+            require(!it.isWarmup && it.weightKg == 0.0 && it.reps == 1)
+            require((it.durationSeconds ?: 0) > 0 || (it.distanceMeters ?: 0.0) > 0.0)
+            require(it.durationSeconds == null || it.durationSeconds in 1..86_400)
+            require(it.distanceMeters == null || (it.distanceMeters.isFinite() && it.distanceMeters > 0.0))
+            require(it.groupLabel == null && it.rpe == null && it.rir == null)
+        } else {
+            require(it.durationSeconds == null && it.distanceMeters == null)
+            require(it.setType == GYM_SET_TYPE_NORMAL || !it.groupLabel.isNullOrBlank())
+        }
     }
 
     private fun JSONObject.toSettings() = UserSettingsEntity(

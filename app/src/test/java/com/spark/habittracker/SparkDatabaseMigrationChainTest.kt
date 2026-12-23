@@ -10,7 +10,7 @@ class SparkDatabaseMigrationChainTest {
     fun migrationChain_isContiguousFromVersionOneToSix() {
         val migrations = SparkDatabaseFactory.migrations.sortedBy { it.startVersion }
 
-        assertEquals("Expected migrations 1→2 through 8→9", 8, migrations.size)
+        assertEquals("Expected migrations 1→2 through 9→10", 9, migrations.size)
         assertEquals(1, migrations.first().startVersion)
         assertEquals(SparkDatabase.VERSION, migrations.last().endVersion)
 
@@ -29,6 +29,6 @@ class SparkDatabaseMigrationChainTest {
         val startVersions = SparkDatabaseFactory.migrations.map { it.startVersion }
 
         assertEquals(startVersions.size, startVersions.distinct().size)
-        assertTrue(startVersions.all { it in 1..8 })
+        assertTrue(startVersions.all { it in 1..9 })
     }
 }
