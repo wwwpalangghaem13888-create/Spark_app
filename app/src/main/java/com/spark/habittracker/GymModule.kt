@@ -667,7 +667,7 @@ private fun GymActiveSession(
                             exercise.name, session.workoutId, session.id, allSessions, allSets
                         ),
                         historyIsAmbiguous = ambiguous,
-                        onAddSet = { weight, reps, rpe, rir ->
+                        onAddSet = { weight, reps, rpe, rir, isWarmup ->
                             repository.recordSet(session.id, exercise.name,
                                 sets.count { it.exerciseName.equals(exercise.name, ignoreCase = true) } + 1,
                                 weight, reps, rpe, rir, isWarmup)
