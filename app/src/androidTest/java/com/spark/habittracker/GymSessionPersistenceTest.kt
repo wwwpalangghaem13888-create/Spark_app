@@ -76,14 +76,15 @@ class GymSessionPersistenceTest {
                 sessionId, "Bike", 1, 0.0, 1, null, null,
                 setType = GYM_SET_TYPE_CARDIO, durationSeconds = 900, distanceMeters = 4_000.0
             )
-            val sets = dao.getAllSets().associateBy { it.setType }
+            val allSets = dao.getAllSets()
+            val sets = allSets.associateBy { it.setType }
             assertEquals("Pair A", sets.getValue(GYM_SET_TYPE_SUPERSET).groupLabel)
             assertEquals("Finisher", sets.getValue(GYM_SET_TYPE_DROPSET).groupLabel)
             val cardio = sets.getValue(GYM_SET_TYPE_CARDIO)
             assertEquals(900, cardio.durationSeconds)
             assertEquals(4_000.0, cardio.distanceMeters!!, 0.0)
             assertEquals(3, sets.size)
-            assertEquals(920.0, sets.sumOf(::gymSetVolume), 0.0)
+            assertEquals(920.0, allSets.sumOf(::gymSetVolume), 0.0)
         } finally {
             db.close()
         }
