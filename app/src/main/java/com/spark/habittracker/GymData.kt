@@ -1,5 +1,6 @@
 package com.spark.habittracker
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Entity
@@ -86,7 +87,7 @@ data class GymSetEntity(
     val rir: Int? = null,
     val isWarmup: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val setType: String = GYM_SET_TYPE_NORMAL,
+    @ColumnInfo(defaultValue = "'NORMAL'") val setType: String = GYM_SET_TYPE_NORMAL,
     val groupLabel: String? = null,
     val durationSeconds: Int? = null,
     val distanceMeters: Double? = null
