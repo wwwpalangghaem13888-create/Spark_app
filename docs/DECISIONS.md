@@ -115,3 +115,6 @@ All decisions below apply only to `spark-5.0-v2`. Protected branches `main`, `sp
 | 2026-12-24 | Keep the movement catalog offline and store only the user's selected exercise name and muscle group. | Equipment categories and localized catalog labels are presentation metadata; storing them would require a schema migration without adding user value. The user can still enter or edit any custom movement. |
 | 2026-12-24 | Add a weekly gym calendar derived from saved workout weekdays without introducing a second schedule store. | The existing workout day is already the source of truth. A separate calendar table would duplicate state and create avoidable synchronization risks. |
 | 2026-12-24 | Make progression and recovery advice conservative, explainable, and non-automatic. | Increase advice requires at least two working sets, complete RPE data, average RPE ≤ 8, and at least 10 reps in every working set. High average RPE suggests a lighter recovery session; no load is ever changed automatically. |
+
+
+| 2026-12-24 | Extend gym set records with superset/drop-set grouping and cardio metrics using Room v10. | The v9→v10 migration only adds columns to existing set rows, defaulting legacy records to NORMAL. Backup fields remain optional for v1 compatibility. Cardio must never affect strength volume or 1RM metrics. |
