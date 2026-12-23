@@ -483,4 +483,9 @@
     <string name="gym_rest_notification_title">زمان استراحت تمام شد</string>
     <string name="gym_rest_notification_text">برای ست بعدی آماده شو.</string>
     <string name="gym_general">عمومی</string>
+    <string name="gym_personal_records">رکوردهای شخصی</string>
+    <string name="gym_catalog_search">جست‌وجو در کتابخانه حرکات</string>
+    <string name="gym_warmup_set">ست گرم‌کردنی (در حجم تمرین محاسبه نشود)</string>
+    <string name="gym_barbell_plates">صفحه هر طرف هالتر ۲۰ کیلویی: %1$s kg</string>
+    <string name="gym_barbell_plates_invalid">وزن کل باید حداقل ۲۰ کیلوگرم و با صفحات استاندارد قابل ترکیب باشد.</string>
 </resources>
