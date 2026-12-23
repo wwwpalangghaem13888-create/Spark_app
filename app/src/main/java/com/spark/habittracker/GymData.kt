@@ -348,6 +348,20 @@ class GymRepository internal constructor(private val dao: GymDao) {
 
 val GYM_WEEKDAYS = setOf("SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY")
 
+fun barbellPlatesPerSide(totalWeightKg: Double, barWeightKg: Double = 20.0): List<Double>? {
+    if (!totalWeightKg.isFinite() || !barWeightKg.isFinite() || totalWeightKg < barWeightKg || barWeightKg <= 0.0) return null
+    var remaining = (totalWeightKg - barWeightKg) / 2.0
+    val plates = listOf(25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25)
+    val result = mutableListOf<Double>()
+    for (plate in plates) {
+        while (remaining + 0.0001 >= plate) {
+            result += plate
+            remaining -= plate
+        }
+    }
+    return if (remaining <= 0.0001) result else null
+}
+
 fun remainingGymRestSeconds(restUntilEpochMillis: Long, nowEpochMillis: Long): Int =
     if (restUntilEpochMillis <= 0L) 0
     else (((restUntilEpochMillis - nowEpochMillis + 999L) / 1000L).coerceAtLeast(0L))
