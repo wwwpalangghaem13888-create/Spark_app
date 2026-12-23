@@ -773,6 +773,15 @@ private fun GymExerciseLogger(
                     modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_reps)) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             }
+            if (exercise.name.contains("هالتر") || exercise.name.contains("barbell", ignoreCase = true)) {
+                val plates = weight.toDoubleOrNull()?.let { barbellPlatesPerSide(it) }
+                Text(
+                    plates?.let { "صفحه هر طرف هالتر ۲۰ کیلویی: " + it.joinToString(" + ") { plate -> formatGymNumber(plate) } + " kg" }
+                        ?: "وزن کل باید حداقل ۲۰ کیلوگرم و با صفحات استاندارد قابل ترکیب باشد.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
                 OutlinedTextField(rpe, { rpe = it.filter { ch -> ch.isDigit() || ch == '.' } },
                     modifier = Modifier.weight(1f), label = { Text(stringResource(R.string.gym_rpe)) },
