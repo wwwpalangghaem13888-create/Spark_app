@@ -760,7 +760,7 @@ private fun GymExerciseLogger(
                         fontWeight = FontWeight.Bold)
                     val detail = if (set.setType == GYM_SET_TYPE_CARDIO) {
                         listOfNotNull(
-                            set.durationSeconds?.let { stringResource(R.string.gym_cardio_duration_value, it) },
+                            set.durationSeconds?.let { stringResource(R.string.gym_cardio_duration_value, it / 60) },
                             set.distanceMeters?.let { stringResource(R.string.gym_cardio_distance_value, formatGymNumber(it / 1000.0)) }
                         ).joinToString(" · ")
                     } else "${formatGymNumber(set.weightKg)} kg × ${set.reps}"
