@@ -488,4 +488,14 @@
     <string name="gym_warmup_set">ست گرم‌کردنی (در حجم تمرین محاسبه نشود)</string>
     <string name="gym_barbell_plates">صفحه هر طرف هالتر ۲۰ کیلویی: %1$s kg</string>
     <string name="gym_barbell_plates_invalid">وزن کل باید حداقل ۲۰ کیلوگرم و با صفحات استاندارد قابل ترکیب باشد.</string>
+
+    <string name="gym_calendar_title">تقویم هفتگی تمرین</string>
+    <string name="gym_calendar_rest_day">برای این روز تمرینی ثبت نشده است.</string>
+    <string name="gym_recommend_increase_title">پیشنهاد پیشرفت</string>
+    <string name="gym_recommend_increase_body">در جلسه قبل همه ست‌های کاری حداقل ۱۰ تکرار و RPE میانگین حداکثر ۸ داشتند. افزایش کوچک وزنه را در صورت حفظ فرم صحیح در نظر بگیر.</string>
+    <string name="gym_recommend_deload_title">پیشنهاد کاهش فشار</string>
+    <string name="gym_recommend_deload_body">RPE میانگین جلسه قبل حداقل ۹ بوده است. فعلاً فشار یا وزنه را افزایش نده و یک جلسه سبک‌تر برای بازیابی در نظر بگیر.</string>
+    <string name="gym_recommend_hold_title">حفظ بار فعلی</string>
+    <string name="gym_recommend_hold_body">داده کافی برای پیشنهاد افزایش یا کاهش بار وجود ندارد. فعلاً با فرم صحیح و تلاش کنترل‌شده ادامه بده.</string>
+
 </resources>
