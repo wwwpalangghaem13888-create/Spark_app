@@ -622,3 +622,12 @@ Current stage: **Stage 1 dual reminder delivery** (user confirms ordinary notifi
 - Added conservative progression/recovery suggestions from the previous completed session. Warm-up sets are excluded, missing RPE blocks an increase recommendation, and the UI never changes the user's load automatically.
 - Added Persian and English resources and unit coverage for increase, recovery, insufficient-data, and warm-up-only cases.
 - Validation is pending CI for the exact updated branch head. The existing emulator migration job on the previous source head was still running when this pass began; no final CI result or APK is claimed.
+
+
+## 2026-12-24 — Movement library expansion
+
+- Replaced the short hard-coded list with a localized offline catalog of 21 movements across barbell, dumbbell, cable, machine, and bodyweight equipment.
+- Added equipment filters, search across movement/muscle/equipment labels, and a muscle-group illustration on each catalog row. Manual custom exercise entry remains available.
+- Added Persian and English resources and unit coverage for equipment filtering.
+- No database schema change was needed because catalog metadata is only used to prefill the existing user-owned exercise fields.
+- Educational movement videos remain unimplemented; the current preview is a muscle-group illustration, not a claim of technique demonstration.
