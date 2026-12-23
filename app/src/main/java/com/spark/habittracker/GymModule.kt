@@ -128,6 +128,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
             item {
                 GymVolumeChart(allSets = allSets, sessions = sessions)
             }
+            item { GymWeeklyCalendar(workouts = workouts) }
             item { GymPersonalRecordsCard(allSets, sessions) }
             actionError?.let { error ->
                 item { Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -736,6 +737,9 @@ private fun GymExerciseLogger(
                         }
                     }
                 }
+            }
+            if (!historyIsAmbiguous && previousSets.isNotEmpty()) {
+                GymLoadRecommendationCard(recommendation = gymLoadRecommendation(previousSets))
             }
             if (!historyIsAmbiguous && trendPoints.isNotEmpty()) {
                 GymExerciseTrendCard(trendPoints)
