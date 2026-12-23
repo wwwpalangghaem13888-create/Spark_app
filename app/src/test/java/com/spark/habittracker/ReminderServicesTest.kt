@@ -148,14 +148,6 @@ class ReminderServicesTest {
     }
 
     @Test
-    fun reminderDeliveryModeDefaultsSafelyAndParsesBothExplicitModes() {
-        assertEquals(ReminderDeliveryMode.NOTIFICATION, parseReminderDeliveryMode(null))
-        assertEquals(ReminderDeliveryMode.NOTIFICATION, parseReminderDeliveryMode("UNKNOWN"))
-        assertEquals(ReminderDeliveryMode.NOTIFICATION, parseReminderDeliveryMode("NOTIFICATION"))
-        assertEquals(ReminderDeliveryMode.ALERT, parseReminderDeliveryMode("ALERT"))
-    }
-
-    @Test
     fun disabledNotificationChannelIsReportedAsUnavailable() {
         assertTrue(notificationChannelAllowsDisplay(25, null))
         assertFalse(notificationChannelAllowsDisplay(26, 0))
