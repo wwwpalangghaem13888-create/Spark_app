@@ -304,6 +304,10 @@
     <string name="main_minutes">%1$d دقیقه</string>
     <string name="main_quick_access">دسترسی سریع</string>
     <string name="main_upcoming_tasks">کارهای پیش رو</string>
+    <string name="main_smart_suggestion_title">پیشنهاد بر اساس سابقه</string>
+    <string name="main_smart_best_hour">بیشترین ثبت موفق در ۱۴ روز اخیر حوالی ساعت %1$s بوده است؛ این فقط یک الگوست.</string>
+    <string name="main_streak_at_risk_title">زنجیره در خطر</string>
+    <string name="main_streak_at_risk">عادت «%1$s» امروز هنوز ثبت نشده و زنجیرهٔ قبلی آن ممکن است قطع شود.</string>
     <string name="main_no_tasks_today">برای امروز کاری زمان‌بندی نشده است.</string>
     <string name="main_done">انجام شد</string>
     <string name="main_today_list">فهرست امروز</string>
