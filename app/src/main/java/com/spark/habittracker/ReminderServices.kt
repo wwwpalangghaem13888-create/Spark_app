@@ -185,10 +185,14 @@ object ReminderScheduler {
         return alarm.canScheduleExactAlarms()
     }
 
-    fun isReminderChannelEnabled(context: Context): Boolean {
+    fun isReminderChannelEnabled(
+        context: Context,
+        mode: ReminderDeliveryMode = deliveryMode(context)
+    ): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val importance = manager.getNotificationChannel(CHANNEL_ID)?.importance
+        val channelId = if (mode == ReminderDeliveryMode.ALERT) ALERT_CHANNEL_ID else CHANNEL_ID
+        val importance = manager.getNotificationChannel(channelId)?.importance
         return notificationChannelAllowsDisplay(Build.VERSION.SDK_INT, importance)
     }
 
