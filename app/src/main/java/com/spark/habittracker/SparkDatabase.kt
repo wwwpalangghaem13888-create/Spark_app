@@ -45,7 +45,7 @@ interface HabitDao {
     suspend fun deleteHabit(id: Long): Int
 }
 
-@Database(entities = [HabitEntity::class, HabitLogEntity::class, UserSettingsEntity::class, TaskEntity::class, TaskSubtaskEntity::class, TaskCompletionEntity::class, GoalEntity::class, GoalTaskLinkEntity::class, GoalHabitLinkEntity::class, FocusSessionEntity::class, ReminderEntity::class, TaskPlanEntity::class, DayCapacityEntity::class, GymWorkoutEntity::class, GymExerciseEntity::class, GymSessionEntity::class, GymSetEntity::class], version = 9, exportSchema = true)
+@Database(entities = [HabitEntity::class, HabitLogEntity::class, UserSettingsEntity::class, TaskEntity::class, TaskSubtaskEntity::class, TaskCompletionEntity::class, GoalEntity::class, GoalTaskLinkEntity::class, GoalHabitLinkEntity::class, FocusSessionEntity::class, ReminderEntity::class, TaskPlanEntity::class, DayCapacityEntity::class, GymWorkoutEntity::class, GymExerciseEntity::class, GymSessionEntity::class, GymSetEntity::class], version = 10, exportSchema = true)
 abstract class SparkDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun taskDao(): TaskDao
@@ -54,7 +54,7 @@ abstract class SparkDatabase : RoomDatabase() {
     abstract fun gymDao(): GymDao
 
     companion object {
-        const val VERSION = 9
+        const val VERSION = 10
 
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -433,6 +433,16 @@ abstract class SparkDatabase : RoomDatabase() {
                 """)
                 db.execSQL("CREATE INDEX index_gym_sets_sessionId_exerciseName_setNumber ON gym_sets(sessionId, exerciseName, setNumber)")
                 db.execSQL("CREATE INDEX index_gym_sets_exerciseName ON gym_sets(exerciseName)")
+            }
+        }
+
+        /** Version 10 adds structured strength-set groups and cardio metrics without rewriting history. */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE gym_sets ADD COLUMN setType TEXT NOT NULL DEFAULT 'NORMAL'")
+                db.execSQL("ALTER TABLE gym_sets ADD COLUMN groupLabel TEXT")
+                db.execSQL("ALTER TABLE gym_sets ADD COLUMN durationSeconds INTEGER")
+                db.execSQL("ALTER TABLE gym_sets ADD COLUMN distanceMeters REAL")
             }
         }
 
