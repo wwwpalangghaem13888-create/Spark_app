@@ -539,4 +539,18 @@
     <string name="gym_muscle_calves">Calves</string>
     <string name="gym_muscle_core">Core</string>
 
+
+    <string name="gym_set_kind">Entry type</string>
+    <string name="gym_set_normal">Normal</string>
+    <string name="gym_set_superset">Superset</string>
+    <string name="gym_set_dropset">Drop set</string>
+    <string name="gym_set_cardio">Cardio</string>
+    <string name="gym_set_group_label">Group label</string>
+    <string name="gym_superset_hint">Use the same label for exercises in the same superset.</string>
+    <string name="gym_dropset_hint">Use the same label for segments belonging to one drop set.</string>
+    <string name="gym_cardio_minutes">Duration (minutes)</string>
+    <string name="gym_cardio_distance_km">Distance (km)</string>
+    <string name="gym_cardio_hint">Enter duration or distance. Cardio is excluded from strength volume and records.</string>
+    <string name="gym_cardio_duration_value">%1$d sec</string>
+    <string name="gym_cardio_distance_value">%1$s km</string>
 </resources>
