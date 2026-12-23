@@ -135,6 +135,15 @@ class GymCalculationsTest {
     }
 
     @Test
+    fun firstWorkingSetCanBePersonalRecordButWarmupsAndNonImprovementsCannot() {
+        assertTrue(isGymPersonalRecordCandidate(40.0, 10, false, null))
+        assertFalse(isGymPersonalRecordCandidate(40.0, 10, true, null))
+        assertFalse(isGymPersonalRecordCandidate(40.0, 10, false, 60.0))
+        assertTrue(isGymPersonalRecordCandidate(60.0, 10, false, 59.0))
+        assertFalse(isGymPersonalRecordCandidate(60.0, 13, false, null))
+    }
+
+    @Test
     fun estimatedOneRepMaxUsesEpleyFormulaWithinSupportedRepRange() {
         assertEquals(80.0, estimateGymOneRepMax(60.0, 10)!!, 0.0001)
         assertEquals(100.0, estimateGymOneRepMax(100.0, 1)!!, 0.0001)
