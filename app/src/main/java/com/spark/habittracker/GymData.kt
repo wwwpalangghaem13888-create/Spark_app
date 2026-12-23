@@ -12,6 +12,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import java.util.Locale
 
 @Entity(
     tableName = "gym_workouts",
