@@ -24,7 +24,8 @@ internal object SparkDatabaseFactory {
         SparkDatabase.MIGRATION_5_6,
         SparkDatabase.MIGRATION_6_7,
         SparkDatabase.MIGRATION_7_8,
-        SparkDatabase.MIGRATION_8_9
+        SparkDatabase.MIGRATION_8_9,
+        SparkDatabase.MIGRATION_9_10
     )
 
     fun create(context: Context): SparkDatabase =
