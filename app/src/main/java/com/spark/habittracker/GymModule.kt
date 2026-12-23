@@ -109,7 +109,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                 Column(
                     Modifier.fillMaxWidth().background(
                         Brush.linearGradient(listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f),
                             MaterialTheme.colorScheme.surface,
                             MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f)
                         )), SparkCorners.oversized
@@ -117,8 +117,8 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                     verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = SparkCorners.smallCard, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)) {
-                            Icon(Icons.Default.FitnessCenter, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(SparkDimensions.dp12).size(SparkDimensions.dp27))
+                        Surface(shape = SparkCorners.smallCard, color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f)) {
+                            Icon(Icons.Default.FitnessCenter, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(SparkDimensions.dp12).size(SparkDimensions.dp27))
                         }
                         Spacer(Modifier.size(SparkDimensions.dp12))
                         Column {
@@ -159,7 +159,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Image(painterResource(R.drawable.spark_empty_state), contentDescription = stringResource(R.string.empty_state_illustration_description), modifier = Modifier.size(SparkDimensions.dp116))
-                            Icon(Icons.Default.FitnessCenter, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(SparkDimensions.dp38))
+                            Icon(Icons.Default.FitnessCenter, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(SparkDimensions.dp38))
                             Text(stringResource(R.string.gym_empty_title), fontWeight = FontWeight.Bold)
                             Text(stringResource(R.string.gym_empty_body), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             Button(onClick = { addWorkoutOpen = true }) {
@@ -191,7 +191,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.secondary)
                     Spacer(Modifier.size(SparkDimensions.dp8))
                     Text(stringResource(R.string.gym_history), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
@@ -215,7 +215,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
                                     Text(session.workoutName, fontWeight = FontWeight.SemiBold)
                                     Text(formatGymDate(session.startedAt), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                                     Text(sessionSets.size.toString() + " " + stringResource(R.string.gym_sets) + " • " + formatGymNumber(volume) + " kg",
-                                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                        color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelSmall)
                                 }
                                 Text(formatGymDuration(session.startedAt, session.endedAt ?: session.startedAt),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
@@ -338,7 +338,7 @@ fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
 @Composable
 private fun GymVolumeChart(allSets: List<GymSetEntity>, sessions: List<GymSessionEntity>) {
     val motionEnabled = LocalSparkMotionEnabled.current
-    val primary = MaterialTheme.colorScheme.primary
+    val primary = MaterialTheme.colorScheme.secondary
     val onSurface = MaterialTheme.colorScheme.onSurface
     val days = remember(allSets) {
         val calendar = Calendar.getInstance().apply {
@@ -412,7 +412,7 @@ private fun GymVolumeChart(allSets: List<GymSetEntity>, sessions: List<GymSessio
 private fun GymSummaryMetric(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f), SparkCorners.smallCard).padding(horizontal = SparkDimensions.dp10, vertical = SparkDimensions.dp11),
         verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
-        Text(value, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+        Text(value, fontWeight = FontWeight.Bold, fontSize = SparkDimensions.sp17, color = MaterialTheme.colorScheme.secondary, maxLines = 1)
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
@@ -436,14 +436,14 @@ private fun GymWorkoutCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
                     Text(workout.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(gymDayLabel(workout.dayOfWeek), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(gymDayLabel(workout.dayOfWeek), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 }
                 IconButton(onClick = onEditWorkout, modifier = Modifier.size(SparkDimensions.dp34)) {
-                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.gym_edit_workout), tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.gym_edit_workout), tint = MaterialTheme.colorScheme.secondary)
                 }
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f)) {
                     Text(exercises.size.toString(), modifier = Modifier.padding(horizontal = SparkDimensions.dp12, vertical = SparkDimensions.dp7),
-                        color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
                 }
             }
             if (exercises.isEmpty()) {
@@ -462,7 +462,7 @@ private fun GymWorkoutCard(
                         )
                         }
                         IconButton(onClick = { onEditExercise(exercise) }, modifier = Modifier.size(SparkDimensions.dp34)) {
-                            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.gym_edit_exercise), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.gym_edit_exercise), tint = MaterialTheme.colorScheme.secondary)
                         }
                         IconButton(onClick = { onDeleteExercise(exercise) }, modifier = Modifier.size(SparkDimensions.dp34)) {
                             Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.gym_delete_exercise_title), tint = MaterialTheme.colorScheme.error)
@@ -518,6 +518,7 @@ private fun GymActiveSession(
             GymRestTimerScheduler.schedule(context, session.id, restUntilEpochMillis)
             delay(restUntilEpochMillis - System.currentTimeMillis())
             if (restUntilEpochMillis > 0L && System.currentTimeMillis() >= restUntilEpochMillis) {
+                GymRestTimerScheduler.deliver(context, session.id)
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 restUntilEpochMillis = 0L
                 now = System.currentTimeMillis()
@@ -548,10 +549,10 @@ private fun GymActiveSession(
         verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp12)) {
         item {
             Column(Modifier.fillMaxWidth().background(
-                Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                Brush.linearGradient(listOf(MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
                     MaterialTheme.colorScheme.surface)), SparkCorners.extraLarge
             ).padding(SparkDimensions.dp18), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
-                Text(stringResource(R.string.gym_session_active), color = MaterialTheme.colorScheme.primary,
+                Text(stringResource(R.string.gym_session_active), color = MaterialTheme.colorScheme.secondary,
                     style = MaterialTheme.typography.labelLarge)
                 Text(session.workoutName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
                 Text(formatGymDuration(session.startedAt, session.startedAt + elapsed * 1000),
@@ -589,7 +590,7 @@ private fun GymActiveSession(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("%02d:%02d".format(remainingRest / 60, remainingRest % 60),
                             style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f))
                         TextButton(onClick = {
                             restUntilEpochMillis = 0L; now = System.currentTimeMillis()
@@ -675,7 +676,7 @@ private fun GymExerciseLogger(
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp3)) {
                     Text(stringResource(R.string.gym_set_count, currentSets.size),
-                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold)
                     Text(formatGymNumber(currentSets.sumOf(::gymSetVolume)) + " kg",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
@@ -697,7 +698,7 @@ private fun GymExerciseLogger(
                                 else -> stringResource(R.string.gym_progress_no_change)
                             }
                             val tint = when {
-                                it > 0 -> MaterialTheme.colorScheme.primary
+                                it > 0 -> MaterialTheme.colorScheme.secondary
                                 it < 0 -> MaterialTheme.colorScheme.error
                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
                             }
@@ -712,7 +713,7 @@ private fun GymExerciseLogger(
             currentSets.forEach { set ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("#${set.setNumber}", modifier = Modifier.width(SparkDimensions.dp34),
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.Bold)
                     Text("${formatGymNumber(set.weightKg)} kg × ${set.reps}",
                         modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
@@ -844,7 +845,8 @@ private fun MuscleGroupIllustration(muscleGroup: String, modifier: Modifier = Mo
                     muscleRect(74f, 59f, 8f, 27f, highlight)
                 }
             }
-            group.hasMuscleKeyword("back", "lat", "trap", "پشت", "زیربغل", "زیر بغل", "کول") -> {
+            group.hasMuscleKeyword("back", "lat", "trap", "پشت", "زیربغل", "زیر بغل", "کول") &&
+                !group.hasMuscleKeyword("پشت پا") -> {
                 muscleRect(34f, 31f, 11f, 32f, highlight)
                 muscleRect(55f, 31f, 11f, 32f, highlight)
                 muscleRect(45f, 28f, 10f, 18f, highlight)
@@ -867,8 +869,11 @@ private fun MuscleGroupIllustration(muscleGroup: String, modifier: Modifier = Mo
                 }
             }
             else -> {
-                muscleRect(37f, 32f, 13f, 15f, highlight.copy(alpha = 0.7f))
-                muscleRect(50f, 32f, 13f, 15f, highlight.copy(alpha = 0.7f))
+                muscleRect(34f, 28f, 32f, 42f, highlight.copy(alpha = 0.30f))
+                muscleRect(23f, 30f, 10f, 29f, highlight.copy(alpha = 0.30f))
+                muscleRect(67f, 30f, 10f, 29f, highlight.copy(alpha = 0.30f))
+                muscleRect(37f, 79f, 11f, 35f, highlight.copy(alpha = 0.30f))
+                muscleRect(52f, 79f, 11f, 35f, highlight.copy(alpha = 0.30f))
             }
         }
     }
@@ -910,12 +915,12 @@ private fun GymMetricTrend(title: String, values: List<Double?>) {
     val latest = validValues.lastOrNull() ?: return
     val maximum = (validValues.maxOrNull() ?: 0.0).coerceAtLeast(0.001)
     val latestIndex = values.indexOfLast { it != null }
-    val primary = MaterialTheme.colorScheme.primary
+    val primary = MaterialTheme.colorScheme.secondary
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp2)) {
             Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(formatGymNumber(latest) + " kg", style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
         }
         Canvas(Modifier.weight(1.5f).height(SparkDimensions.dp34)) {
             val gap = SparkDimensions.dp5.toPx()

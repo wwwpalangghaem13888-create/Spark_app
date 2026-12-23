@@ -474,7 +474,7 @@ private fun SparkApp(container: SparkAppContainer, viewModel: SparkViewModel) {
                             5 -> GoalsScreen(productivityRepository, tasks, habits)
                             6 -> FocusScreen(productivityRepository)
                             else -> Dashboard(
-                                scheduledHabits, done, progress, streaksByHabit, !motionEnabled, tasks, taskHistory, focusSessions,
+                                scheduledHabits, done, progress, streaksByHabit, !motionEnabled, tasks, allLogs, taskHistory, focusSessions,
                                 onNavigate = { navigateTo(it) },
                                 onToggle = { h, wasDone -> scope.launch { habitRepository.record(HabitLogEntity(habitId = h.id, date = date.toString(), isCompleted = !wasDone)) } },
                                 onEdit = { editing = it; editorOpen = true },
@@ -867,7 +867,7 @@ private fun Statistics(
                     val label = point.bucketStart.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
                     val ratio = point.completedActivities.toFloat() / trendMax
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, color = Muted, modifier = Modifier.width(SparkDimensions.dp54), fontSize = SparkDimensions.sp10)
+                        Text(label, color = Muted, modifier = Modifier.width(54.dp), fontSize = SparkDimensions.sp10)
                         Box(Modifier.weight(1f).height(SparkDimensions.dp9).clip(CircleShape).background(PanelAlt)) {
                             Box(Modifier.fillMaxWidth(ratio).fillMaxSize().clip(CircleShape).background(Violet))
                         }
