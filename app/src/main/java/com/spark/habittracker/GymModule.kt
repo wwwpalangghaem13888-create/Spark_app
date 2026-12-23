@@ -1015,11 +1015,27 @@ private fun GymExerciseDialog(
 ) {
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
     var muscle by remember(initial) { mutableStateOf(initial?.muscleGroup.orEmpty()) }
+    var search by remember(initial) { mutableStateOf("") }
+    val movementCatalog = remember { listOf(
+        "پرس سینه هالتر" to "سینه", "پرس بالا سینه دمبل" to "بالاسینه", "فلای سیم‌کش" to "سینه",
+        "لت سیم‌کش" to "پشت", "زیربغل قایقی" to "پشت", "بارفیکس" to "پشت",
+        "اسکوات" to "پا", "پرس پا" to "پا", "جلوپا دستگاه" to "چهارسر ران", "پشت پا خوابیده" to "همسترینگ",
+        "پرس سرشانه دمبل" to "سرشانه", "نشر جانب دمبل" to "سرشانه", "جلو بازو دمبل" to "جلو بازو",
+        "پشت بازو سیم‌کش" to "پشت بازو", "ساق پا ایستاده" to "ساق پا"
+    ) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial == null) R.string.gym_add_exercise else R.string.gym_edit_exercise)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
+                if (initial == null) {
+                    OutlinedTextField(search, { search = it }, label = { Text("جست‌وجو در کتابخانه حرکات") }, singleLine = true)
+                    movementCatalog.filter { it.first.contains(search, ignoreCase = true) || it.second.contains(search, ignoreCase = true) }.take(6).forEach { movement ->
+                        TextButton(onClick = { name = movement.first; muscle = movement.second }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                            Text(movement.first + " · " + movement.second)
+                        }
+                    }
+                }
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.gym_exercise_name)) }, singleLine = true)
                 OutlinedTextField(muscle, { muscle = it }, label = { Text(stringResource(R.string.gym_muscle_group)) }, singleLine = true)
             }
