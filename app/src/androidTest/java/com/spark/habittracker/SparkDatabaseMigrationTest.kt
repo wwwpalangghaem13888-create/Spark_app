@@ -112,7 +112,7 @@ class SparkDatabaseMigrationTest {
 
         // Advance the authentic v6 fixture through the production 6->7 and 7->8
         // migrations using SQLite's SupportSQLiteDatabase, then exercise the
-        // production 8->9 migration in Room below.
+        // production 8->10 migration in Room below.
         val versionEightHelper = FrameworkSQLiteOpenHelperFactory().create(
             SupportSQLiteOpenHelper.Configuration.builder(context)
                 .name(databaseName)
@@ -142,7 +142,7 @@ class SparkDatabaseMigrationTest {
             .build()
         try {
             val sql = db.openHelper.writableDatabase
-            assertEquals(9, sql.version.toInt())
+            assertEquals(10, sql.version.toInt())
             assertEquals(1, db.habitDao().getAllHabits().size)
             assertEquals(1, db.taskDao().getAllTasks().size)
             assertTrue(db.gymDao().getAllWorkouts().isEmpty())
