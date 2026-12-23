@@ -297,4 +297,30 @@ class ProductivitySystemsTest {
         assertEquals(java.time.LocalDate.of(2026, 3, 29), localReminder.toLocalDate())
         assertEquals(java.time.LocalTime.of(3, 30), localReminder.toLocalTime())
     }
+    @Test
+    fun analyticsTrendSupportsDailyWeeklyAndMonthlyBuckets() {
+        val start = LocalDate.parse("2026-12-19") // Saturday
+        val days = listOf(
+            AnalyticsDay(start, 1, 1, 0, 0),
+            AnalyticsDay(start.plusDays(1), 0, 1, 2, 0),
+            AnalyticsDay(start.plusDays(2), 1, 1, 1, 0),
+            AnalyticsDay(LocalDate.parse("2027-01-02"), 2, 2, 0, 0)
+        )
+        val daily = aggregateAnalyticsTrend(days, 7)
+        assertEquals(4, daily.size)
+        val weekly = aggregateAnalyticsTrend(days, 30)
+        assertEquals(2, weekly.size)
+        assertEquals(start, weekly.first().bucketStart)
+        assertEquals(5, weekly.first().completedActivities)
+        val monthly = aggregateAnalyticsTrend(days, 90)
+        assertEquals(2, monthly.size)
+        assertEquals(LocalDate.parse("2026-12-01"), monthly.first().bucketStart)
+        assertEquals(5, monthly.first().completedActivities)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun analyticsTrendRejectsUnsupportedPeriod() {
+        aggregateAnalyticsTrend(emptyList(), 14)
+    }
+
 }
