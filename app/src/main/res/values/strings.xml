@@ -539,4 +539,17 @@
     <string name="gym_muscle_calves">ساق پا</string>
     <string name="gym_muscle_core">میان‌تنه</string>
 
+    <string name="gym_set_kind">نوع ثبت</string>
+    <string name="gym_set_normal">عادی</string>
+    <string name="gym_set_superset">سوپرست</string>
+    <string name="gym_set_dropset">دراپ‌ست</string>
+    <string name="gym_set_cardio">کاردیو</string>
+    <string name="gym_set_group_label">نام گروه</string>
+    <string name="gym_superset_hint">برای حرکت‌های هم‌گروه، یک نام یکسان وارد کن.</string>
+    <string name="gym_dropset_hint">برای بخش‌های یک دراپ‌ست، یک نام یکسان وارد کن.</string>
+    <string name="gym_cardio_minutes">مدت (دقیقه)</string>
+    <string name="gym_cardio_distance_km">مسافت (کیلومتر)</string>
+    <string name="gym_cardio_hint">مدت یا مسافت را وارد کن؛ کاردیو در حجم وزنه و رکورد قدرت محاسبه نمی‌شود.</string>
+    <string name="gym_cardio_duration_value">%1$d ثانیه</string>
+    <string name="gym_cardio_distance_value">%1$s کیلومتر</string>
 </resources>
