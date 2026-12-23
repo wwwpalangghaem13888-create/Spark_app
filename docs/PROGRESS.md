@@ -640,4 +640,4 @@ Current stage: **Stage 1 dual reminder delivery** (user confirms ordinary notifi
 - Added Room migration 9→10 with non-destructive columns and the NORMAL default for historical sets.
 - Extended JSON backup serialization/import and added persistence and round-trip tests for all new record types. Older backups remain accepted because missing fields default to a normal set.
 - Added Persian and English UI strings.
-- Exact source head at this point: 53aa592ca44dfb875e2264b7739eb09621c965ea; CI run 51462389358 is pending. No APK from this head is approved until both build and emulator jobs pass.
+- Exact source head: 60f7fc8833f8f4de247742672b709bd02c77a1b2; latest PR CI run 51462610460 is in progress. Earlier overlapping runs were cancelled by the branch concurrency policy. No APK from this head is approved until both build and emulator jobs pass.
