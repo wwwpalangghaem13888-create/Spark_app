@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.media.AudioAttributes
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.ContextWrapper
@@ -131,6 +132,11 @@ internal fun notificationChannelAllowsDisplay(apiLevel: Int, channelImportance: 
     apiLevel < Build.VERSION_CODES.O ||
         (channelImportance != null && channelImportance != NotificationManager.IMPORTANCE_NONE)
 
+enum class ReminderDeliveryMode { NOTIFICATION, ALERT }
+
+internal fun parseReminderDeliveryMode(value: String?): ReminderDeliveryMode =
+    if (value == ReminderDeliveryMode.ALERT.name) ReminderDeliveryMode.ALERT else ReminderDeliveryMode.NOTIFICATION
+
 enum class ReminderSchedulePrecision {
     EXACT,
     INEXACT_FALLBACK
@@ -159,7 +165,19 @@ object ReminderScheduler {
     const val ACTION_TEST_FIRE = "com.spark.habittracker.REMINDER_TEST_FIRE"
     private const val TEST_REMINDER_DIAGNOSTIC_ID = Long.MAX_VALUE - 0x53504B
     internal const val CHANNEL_ID = "spark_reminders"
+    internal const val ALERT_CHANNEL_ID = "spark_alerts"
+    private const val DELIVERY_PREFERENCES = "spark_reminder_preferences"
+    private const val DELIVERY_MODE_KEY = "delivery_mode"
     private const val TEST_NOTIFICATION_ID = 0x53504B
+
+    fun deliveryMode(context: Context): ReminderDeliveryMode = parseReminderDeliveryMode(
+        context.getSharedPreferences(DELIVERY_PREFERENCES, Context.MODE_PRIVATE).getString(DELIVERY_MODE_KEY, null)
+    )
+
+    fun setDeliveryMode(context: Context, mode: ReminderDeliveryMode) {
+        context.getSharedPreferences(DELIVERY_PREFERENCES, Context.MODE_PRIVATE).edit()
+            .putString(DELIVERY_MODE_KEY, mode.name).apply()
+    }
 
     fun canScheduleExactAlarms(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
@@ -221,6 +239,22 @@ object ReminderScheduler {
                     description = context.getString(R.string.reminder_channel_description)
                 }
             )
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    ALERT_CHANNEL_ID,
+                    context.getString(R.string.reminder_alert_channel_name),
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = context.getString(R.string.reminder_alert_channel_description)
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0L, 350L, 180L, 350L)
+                    setSound(
+                        android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI,
+                        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+                    )
+                }
+            )
         }
     }
 
@@ -236,8 +270,13 @@ object ReminderScheduler {
             Intent(context, ReminderReceiver::class.java).setAction(ACTION_SNOOZE).putExtra("reminder_id", reminderId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val mode = deliveryMode(context)
+        val channelId = if (mode == ReminderDeliveryMode.ALERT) ALERT_CHANNEL_ID else CHANNEL_ID
+        val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.spark_logo)
+            .setCategory(if (mode == ReminderDeliveryMode.ALERT) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(if (mode == ReminderDeliveryMode.ALERT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setDefaults(if (mode == ReminderDeliveryMode.ALERT) NotificationCompat.DEFAULT_ALL else NotificationCompat.DEFAULT_SOUND)
             .setContentTitle(context.getString(R.string.reminder_notification_title))
             .setContentText(
                 if (ownerType == "TASK") context.getString(R.string.reminder_task_text)
@@ -253,9 +292,15 @@ object ReminderScheduler {
         }.getOrDefault(false)
     }
 
-    fun scheduleTestNotification(context: Context, delayMillis: Long = 60_000L): ReminderSchedulePrecision {
+    fun scheduleTestNotification(
+        context: Context,
+        delayMillis: Long = 60_000L,
+        mode: ReminderDeliveryMode = deliveryMode(context)
+    ): ReminderSchedulePrecision {
         val triggerAt = reminderTestTriggerAt(System.currentTimeMillis(), delayMillis)
-        val intent = Intent(context, ReminderReceiver::class.java).setAction(ACTION_TEST_FIRE)
+        val intent = Intent(context, ReminderReceiver::class.java)
+            .setAction(ACTION_TEST_FIRE)
+            .putExtra("delivery_mode", mode.name)
         val pending = PendingIntent.getBroadcast(
             context, TEST_REMINDER_ID_REQUEST_CODE, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -272,15 +317,22 @@ object ReminderScheduler {
 
     private const val TEST_REMINDER_ID_REQUEST_CODE = 0x53504C
 
-    fun showTestNotification(context: Context): Boolean {
+    fun showTestNotification(
+        context: Context,
+        mode: ReminderDeliveryMode = deliveryMode(context)
+    ): Boolean {
         ensureChannel(context)
         if (!notificationsAllowed(context)) return false
         val openIntent = PendingIntent.getActivity(
             context, TEST_NOTIFICATION_ID, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val channelId = if (mode == ReminderDeliveryMode.ALERT) ALERT_CHANNEL_ID else CHANNEL_ID
+        val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.spark_logo)
+            .setCategory(if (mode == ReminderDeliveryMode.ALERT) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(if (mode == ReminderDeliveryMode.ALERT) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
+            .setDefaults(if (mode == ReminderDeliveryMode.ALERT) NotificationCompat.DEFAULT_ALL else NotificationCompat.DEFAULT_SOUND)
             .setContentTitle(context.getString(R.string.notification_test_title))
             .setContentText(context.getString(R.string.notification_test_text))
             .setContentIntent(openIntent)
@@ -305,7 +357,8 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ReminderScheduler.ACTION_TEST_FIRE) {
             val deliveredAt = System.currentTimeMillis()
-            val posted = ReminderScheduler.showTestNotification(context)
+            val mode = parseReminderDeliveryMode(intent.getStringExtra("delivery_mode"))
+            val posted = ReminderScheduler.showTestNotification(context, mode)
             ReminderDiagnosticsStore.recordDelivery(
                 context,
                 Long.MAX_VALUE - 0x53504B,
