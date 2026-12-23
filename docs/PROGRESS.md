@@ -595,3 +595,10 @@ Current stage: **Stage 1 dual reminder delivery** (user confirms ordinary notifi
 - Exact source commit: `a4cd51e` (Glance widgets, dashboard recommendation, adaptive analytics, manifest/resources/dependency); test commit `0823286` (trend aggregation tests); focus service commit `9ea6b52`.
 - Latest CI run [587](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/51413311271) targets exact branch HEAD `082328607354257f96c7e876e94cb657abe86d35`. Its build/unit-test and emulator jobs must both pass before these source changes are accepted.
 - Remaining acceptance: install the exact green-run APK on the user's Redmi/HyperOS device; verify focus countdown survives backgrounding and appears on the lock screen, end reminder arrives in both delivery modes, and both Glance widgets show/refresh real data. Stage 2's four-way locale/theme visual QA also remains outstanding.
+
+
+## 2026-12-23 — CI resource failure and correction
+
+- CI run [587](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/51413311271) failed in `:app:mergeDebugResources`, before Kotlin compilation. AAPT identified two unescaped apostrophes in the newly added English widget strings (`widget_habits_title` and `widget_habits_description`); the Glance implementation itself was not yet compiled by that run.
+- Corrected both resource strings with Android string escaping in commit `fb1f74f`.
+- CI run [588](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/51413681557) is running against the corrected commit. Its final result is still required; do not treat run 587 as a passing validation.
