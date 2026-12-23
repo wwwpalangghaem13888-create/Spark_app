@@ -403,7 +403,7 @@
     <string name="time_hour">Hour</string>
     <string name="time_minute">Minute</string>
     <string name="action_confirm">Confirm</string>
-    <string name="backup_intro_status">The backup includes habits, history, tasks, subtasks, goals, focus sessions, and reminders.</string>
+    <string name="backup_intro_status">The backup includes habits, history, tasks, subtasks, goals, focus sessions, reminders, and gym programs, sessions, and sets.</string>
     <string name="backup_export_success">Backup saved successfully.</string>
     <string name="backup_export_failed">Could not save backup: %1$s</string>
     <string name="backup_unknown_error">Unknown error</string>
