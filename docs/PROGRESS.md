@@ -572,3 +572,15 @@ Current stage: **Stage 1 dual reminder delivery** (user confirms ordinary notifi
 - Source commits: `56f028f` (delivery channels and mode), `0d20163` (settings UI), `025f229` / `74c3373` (localized labels), `1fdd493` / `1f9364f` / `6a53f9b` (mode test and duplicate-test cleanup).
 - CI run [577](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/51411801696) is running for exact branch HEAD `6a53f9b390b7d11f8ad74bf76551bf3241eded3c`. Do not mark the new dual-mode item complete until both CI jobs pass.
 - Device acceptance still required after installing the exact green-run APK: test both modes separately, including immediate and scheduled delivery, then verify the alert channel's sound/vibration behavior on the user's Redmi/HyperOS device.
+
+
+## 2026-12-23 — Stage 3 source audit and local insights
+
+- Added a history-derived best completion-hour insight. It uses timestamped completed habit logs and task-completion history from the trailing 14 local calendar days, requires at least five samples, and describes a pattern rather than claiming causation. Unknown/insufficient history produces no suggestion.
+- Added a streak-at-risk warning when a habit is scheduled today, has a positive previous streak, and is not yet completed. The rule is extracted into a pure function for unit testing.
+- Added Persian and English UI strings and unit tests for minimum sample count, local-hour aggregation, stale/future activity exclusion, and streak-risk conditions.
+- Source commits: `e7c2129` (best-hour calculation), `b83e91c` (dashboard UI), `4ad7f10` / `af20342` (testable streak-risk rule), `d5c6ec8` / `2edfb13` (localization), `0a5ff13` (unit tests).
+- Latest CI run [584](https://github.com/wwwpalangghaem13888-create/Spark_app/actions/runs/51412294946) targets branch source HEAD `0a5ff1393ca27c359bd96702a1faf6584a8dfbe3`; its result must be inspected before treating these changes as validated.
+- Confirmed Stage 3 gaps in source: focus sessions recover elapsed time from Room/AlarmManager but do not use a foreground service for Android 14+; the repository contains one legacy RemoteViews task widget, not the two required Glance widgets for habits and tasks; the statistics UI currently draws a daily trend only and does not provide distinct weekly/monthly aggregation charts. These are not marked complete.
+- Dashboard currently surfaces due-today tasks and incomplete habits but still needs a deliberate next-action recommendation rule.
+- Stage 2 source work includes three-section navigation, shared palette/dimension/motion tokens, reduced-motion gating, page/list/progress/metric animations, haptics, and vector empty state. Visual acceptance in Persian/English × light/dark remains unverified on a physical device; Stage 2 stays open.
