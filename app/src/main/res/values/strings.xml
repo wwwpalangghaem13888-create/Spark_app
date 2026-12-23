@@ -498,4 +498,45 @@
     <string name="gym_recommend_hold_title">حفظ بار فعلی</string>
     <string name="gym_recommend_hold_body">داده کافی برای پیشنهاد افزایش یا کاهش بار وجود ندارد. فعلاً با فرم صحیح و تلاش کنترل‌شده ادامه بده.</string>
 
+
+    <string name="gym_catalog_results">%1$d حرکت پیدا شد</string>
+    <string name="gym_equipment_all">همه</string>
+    <string name="gym_equipment_barbell">هالتر</string>
+    <string name="gym_equipment_dumbbell">دمبل</string>
+    <string name="gym_equipment_cable">سیم‌کش</string>
+    <string name="gym_equipment_machine">دستگاه</string>
+    <string name="gym_equipment_bodyweight">وزن بدن</string>
+    <string name="gym_move_bench_press">پرس سینه هالتر</string>
+    <string name="gym_move_incline_dumbbell_press">پرس بالا سینه دمبل</string>
+    <string name="gym_move_cable_fly">فلای سیم‌کش</string>
+    <string name="gym_move_push_up">شنا سوئدی</string>
+    <string name="gym_move_lat_pulldown">لت سیم‌کش</string>
+    <string name="gym_move_seated_row">زیربغل قایقی</string>
+    <string name="gym_move_pull_up">بارفیکس</string>
+    <string name="gym_move_barbell_row">زیربغل هالتر خم</string>
+    <string name="gym_move_squat">اسکوات</string>
+    <string name="gym_move_leg_press">پرس پا</string>
+    <string name="gym_move_leg_extension">جلو پا دستگاه</string>
+    <string name="gym_move_lying_leg_curl">پشت پا خوابیده</string>
+    <string name="gym_move_romanian_deadlift">ددلیفت رومانیایی</string>
+    <string name="gym_move_hip_thrust">هیپ تراست</string>
+    <string name="gym_move_dumbbell_shoulder_press">پرس سرشانه دمبل</string>
+    <string name="gym_move_lateral_raise">نشر جانب دمبل</string>
+    <string name="gym_move_face_pull">فیس پول</string>
+    <string name="gym_move_dumbbell_curl">جلو بازو دمبل</string>
+    <string name="gym_move_triceps_pushdown">پشت بازو سیم‌کش</string>
+    <string name="gym_move_calf_raise">ساق پا دستگاه</string>
+    <string name="gym_move_plank">پلانک</string>
+    <string name="gym_muscle_chest">سینه</string>
+    <string name="gym_muscle_upper_chest">بالاسینه</string>
+    <string name="gym_muscle_back">پشت</string>
+    <string name="gym_muscle_quads">چهارسر ران</string>
+    <string name="gym_muscle_hamstrings">همسترینگ</string>
+    <string name="gym_muscle_glutes">سرینی</string>
+    <string name="gym_muscle_shoulders">سرشانه</string>
+    <string name="gym_muscle_biceps">جلو بازو</string>
+    <string name="gym_muscle_triceps">پشت بازو</string>
+    <string name="gym_muscle_calves">ساق پا</string>
+    <string name="gym_muscle_core">میان‌تنه</string>
+
 </resources>
