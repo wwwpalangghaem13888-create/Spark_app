@@ -433,7 +433,7 @@ private fun GymPersonalRecordsCard(allSets: List<GymSetEntity>, sessions: List<G
                     Column(horizontalAlignment = Alignment.End) {
                         Text("${formatGymNumber(record.estimatedOneRepMaxKg)} kg", color = MaterialTheme.colorScheme.secondary,
                             fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.gym_best_weight) + ": ${formatGymNumber(record.bestWeightKg)} kg",
+                        Text(stringResource(R.string.gym_max_weight) + ": ${formatGymNumber(record.bestWeightKg)} kg",
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
