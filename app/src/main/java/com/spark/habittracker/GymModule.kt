@@ -1020,31 +1020,110 @@ private fun GymExerciseDialog(
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
     var muscle by remember(initial) { mutableStateOf(initial?.muscleGroup.orEmpty()) }
     var search by remember(initial) { mutableStateOf("") }
-    val movementCatalog = remember { listOf(
-        "پرس سینه هالتر" to "سینه", "پرس بالا سینه دمبل" to "بالاسینه", "فلای سیم‌کش" to "سینه",
-        "لت سیم‌کش" to "پشت", "زیربغل قایقی" to "پشت", "بارفیکس" to "پشت",
-        "اسکوات" to "پا", "پرس پا" to "پا", "جلوپا دستگاه" to "چهارسر ران", "پشت پا خوابیده" to "همسترینگ",
-        "پرس سرشانه دمبل" to "سرشانه", "نشر جانب دمبل" to "سرشانه", "جلو بازو دمبل" to "جلو بازو",
-        "پشت بازو سیم‌کش" to "پشت بازو", "ساق پا ایستاده" to "ساق پا"
-    ) }
+    var equipmentFilter by rememberSaveable(initial?.id) { mutableStateOf("ALL") }
+    val context = LocalContext.current
+    val contextString: (Int) -> String = { context.getString(it) }
+    val catalog = GYM_MOVEMENT_CATALOG
+    val equipmentFilters = listOf(
+        "ALL" to R.string.gym_equipment_all,
+        "BARBELL" to R.string.gym_equipment_barbell,
+        "DUMBBELL" to R.string.gym_equipment_dumbbell,
+        "CABLE" to R.string.gym_equipment_cable,
+        "MACHINE" to R.string.gym_equipment_machine,
+        "BODYWEIGHT" to R.string.gym_equipment_bodyweight
+    )
+    val visibleMovements = catalog.filter { movement ->
+        val movementName = stringResource(movement.nameRes)
+        val muscleName = stringResource(movement.muscleRes)
+        val equipmentName = stringResource(movement.equipmentRes)
+        (search.isBlank() || movementName.contains(search, ignoreCase = true) ||
+            muscleName.contains(search, ignoreCase = true) ||
+            equipmentName.contains(search, ignoreCase = true)) &&
+            (equipmentFilter == "ALL" || movement.equipmentKey == equipmentFilter)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial == null) R.string.gym_add_exercise else R.string.gym_edit_exercise)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
+                verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)
+            ) {
                 if (initial == null) {
-                    OutlinedTextField(search, { search = it }, label = { Text(stringResource(R.string.gym_catalog_search)) }, singleLine = true)
-                    movementCatalog.filter { it.first.contains(search, ignoreCase = true) || it.second.contains(search, ignoreCase = true) }.take(6).forEach { movement ->
-                        TextButton(onClick = { name = movement.first; muscle = movement.second }, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                            Text(movement.first + " · " + movement.second)
+                    OutlinedTextField(
+                        search, { search = it },
+                        label = { Text(stringResource(R.string.gym_catalog_search)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp5)
+                    ) {
+                        equipmentFilters.forEach { (key, labelRes) ->
+                            FilterChip(
+                                selected = equipmentFilter == key,
+                                onClick = { equipmentFilter = key },
+                                label = { Text(stringResource(labelRes)) }
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.gym_catalog_results, visibleMovements.size),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LazyColumn(
+                        modifier = Modifier.weight(1f, fill = false),
+                        verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp4)
+                    ) {
+                        items(visibleMovements, key = { it.nameRes }) { movement ->
+                            TextButton(
+                                onClick = {
+                                    name = contextString(movement.nameRes)
+                                    muscle = contextString(movement.muscleRes)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(horizontal = SparkDimensions.dp4, vertical = SparkDimensions.dp3)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)
+                                ) {
+                                    MuscleGroupIllustration(contextString(movement.muscleRes), Modifier.size(42.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp2)) {
+                                        Text(contextString(movement.nameRes), fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            contextString(movement.muscleRes) + " · " + contextString(movement.equipmentRes),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.gym_exercise_name)) }, singleLine = true)
-                OutlinedTextField(muscle, { muscle = it }, label = { Text(stringResource(R.string.gym_muscle_group)) }, singleLine = true)
+                OutlinedTextField(
+                    name, { name = it },
+                    label = { Text(stringResource(R.string.gym_exercise_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    muscle, { muscle = it },
+                    label = { Text(stringResource(R.string.gym_muscle_group)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
-        confirmButton = { Button(onClick = { if (name.isNotBlank()) onSave(name.trim(), muscle.trim()) }, enabled = name.isNotBlank()) { Text(stringResource(R.string.gym_save)) } },
+        confirmButton = {
+            Button(onClick = { if (name.isNotBlank()) onSave(name.trim(), muscle.trim()) }, enabled = name.isNotBlank()) {
+                Text(stringResource(R.string.gym_save))
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.gym_cancel)) } }
     )
 }
