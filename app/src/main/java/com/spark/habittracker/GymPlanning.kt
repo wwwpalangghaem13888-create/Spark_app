@@ -33,7 +33,7 @@ enum class GymLoadRecommendation {
  * No recommendation is made from warm-up sets, fewer than two working sets, or missing RPE data.
  */
 fun gymLoadRecommendation(previousSessionSets: List<GymSetEntity>): GymLoadRecommendation {
-    val working = previousSessionSets.filterNot { it.isWarmup }
+    val working = previousSessionSets.filterNot { it.isWarmup || it.setType == GYM_SET_TYPE_CARDIO }
     if (working.size < 2) return GymLoadRecommendation.HOLD
     val effort = working.mapNotNull { it.rpe }
     if (effort.size != working.size) return GymLoadRecommendation.HOLD
