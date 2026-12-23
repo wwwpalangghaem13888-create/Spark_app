@@ -67,20 +67,6 @@ import java.util.Locale
 fun GymScreen(repository: GymRepository, modifier: Modifier = Modifier) {
     val motionEnabled = LocalSparkMotionEnabled.current
     val context = LocalContext.current
-    LaunchedEffect(repository) {
-        val preferences = context.getSharedPreferences("spark_gym_setup", 0)
-        if (!preferences.getBoolean("starter_plan_created", false)) {
-            repository.createStarterPlan(
-                listOf(
-                    "SATURDAY" to context.getString(R.string.gym_default_upper_a),
-                    "MONDAY" to context.getString(R.string.gym_default_lower_a),
-                    "TUESDAY" to context.getString(R.string.gym_default_upper_b),
-                    "THURSDAY" to context.getString(R.string.gym_default_lower_b)
-                )
-            )
-            preferences.edit().putBoolean("starter_plan_created", true).apply()
-        }
-    }
     val workouts by repository.observeWorkouts().collectAsState(initial = emptyList())
     val sessions by repository.observeSessions().collectAsState(initial = emptyList())
     val allSets by repository.observeAllSets().collectAsState(initial = emptyList())
