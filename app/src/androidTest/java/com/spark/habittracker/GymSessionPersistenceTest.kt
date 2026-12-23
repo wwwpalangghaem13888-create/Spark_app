@@ -56,6 +56,40 @@ class GymSessionPersistenceTest {
     }
 
     @Test
+    fun repositoryPersistsSupersetDropsetAndCardioMetrics() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, SparkDatabase::class.java).build()
+        try {
+            val dao = db.gymDao()
+            val workoutId = dao.insertWorkout(GymWorkoutEntity(name = "Mixed", dayOfWeek = "SATURDAY"))
+            val sessionId = dao.getOrCreateActiveSession(dao.getAllWorkouts().single { it.id == workoutId })
+            val repository = GymRepository(dao)
+            repository.recordSet(
+                sessionId, "Bench", 1, 50.0, 10, 8.0, 2,
+                setType = GYM_SET_TYPE_SUPERSET, groupLabel = "Pair A"
+            )
+            repository.recordSet(
+                sessionId, "Bench", 2, 35.0, 12, null, null,
+                setType = GYM_SET_TYPE_DROPSET, groupLabel = "Finisher"
+            )
+            repository.recordSet(
+                sessionId, "Bike", 1, 0.0, 1, null, null,
+                setType = GYM_SET_TYPE_CARDIO, durationSeconds = 900, distanceMeters = 4_000.0
+            )
+            val sets = dao.getAllSets()
+            assertEquals(GYM_SET_TYPE_SUPERSET, sets[0].setType)
+            assertEquals("Pair A", sets[0].groupLabel)
+            assertEquals(GYM_SET_TYPE_DROPSET, sets[1].setType)
+            assertEquals(GYM_SET_TYPE_CARDIO, sets[2].setType)
+            assertEquals(900, sets[2].durationSeconds)
+            assertEquals(4_000.0, sets[2].distanceMeters!!, 0.0)
+            assertEquals(920.0, sets.sumOf(::gymSetVolume), 0.0)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun concurrentStartRequestsReuseOneActiveSession() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, SparkDatabase::class.java).build()
