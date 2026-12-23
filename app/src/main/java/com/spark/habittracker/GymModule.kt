@@ -430,7 +430,7 @@ private fun GymPersonalRecordsCard(allSets: List<GymSetEntity>, sessions: List<G
     if (records.isEmpty()) return
     Card(shape = SparkCorners.card, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(SparkDimensions.dp15), verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp8)) {
-            Text("رکوردهای شخصی", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.gym_personal_records), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             records.forEachIndexed { index, record ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${index + 1}. ${record.first}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -776,8 +776,8 @@ private fun GymExerciseLogger(
             if (exercise.name.contains("هالتر") || exercise.name.contains("barbell", ignoreCase = true)) {
                 val plates = weight.toDoubleOrNull()?.let { barbellPlatesPerSide(it) }
                 Text(
-                    plates?.let { "صفحه هر طرف هالتر ۲۰ کیلویی: " + it.joinToString(" + ") { plate -> formatGymNumber(plate) } + " kg" }
-                        ?: "وزن کل باید حداقل ۲۰ کیلوگرم و با صفحات استاندارد قابل ترکیب باشد.",
+                    plates?.let { plateList -> stringResource(R.string.gym_barbell_plates, plateList.joinToString(" + ") { plate -> formatGymNumber(plate) }) }
+                        ?: stringResource(R.string.gym_barbell_plates_invalid),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -792,7 +792,7 @@ private fun GymExerciseLogger(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = isWarmup, onCheckedChange = { isWarmup = it })
-                Text("ست گرم‌کردنی (در حجم تمرین محاسبه نشود)", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.gym_warmup_set), style = MaterialTheme.typography.bodySmall)
             }
             SnackbarHost(hostState = snackbarHostState)
             Button(
@@ -1043,7 +1043,7 @@ private fun GymExerciseDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(SparkDimensions.dp9)) {
                 if (initial == null) {
-                    OutlinedTextField(search, { search = it }, label = { Text("جست‌وجو در کتابخانه حرکات") }, singleLine = true)
+                    OutlinedTextField(search, { search = it }, label = { Text(stringResource(R.string.gym_catalog_search)) }, singleLine = true)
                     movementCatalog.filter { it.first.contains(search, ignoreCase = true) || it.second.contains(search, ignoreCase = true) }.take(6).forEach { movement ->
                         TextButton(onClick = { name = movement.first; muscle = movement.second }, contentPadding = PaddingValues(horizontal = 4.dp)) {
                             Text(movement.first + " · " + movement.second)
